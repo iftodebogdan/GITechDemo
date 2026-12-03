@@ -1,0 +1,40 @@
+# DebugHarness
+
+Small tools for testing and debugging GITechDemo without an interactive debugger. See also the "Verification tooling" section of `NVRHI_PORT_LOG.md` in the repo root.
+
+## run.ps1 / DebugHarness.cs
+
+Runs GITechDemo under a minimal Win32 debugger written in C# (compiled on the fly with `Add-Type`). It:
+
+- logs `OutputDebugString` output (D3D12 debug layer, NVRHI validation, `S3D_DBGPRINT`);
+- continues past breakpoints and D3D12 debug layer breaks, logging them;
+- logs the text of CRT assert dialogs and dismisses them ("Ignore");
+- logs symbolized call stacks and the faulting module for exceptions;
+- optionally resizes the window, takes a screenshot and closes the app.
+
+```powershell
+.\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-Tag name]
+```
+
+The app must have been built for the given configuration (x64). Outputs go to `Output\log_<Tag>.txt` and `Output\shot_<Tag>.png`; `Output\` is ignored by git.
+
+Screenshots use `PrintWindow` with `PW_RENDERFULLCONTENT`, which only works for flip-model swap chains (the NVRHI backends). D3D9 windows come out blank.
+
+## events.ps1
+
+Lists the draw/clear events (with their global IDs) under a profile marker in a PIX event list. Use a Profile build, which has the markers.
+
+```powershell
+pixtool launch <exe> --working-directory=<repo>\Data take-capture --open save-capture cap.wpix save-event-list events.csv
+.\events.ps1 -Csv events.csv -Marker "Post-Processing"
+pixtool open-capture cap.wpix save-resource rt.dds --global-id=<ID> [--rtv=N]
+```
+
+## DdsScan.cs
+
+Scans a 16-bit float DDS (e.g. a render target dumped with `pixtool save-resource`) for NaN/Inf values.
+
+```powershell
+Add-Type -Path .\DdsScan.cs
+[DdsScan]::Scan("rt.dds", 4)   # channel count: 4 for RGBA16F, 2 for RG16F, ...
+```

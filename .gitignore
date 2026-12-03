@@ -29,6 +29,7 @@ bld/
 [Bb]in[Tt]emp/
 [Ll]ogs/
 *.pyc
+/[Tt]ools/DebugHarness/[Oo]utput/
 
 # Synesthesia3D files
 **/Synesthesia3D/Doc/html/
