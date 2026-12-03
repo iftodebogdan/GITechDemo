@@ -64,54 +64,123 @@ RenderTargetNVRHI::RenderTargetNVRHI(const unsigned int targetCount,
 
 RenderTargetNVRHI::~RenderTargetNVRHI()
 {
-    Unbind();
+    // If this render target is still active, the renderer would be left with a dangling pointer
+    assert(GetActiveRenderTarget() != this);
+
+    m_pFramebuffer[0] = nullptr;
+    m_pFramebuffer[1] = nullptr;
 }
 
 void RenderTargetNVRHI::Enable()
 {
     RenderTarget::Enable();
+
+    // Render targets with mips have them regenerated before they are sampled from
+    for (unsigned int i = 0; i < m_nTargetCount; i++)
+        static_cast<TextureNVRHI*>(m_pColorBuffer[i])->SetMipsDirty();
+
+    RendererNVRHI::GetInstance()->OnRenderTargetChanged();
 }
 
 void RenderTargetNVRHI::Disable()
 {
+    // Disabling a render target re-enables the previous one (if any),
+    // otherwise the back buffer becomes the active render target.
     RenderTarget::Disable();
+
+    if (!GetActiveRenderTarget())
+        RendererNVRHI::GetInstance()->OnRenderTargetChanged();
 }
 
 void RenderTargetNVRHI::CopyColorBuffer(const unsigned int colorBufferIdx, Texture* texture)
 {
+    // Not used by the client yet. Would require a readback through a staging texture.
+    assert(false);
+}
 
+const bool RenderTargetNVRHI::AreFramebuffersValid() const
+{
+    if (!m_pFramebuffer[0] || !m_pFramebuffer[1])
+        return false;
+
+    unsigned int idx = 0;
+    for (unsigned int i = 0; i < m_nTargetCount; i++, idx++)
+        if (static_cast<const TextureNVRHI*>(m_pColorBuffer[i])->GetResourceId() != m_arrAttachmentIds[idx])
+            return false;
+
+    if (m_pDepthBuffer)
+        if (static_cast<const TextureNVRHI*>(m_pDepthBuffer)->GetResourceId() != m_arrAttachmentIds[idx])
+            return false;
+
+    return true;
+}
+
+void RenderTargetNVRHI::CreateFramebuffers()
+{
+    m_arrAttachmentIds.clear();
+
+    nvrhi::FramebufferDesc desc[2];
+
+    for (unsigned int i = 0; i < m_nTargetCount; i++)
+    {
+        const TextureNVRHI* const colorBufferTex = static_cast<const TextureNVRHI*>(m_pColorBuffer[i]);
+        assert(colorBufferTex != nullptr);
+
+        m_arrAttachmentIds.push_back(colorBufferTex->GetResourceId());
+
+        // Dummy color targets (i.e. PF_NONE, used for depth-only render targets) have no GPU resource
+        if (!colorBufferTex->GetTextureNVRHI())
+            continue;
+
+        for (unsigned int srgb = 0; srgb < 2; srgb++)
+        {
+            desc[srgb].addColorAttachment(
+                nvrhi::FramebufferAttachment()
+                .setTexture(colorBufferTex->GetTextureNVRHI())
+                .setFormat(colorBufferTex->GetFormatNVRHI(srgb != 0))
+                .setMipLevel(0)
+                .setArraySlice(0)
+            );
+        }
+    }
+
+    if (m_pDepthBuffer)
+    {
+        const TextureNVRHI* const depthBufferTex = static_cast<const TextureNVRHI*>(m_pDepthBuffer);
+        assert(depthBufferTex->GetTextureNVRHI() != nullptr);
+
+        m_arrAttachmentIds.push_back(depthBufferTex->GetResourceId());
+
+        for (unsigned int srgb = 0; srgb < 2; srgb++)
+            desc[srgb].setDepthAttachment(depthBufferTex->GetTextureNVRHI());
+    }
+
+    for (unsigned int srgb = 0; srgb < 2; srgb++)
+    {
+        m_pFramebuffer[srgb] = RendererNVRHI::GetInstance()->GetDevice()->createFramebuffer(desc[srgb]);
+        assert(m_pFramebuffer[srgb]);
+    }
+}
+
+nvrhi::IFramebuffer* const RenderTargetNVRHI::GetFramebuffer(const bool srgb)
+{
+    if (!AreFramebuffersValid())
+        CreateFramebuffers();
+
+    return m_pFramebuffer[srgb ? 1 : 0];
 }
 
 void RenderTargetNVRHI::Bind()
 {
-    nvrhi::FramebufferDesc desc;
-
-    for (unsigned int i = 0; i < GetTargetCount(); i++)
-    {
-        const unsigned int colorBufferIdx = GetColorBuffer(i);
-        assert(colorBufferIdx != ~0u);
-
-        const TextureNVRHI* colorBufferTex = static_cast<TextureNVRHI*>(Renderer::GetInstance()->GetResourceManager()->GetTexture(colorBufferIdx));
-        assert(colorBufferTex != nullptr);
-
-        desc.addColorAttachment(colorBufferTex->GetTextureNVRHI());
-    }
-
-    const unsigned int depthBufferIdx = GetDepthBuffer();
-    if (depthBufferIdx != ~0u)
-    {
-        const TextureNVRHI* depthBufferTex = static_cast<TextureNVRHI*>(Renderer::GetInstance()->GetResourceManager()->GetTexture(depthBufferIdx));
-        assert(depthBufferTex != nullptr);
-
-        desc.setDepthAttachment(depthBufferTex->GetTextureNVRHI());
-    }
-
-    m_pFramebuffer = RendererNVRHI::GetInstance()->GetDevice()->createFramebuffer(desc);
+    // The textures are rebound by the resource manager. Framebuffers are created on demand.
+    m_pFramebuffer[0] = nullptr;
+    m_pFramebuffer[1] = nullptr;
 }
 
 void RenderTargetNVRHI::Unbind()
 {
-
+    m_pFramebuffer[0] = nullptr;
+    m_pFramebuffer[1] = nullptr;
 }
 
 #endif // ENABLE_NVRHI

@@ -31,7 +31,7 @@
 
 namespace Synesthesia3D
 {
-    struct DisjointQuery
+    struct DisjointQueryNVRHI
     {
 
     };
@@ -39,7 +39,7 @@ namespace Synesthesia3D
     class GPUProfileMarkerResultNVRHI : public GPUProfileMarkerResult
     {
     private:
-        GPUProfileMarkerResultNVRHI(const char* const label, DisjointQuery disjointQuery);
+        GPUProfileMarkerResultNVRHI(const char* const label, DisjointQueryNVRHI disjointQuery);
         ~GPUProfileMarkerResultNVRHI();
 
         void IssueEndQuery();

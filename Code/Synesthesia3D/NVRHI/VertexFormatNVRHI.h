@@ -27,12 +27,16 @@
 
 #if ENABLE_NVRHI
 
+#include <unordered_map>
+
 #include <nvrhi/nvrhi.h>
 
 #include "VertexFormat.h"
 
 namespace Synesthesia3D
 {
+    class ShaderProgramNVRHI;
+
     class VertexFormatNVRHI : public VertexFormat
     {
     public:
@@ -43,11 +47,31 @@ namespace Synesthesia3D
         void Bind() override;
         void Unbind() override;
 
+        // Input layouts depend on the vertex shader's input signature: elements which the vertex shader
+        // expects, but are not provided by the vertex format, are sourced from a zero filled vertex buffer
+        // (bound in slot DummyVertexBufferSlot), since D3D12 requires all shader inputs to be provided.
+        nvrhi::IInputLayout* const GetInputLayout(ShaderProgramNVRHI* const vertexShader);
+
+        // Whether the input layout created for this vertex shader requires the dummy vertex buffer
+        const bool UsesDummyVertexBuffer(ShaderProgramNVRHI* const vertexShader);
+
+        enum { DummyVertexBufferSlot = 1 };
+        enum { DummyVertexBufferSize = 256 };
+
     private:
         VertexFormatNVRHI(const unsigned int attributeCount);
         ~VertexFormatNVRHI();
 
-        nvrhi::InputLayoutHandle m_pInputLayout;
+        struct InputLayoutEntry
+        {
+            nvrhi::ShaderHandle         pShader;    // Holds a reference to the shader, so that its address remains unique
+            nvrhi::InputLayoutHandle    pInputLayout;
+            bool                        bUsesDummyVertexBuffer;
+        };
+
+        InputLayoutEntry& GetInputLayoutEntry(ShaderProgramNVRHI* const vertexShader);
+
+        std::unordered_map<nvrhi::IShader*, InputLayoutEntry> m_tInputLayoutCache;
 
         friend class ResourceManagerNVRHI;
     };

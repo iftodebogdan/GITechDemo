@@ -43,6 +43,10 @@ namespace Synesthesia3D
         void Bind() override;
         void Unbind() override;
 
+        // Returns the framebuffer for this render target, with linear or sRGB color views. Framebuffers
+        // are (re)created on demand, since the underlying textures may be recreated (e.g. on resolution change).
+        nvrhi::IFramebuffer* const GetFramebuffer(const bool srgb);
+
     protected:
         RenderTargetNVRHI(const unsigned int targetCount, PixelFormat pixelFormat,
             const unsigned int width, const unsigned int height, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat);
@@ -56,7 +60,11 @@ namespace Synesthesia3D
             const float widthRatio, const float heightRatio, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat);
         ~RenderTargetNVRHI();
 
-        nvrhi::FramebufferHandle m_pFramebuffer;
+        const bool AreFramebuffersValid() const;
+        void CreateFramebuffers();
+
+        nvrhi::FramebufferHandle m_pFramebuffer[2]; // [0] linear, [1] sRGB
+        std::vector<unsigned long long> m_arrAttachmentIds; // Resource IDs of the textures used to create the framebuffers
 
         friend class ResourceManagerNVRHI;
     };

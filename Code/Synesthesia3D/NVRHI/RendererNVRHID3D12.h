@@ -49,12 +49,18 @@ namespace Synesthesia3D
 
         void CheckDeviceCaps() override;
 
+        nvrhi::IFramebuffer* const GetBackBufferFramebuffer(const bool srgb) const override;
+        const Vec2i GetBackBufferSize() const override;
+        const bool ResizeBackBuffers(const unsigned int width, const unsigned int height) override;
+        void WaitForBackBuffer() override;
+
     public:
         void Initialize(void* hWnd) override;
 
         void SwapBuffers() override;
 
     private:
+        std::vector<nvrhi::FramebufferHandle> m_SwapChainFramebuffers; // [2 * bufferIndex + srgb]
         nvrhi::RefCountPtr<IDXGIFactory2> m_DxgiFactory2;
         nvrhi::RefCountPtr<IDXGIAdapter> m_DxgiAdapter;
         nvrhi::RefCountPtr<ID3D12Device> m_Device12;

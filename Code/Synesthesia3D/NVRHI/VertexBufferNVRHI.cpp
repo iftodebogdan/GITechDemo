@@ -20,6 +20,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+
 #include "stdafx.h"
 
 #include "VertexBufferNVRHI.h"
@@ -46,44 +47,56 @@ VertexBufferNVRHI::~VertexBufferNVRHI()
 
 void VertexBufferNVRHI::Enable(const unsigned int offset)
 {
-
+    // Vertex buffers are bound at draw time (see RendererNVRHI::DrawVertexBuffer())
 }
 
 void VertexBufferNVRHI::Disable()
 {
-
 }
 
 void VertexBufferNVRHI::Lock(const BufferLocking lockMode)
 {
-
+    // The data is stored in system memory (see Buffer) and uploaded on Update()
 }
 
 void VertexBufferNVRHI::Unlock()
 {
-
 }
 
 void VertexBufferNVRHI::Update()
 {
-    RendererNVRHI::GetInstance()->GetCommandList()->writeBuffer(m_pVertexBuffer, GetData(), GetSize());
+    if (!m_pVertexBuffer || !GetData())
+        return;
+
+    RendererNVRHI::GetInstance()->ExecuteCommands(
+        [this](nvrhi::ICommandList* commandList)
+        {
+            commandList->writeBuffer(m_pVertexBuffer, GetData(), GetSize());
+        }
+    );
 }
 
 void VertexBufferNVRHI::Bind()
 {
+    if (m_pVertexBuffer || GetSize() == 0)
+        return;
+
     nvrhi::BufferDesc vertexBufferDesc;
     vertexBufferDesc
         .setByteSize(GetSize())
         .setIsVertexBuffer(true)
-        .setDebugName("VertexBufferNVRHI") // TODO: file name?
+        .setDebugName("VertexBufferNVRHI")
         .setInitialState(nvrhi::ResourceStates::VertexBuffer)
         .setKeepInitialState(true);
     m_pVertexBuffer = RendererNVRHI::GetInstance()->GetDevice()->createBuffer(vertexBufferDesc);
+    assert(m_pVertexBuffer);
+
+    Update();
 }
 
 void VertexBufferNVRHI::Unbind()
 {
-
+    m_pVertexBuffer = nullptr;
 }
 
 #endif // ENABLE_NVRHI

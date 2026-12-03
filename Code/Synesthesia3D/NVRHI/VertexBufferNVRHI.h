@@ -48,6 +48,8 @@ namespace Synesthesia3D
         void Bind() override;
         void Unbind() override;
 
+        nvrhi::IBuffer* const GetBufferNVRHI() const { return m_pVertexBuffer; }
+
     private:
         VertexBufferNVRHI(
             VertexFormatNVRHI* const vertexFormat, const unsigned int vertexCount,

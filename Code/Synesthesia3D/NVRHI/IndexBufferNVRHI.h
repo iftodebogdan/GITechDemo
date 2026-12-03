@@ -45,6 +45,9 @@ namespace Synesthesia3D
         void Bind() override;
         void Unbind() override;
 
+        nvrhi::IBuffer* const GetBufferNVRHI() const { return m_pIndexBuffer; }
+        const nvrhi::Format GetFormatNVRHI() const;
+
     private:
         IndexBufferNVRHI(
             const unsigned int indexCount, const IndexBufferFormat indexFormat,

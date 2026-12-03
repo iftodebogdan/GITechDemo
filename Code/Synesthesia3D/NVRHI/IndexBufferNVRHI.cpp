@@ -20,6 +20,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+
 #include "stdafx.h"
 
 #include "IndexBufferNVRHI.h"
@@ -28,6 +29,7 @@ using namespace Synesthesia3D;
 #if ENABLE_NVRHI
 
 #include "RendererNVRHI.h"
+#include "MappingsNVRHI.h"
 
 IndexBufferNVRHI::IndexBufferNVRHI(const unsigned int indexCount, const IndexBufferFormat indexFormat, const BufferUsage usage)
     : IndexBuffer(indexCount, indexFormat, usage)
@@ -43,31 +45,45 @@ IndexBufferNVRHI::~IndexBufferNVRHI()
 
 void IndexBufferNVRHI::Enable()
 {
-
+    // Index buffers are bound at draw time (see RendererNVRHI::DrawVertexBuffer())
 }
 
 void IndexBufferNVRHI::Disable()
 {
-
 }
 
 void IndexBufferNVRHI::Lock(const BufferLocking lockMode)
 {
-
+    // The data is stored in system memory (see Buffer) and uploaded on Update()
 }
 
 void IndexBufferNVRHI::Unlock()
 {
-
 }
 
 void IndexBufferNVRHI::Update()
 {
-    RendererNVRHI::GetInstance()->GetCommandList()->writeBuffer(m_pIndexBuffer, GetData(), GetSize());
+    if (!m_pIndexBuffer || !GetData())
+        return;
+
+    RendererNVRHI::GetInstance()->ExecuteCommands(
+        [this](nvrhi::ICommandList* commandList)
+        {
+            commandList->writeBuffer(m_pIndexBuffer, GetData(), GetSize());
+        }
+    );
+}
+
+const nvrhi::Format IndexBufferNVRHI::GetFormatNVRHI() const
+{
+    return IndexBufferFormatNVRHI[GetIndexFormat()];
 }
 
 void IndexBufferNVRHI::Bind()
 {
+    if (m_pIndexBuffer || GetSize() == 0)
+        return;
+
     nvrhi::BufferDesc indexBufferDesc;
     indexBufferDesc
         .setByteSize(GetSize())
@@ -76,11 +92,14 @@ void IndexBufferNVRHI::Bind()
         .setKeepInitialState(true)
         .setDebugName("IndexBufferNVRHI");
     m_pIndexBuffer = RendererNVRHI::GetInstance()->GetDevice()->createBuffer(indexBufferDesc);
+    assert(m_pIndexBuffer);
+
+    Update();
 }
 
 void IndexBufferNVRHI::Unbind()
 {
-
+    m_pIndexBuffer = nullptr;
 }
 
 #endif // ENABLE_NVRHI

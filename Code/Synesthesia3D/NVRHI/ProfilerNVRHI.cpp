@@ -27,6 +27,20 @@ using namespace Synesthesia3D;
 
 #if ENABLE_NVRHI
 
+#include "RendererNVRHI.h"
+
+#if ENABLE_PROFILE_MARKERS
+namespace
+{
+    // Markers can be pushed from any thread and outside of a frame (e.g. while loading resources),
+    // in which case they are not recorded in the frame command list. Keep track of which pushes were
+    // recorded (one bit per nesting level), so that pops remain balanced.
+    thread_local unsigned long long tl_nMarkerRecordedMask = 0;
+    thread_local unsigned int tl_nMarkerDepth = 0;
+    const unsigned int MAX_MARKER_DEPTH = 64;
+}
+#endif
+
 ProfilerNVRHI::ProfilerNVRHI()
 {
 
@@ -40,14 +54,37 @@ ProfilerNVRHI::~ProfilerNVRHI()
 void ProfilerNVRHI::PushProfileMarker(const char* const label, const bool issueGPUQuery)
 {
 #if ENABLE_PROFILE_MARKERS
+    Profiler::PushProfileMarker(label, issueGPUQuery);
 
+    RendererNVRHI* const renderer = RendererNVRHI::GetInstance();
+    const bool record = renderer && renderer->IsRecordingFrame() && renderer->IsRenderThread() && tl_nMarkerDepth < MAX_MARKER_DEPTH;
+    if (record)
+        renderer->GetFrameCommandList()->beginMarker(label);
+
+    if (tl_nMarkerDepth < MAX_MARKER_DEPTH)
+    {
+        const unsigned long long bit = 1ull << tl_nMarkerDepth;
+        tl_nMarkerRecordedMask = record ? (tl_nMarkerRecordedMask | bit) : (tl_nMarkerRecordedMask & ~bit);
+    }
+    tl_nMarkerDepth++;
 #endif
 }
 
 void ProfilerNVRHI::PopProfileMarker()
 {
 #if ENABLE_PROFILE_MARKERS
+    Profiler::PopProfileMarker();
 
+    assert(tl_nMarkerDepth > 0);
+    if (tl_nMarkerDepth == 0)
+        return;
+
+    tl_nMarkerDepth--;
+    const bool recorded = tl_nMarkerDepth < MAX_MARKER_DEPTH && (tl_nMarkerRecordedMask & (1ull << tl_nMarkerDepth)) != 0;
+
+    RendererNVRHI* const renderer = RendererNVRHI::GetInstance();
+    if (recorded && renderer && renderer->IsRecordingFrame())
+        renderer->GetFrameCommandList()->endMarker();
 #endif
 }
 
@@ -80,7 +117,7 @@ void ProfilerNVRHI::UpdateGPUProfileMarkerResults()
 #endif
 }
 
-GPUProfileMarkerResultNVRHI::GPUProfileMarkerResultNVRHI(const char* const label, DisjointQuery disjointQuery)
+GPUProfileMarkerResultNVRHI::GPUProfileMarkerResultNVRHI(const char* const label, DisjointQueryNVRHI disjointQuery)
     : GPUProfileMarkerResult(label)
 {
 #if ENABLE_PROFILE_MARKERS

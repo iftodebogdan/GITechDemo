@@ -33,10 +33,19 @@ using namespace Synesthesia3D;
 #include "renderdoc_app.h"
 #endif
 
+#include <d3dcompiler.h>
+#pragma comment(lib, "d3dcompiler.lib")
+
 #include "ResourceManagerNVRHI.h"
 #include "RenderStateNVRHI.h"
 #include "SamplerStateNVRHI.h"
 #include "ProfilerNVRHI.h"
+#include "ShaderProgramNVRHI.h"
+#include "TextureNVRHI.h"
+#include "RenderTargetNVRHI.h"
+#include "VertexBufferNVRHI.h"
+#include "VertexFormatNVRHI.h"
+#include "IndexBufferNVRHI.h"
 
 #include "MappingsNVRHI.h"
 
@@ -48,14 +57,87 @@ using namespace Synesthesia3D;
 #pragma comment(lib, "NVRHI_x64_Release.lib")
 #endif
 
-RendererNVRHI::RendererNVRHI()
+namespace
 {
+    // Builds cache keys out of 64 bit values
+    struct KeyBuilder
+    {
+        std::vector<unsigned long long> key;
+
+        KeyBuilder() { key.reserve(64); }
+
+        void Add(const unsigned long long value) { key.push_back(value); }
+        void AddPtr(const void* const ptr) { key.push_back((unsigned long long)(uintptr_t)ptr); }
+
+        const unsigned long long GetHash() const
+        {
+            // FNV-1a
+            unsigned long long hash = 14695981039346656037ull;
+            const unsigned char* const bytes = (const unsigned char*)key.data();
+            for (size_t i = 0, n = key.size() * sizeof(unsigned long long); i < n; i++)
+            {
+                hash ^= bytes[i];
+                hash *= 1099511628211ull;
+            }
+            return hash;
+        }
+    };
+
+    const unsigned long long FloatBits(const float f)
+    {
+        unsigned int bits;
+        memcpy(&bits, &f, sizeof(bits));
+        return bits;
+    }
+
+    // Number of frames after which unused binding sets are released
+    const unsigned long long BINDING_SET_CACHE_LIFETIME = 120;
+
+    // Used to generate the mip chains of render targets (D3D9's D3DUSAGE_AUTOGENMIPMAP equivalent)
+    const char* const MIP_GEN_SHADER_SOURCE =
+        "Texture2D<float4> SrcMip : register(t0);                                       \n"
+        "SamplerState LinearClampSampler : register(s0);                                \n"
+        "                                                                               \n"
+        "void vsmain(uint vertexId : SV_VertexID,                                       \n"
+        "    out float4 position : SV_Position, out float2 texCoord : TEXCOORD0)        \n"
+        "{                                                                              \n"
+        "    texCoord = float2((vertexId << 1) & 2, vertexId & 2);                      \n"
+        "    position = float4(texCoord * float2(2.f, -2.f) + float2(-1.f, 1.f), 0.f, 1.f); \n"
+        "}                                                                              \n"
+        "                                                                               \n"
+        "float4 psmain(float4 position : SV_Position, float2 texCoord : TEXCOORD0) : SV_Target \n"
+        "{                                                                              \n"
+        "    return SrcMip.SampleLevel(LinearClampSampler, texCoord, 0.f);              \n"
+        "}                                                                              \n";
+
+    template<typename T>
+    struct ComPtr
+    {
+        T* p = nullptr;
+        ~ComPtr() { if (p) p->Release(); }
+        T** operator&() { return &p; }
+        T* operator->() const { return p; }
+        operator T*() const { return p; }
+    };
+}
+
+RendererNVRHI::RendererNVRHI()
+    : m_nFrameIndex(0)
+    , m_bVSync(false)
+{
+    for (unsigned int i = 0; i < SPT_MAX; i++)
+        m_pActiveProgram[i] = nullptr;
+
+    for (unsigned int i = 0; i < MAX_NUM_PSAMPLERS; i++)
+        m_pBoundTexture[i] = nullptr;
+
     InitializeRenderDoc();
 }
 
 RendererNVRHI::~RendererNVRHI()
 {
-
+    // Derived classes must call ReleaseDeviceObjects() before destroying the device
+    assert(!m_pImmediateGraphicsCommandList);
 }
 
 RendererNVRHI* const RendererNVRHI::GetInstance()
@@ -68,61 +150,337 @@ void RendererNVRHI::Initialize(void* hWnd)
 {
     CheckDeviceCaps();
 
+    m_tRenderThreadId = std::this_thread::get_id();
+
+    m_pImmediateGraphicsCommandList = m_pDevice->createCommandList();
+    m_pUploadCommandList = m_pDevice->createCommandList();
+
+    CreateInternalResources();
+
     m_pResourceManager = new ResourceManagerNVRHI();
     m_pRenderStateManager = new RenderStateNVRHI();
     m_pSamplerStateManager = new SamplerStateNVRHI();
 
     m_pProfiler = new ProfilerNVRHI();
 
-    m_pImmediateGraphicsCommandList = m_pDevice->createCommandList();
+    OnRenderTargetChanged();
 
     SetDeviceState(DS_READY);
+}
 
-    // TODO: find alternative to this
-    if (!BeginFrame())
+void RendererNVRHI::CreateInternalResources()
+{
+    // Dummy textures, bound to the texture slots for which no texture has been set
+    for (unsigned int tt = 0; tt < TT_MAX; tt++)
+    {
+        nvrhi::TextureDesc desc;
+        desc.setWidth(1)
+            .setHeight(1)
+            .setDepth(1)
+            .setArraySize(tt == TT_CUBE ? 6 : 1)
+            .setMipLevels(1)
+            .setFormat(nvrhi::Format::RGBA8_UNORM)
+            .setDimension(TextureTypeNVRHI[tt])
+            .setDebugName("DummyTexture")
+            .setInitialState(nvrhi::ResourceStates::ShaderResource)
+            .setKeepInitialState(true);
+        m_pDummyTexture[tt] = m_pDevice->createTexture(desc);
+        assert(m_pDummyTexture[tt]);
+    }
+
+    // Zero filled vertex buffer, for vertex shader inputs not provided by the vertex format
+    nvrhi::BufferDesc vbDesc;
+    vbDesc.setByteSize(VertexFormatNVRHI::DummyVertexBufferSize)
+        .setIsVertexBuffer(true)
+        .setDebugName("ZeroVertexBuffer")
+        .setInitialState(nvrhi::ResourceStates::VertexBuffer)
+        .setKeepInitialState(true);
+    m_pZeroVertexBuffer = m_pDevice->createBuffer(vbDesc);
+    assert(m_pZeroVertexBuffer);
+
+    ExecuteCommands(
+        [this](nvrhi::ICommandList* commandList)
+        {
+            const unsigned char zeros[VertexFormatNVRHI::DummyVertexBufferSize] = {};
+            commandList->writeBuffer(m_pZeroVertexBuffer, zeros, sizeof(zeros));
+
+            for (unsigned int tt = 0; tt < TT_MAX; tt++)
+                for (unsigned int slice = 0; slice < (tt == TT_CUBE ? 6u : 1u); slice++)
+                    commandList->writeTexture(m_pDummyTexture[tt], slice, 0, zeros, 4, 4);
+        }
+    );
+
+    // Mip generation
+    m_pMipGenVS = CompileInternalShader(MIP_GEN_SHADER_SOURCE, "vsmain", nvrhi::ShaderType::Vertex, "MipGenVS");
+    m_pMipGenPS = CompileInternalShader(MIP_GEN_SHADER_SOURCE, "psmain", nvrhi::ShaderType::Pixel, "MipGenPS");
+
+    nvrhi::BindingLayoutDesc layoutDesc;
+    layoutDesc.visibility = nvrhi::ShaderType::Pixel;
+    layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::Texture_SRV(0));
+    layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::Sampler(0));
+    m_pMipGenBindingLayout = m_pDevice->createBindingLayout(layoutDesc);
+    assert(m_pMipGenBindingLayout);
+
+    nvrhi::SamplerDesc samplerDesc;
+    samplerDesc.setAllFilters(true).setAllAddressModes(nvrhi::SamplerAddressMode::Clamp);
+    m_pMipGenSampler = m_pDevice->createSampler(samplerDesc);
+    assert(m_pMipGenSampler);
+}
+
+void RendererNVRHI::ReleaseDeviceObjects()
+{
+    if (m_pDevice)
+        m_pDevice->waitForIdle();
+
+    if (m_pSamplerStateManager)
+        for (unsigned int slot = 0; slot < MAX_NUM_PSAMPLERS; slot++)
+            static_cast<SamplerStateNVRHI*>(m_pSamplerStateManager)->m_pSampler[slot] = nullptr;
+
+    m_tBindingSetCache.clear();
+    m_tPipelineCache.clear();
+    m_tSamplerCache.clear();
+    m_tMipGenPipelineCache.clear();
+
+    m_pMipGenSampler = nullptr;
+    m_pMipGenBindingLayout = nullptr;
+    m_pMipGenPS = nullptr;
+    m_pMipGenVS = nullptr;
+
+    m_pZeroVertexBuffer = nullptr;
+    for (unsigned int tt = 0; tt < TT_MAX; tt++)
+        m_pDummyTexture[tt] = nullptr;
+
+    m_pUploadCommandList = nullptr;
+    m_pImmediateGraphicsCommandList = nullptr;
+
+    if (m_pDevice)
+        m_pDevice->runGarbageCollection();
+}
+
+nvrhi::ShaderHandle RendererNVRHI::CompileInternalShader(const char* const source, const char* const entryPoint, const nvrhi::ShaderType type, const char* const debugName)
+{
+    UINT flags = 0;
+#if defined(_DEBUG)
+    flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
+#else
+    flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
+#endif
+
+    ComPtr<ID3DBlob> pCode;
+    ComPtr<ID3DBlob> pErrors;
+    const HRESULT hr = D3DCompile(source, strlen(source), debugName, nullptr, nullptr, entryPoint,
+        type == nvrhi::ShaderType::Vertex ? "vs_5_0" : "ps_5_0", flags, 0, &pCode, &pErrors);
+
+    if (pErrors)
+        S3D_DBGPRINT("%s\n", (const char*)pErrors->GetBufferPointer());
+
+    if (FAILED(hr) || !pCode)
+    {
         assert(false);
+        return nullptr;
+    }
+
+    nvrhi::ShaderDesc desc;
+    desc.shaderType = type;
+    desc.debugName = debugName;
+    desc.entryName = entryPoint;
+
+    return m_pDevice->createShader(desc, pCode->GetBufferPointer(), pCode->GetBufferSize());
+}
+
+void RendererNVRHI::ExecuteCommands(const std::function<void(nvrhi::ICommandList*)>& recordFn)
+{
+    if (IsRecordingFrame() && IsRenderThread())
+    {
+        recordFn(m_pImmediateGraphicsCommandList);
+        return;
+    }
+
+    // Resources can be created/updated from other threads (e.g. while loading)
+    const std::lock_guard<std::recursive_mutex> lock(m_tUploadMutex);
+
+    m_pUploadCommandList->open();
+    recordFn(m_pUploadCommandList);
+    m_pUploadCommandList->close();
+    m_pDevice->executeCommandList(m_pUploadCommandList);
+
+    // Release the upload memory of previous submissions (if they completed)
+    if (!IsRecordingFrame())
+        m_pDevice->runGarbageCollection();
 }
 
 const bool RendererNVRHI::SetDisplayResolution(const Vec2i size, const Vec2i offset, const bool fullscreen, const unsigned int refreshRate, const bool vsync)
 {
-    return false;
+    // TODO: exclusive fullscreen mode
+    m_bVSync = vsync;
+    m_vBackBufferOffset = offset;
+
+    if (size[0] <= 0 || size[1] <= 0)
+        return false;
+
+    if (size == GetBackBufferSize())
+        return true;
+
+    assert(GetDeviceState() != DS_RENDERING);
+    if (GetDeviceState() == DS_RENDERING)
+        return false;
+
+    // Present the pending frame before resizing the back buffers
+    if (GetDeviceState() == DS_PRESENTING)
+        SwapBuffers();
+
+    if (!ResizeBackBuffers(size[0], size[1]))
+        return false;
+
+    RebindDynamicRenderTargets();
+
+    if (!RenderTarget::GetActiveRenderTarget())
+        OnRenderTargetChanged();
+
+    return true;
+}
+
+void RendererNVRHI::RebindDynamicRenderTargets()
+{
+    if (!m_pResourceManager)
+        return;
+
+    for (unsigned int i = 0, n = m_pResourceManager->GetTextureCount(); i < n; i++)
+    {
+        TextureNVRHI* const tex = static_cast<TextureNVRHI*>(m_pResourceManager->GetTexture(i));
+        if (tex && tex->IsDynamicRT())
+        {
+            tex->Unbind();
+            tex->Bind();
+        }
+    }
+
+    // Framebuffers are recreated on demand (see RenderTargetNVRHI::GetFramebuffer())
 }
 
 const Vec2i RendererNVRHI::GetDisplayResolution() const
 {
-    Vec2i swapchainSize;
-
-    if (m_RhiSwapChainBuffers.size() > 0 && m_RhiSwapChainBuffers[0].Get())
-    {
-        swapchainSize[0] = m_RhiSwapChainBuffers[0]->getDesc().width;
-        swapchainSize[1] = m_RhiSwapChainBuffers[0]->getDesc().height;
-    }
-
-    return swapchainSize;
+    return GetBackBufferSize();
 }
 
 const bool RendererNVRHI::GetVSyncStatus() const
 {
-    return false;
+    return m_bVSync;
 }
 
 const unsigned int RendererNVRHI::GetDisplayRefreshRate() const
 {
+    // TODO: exclusive fullscreen mode
     return 0;
 }
 
 const PixelFormat RendererNVRHI::GetBackBufferFormat() const
 {
-    return PixelFormat();
+    // The swap chain is RGBA8_UNORM (sRGB writes are done through RGBA8_UNORM_SRGB views)
+    return PF_A8B8G8R8;
 }
 
 const bool RendererNVRHI::IsFullscreen() const
 {
+    // TODO: exclusive fullscreen mode
     return false;
 }
 
 void RendererNVRHI::SetViewport(const Vec2i size, const Vec2i offset)
 {
+    m_tViewport = nvrhi::Viewport(
+        (float)offset[0], (float)(offset[0] + size[0]),
+        (float)offset[1], (float)(offset[1] + size[1]),
+        0.f, 1.f);
+}
+
+void RendererNVRHI::OnRenderTargetChanged()
+{
+    // Like D3D9, setting a render target resets the viewport to the size of the render target
+    const Vec2i size = GetActiveRenderTargetSize();
+    m_tViewport = nvrhi::Viewport((float)size[0], (float)size[1]);
+}
+
+const Vec2i RendererNVRHI::GetActiveRenderTargetSize() const
+{
+    const RenderTarget* const rt = RenderTarget::GetActiveRenderTarget();
+    return rt ? rt->GetSize() : GetBackBufferSize();
+}
+
+nvrhi::IFramebuffer* const RendererNVRHI::GetActiveFramebuffer(const bool srgb) const
+{
+    RenderTarget* const rt = RenderTarget::GetActiveRenderTarget();
+    if (rt)
+        return static_cast<RenderTargetNVRHI*>(rt)->GetFramebuffer(srgb);
+    else
+        return GetBackBufferFramebuffer(srgb);
+}
+
+void RendererNVRHI::SetActiveShaderProgram(const ShaderProgramType type, ShaderProgramNVRHI* const program)
+{
+    assert(type > SPT_NONE && type < SPT_MAX);
+    m_pActiveProgram[type] = program;
+}
+
+ShaderProgramNVRHI* const RendererNVRHI::GetActiveShaderProgram(const ShaderProgramType type) const
+{
+    assert(type > SPT_NONE && type < SPT_MAX);
+    return m_pActiveProgram[type];
+}
+
+void RendererNVRHI::SetBoundTexture(const unsigned int slot, const TextureNVRHI* const texture)
+{
+    assert(slot < MAX_NUM_PSAMPLERS);
+    if (slot < MAX_NUM_PSAMPLERS)
+        m_pBoundTexture[slot] = texture;
+}
+
+const TextureNVRHI* const RendererNVRHI::GetBoundTexture(const unsigned int slot) const
+{
+    assert(slot < MAX_NUM_PSAMPLERS);
+    return slot < MAX_NUM_PSAMPLERS ? m_pBoundTexture[slot] : nullptr;
+}
+
+nvrhi::ITexture* const RendererNVRHI::GetDummyTexture(const nvrhi::TextureDimension dim) const
+{
+    switch (dim)
+    {
+    case nvrhi::TextureDimension::Texture1D:
+        return m_pDummyTexture[TT_1D];
+    case nvrhi::TextureDimension::Texture3D:
+        return m_pDummyTexture[TT_3D];
+    case nvrhi::TextureDimension::TextureCube:
+        return m_pDummyTexture[TT_CUBE];
+    case nvrhi::TextureDimension::Texture2D:
+    default:
+        return m_pDummyTexture[TT_2D];
+    }
+}
+
+nvrhi::ISampler* const RendererNVRHI::GetSampler(const nvrhi::SamplerDesc& desc)
+{
+    KeyBuilder key;
+    key.Add(FloatBits(desc.borderColor.r));
+    key.Add(FloatBits(desc.borderColor.g));
+    key.Add(FloatBits(desc.borderColor.b));
+    key.Add(FloatBits(desc.borderColor.a));
+    key.Add(FloatBits(desc.maxAnisotropy));
+    key.Add(FloatBits(desc.mipBias));
+    key.Add((desc.minFilter ? 1 : 0) | (desc.magFilter ? 2 : 0) | (desc.mipFilter ? 4 : 0));
+    key.Add((unsigned long long)desc.addressU | ((unsigned long long)desc.addressV << 8) | ((unsigned long long)desc.addressW << 16));
+    key.Add((unsigned long long)desc.reductionType);
+
+    const unsigned long long hash = key.GetHash();
+
+    auto it = m_tSamplerCache.find(hash);
+    if (it != m_tSamplerCache.end())
+        return it->second;
+
+    nvrhi::SamplerHandle sampler = m_pDevice->createSampler(desc);
+    assert(sampler);
+    m_tSamplerCache[hash] = sampler;
+
+    return sampler;
 }
 
 const bool RendererNVRHI::BeginFrame()
@@ -131,7 +489,21 @@ const bool RendererNVRHI::BeginFrame()
         return true;
 
     assert(GetDeviceState() == DS_READY);
+    if (GetDeviceState() != DS_READY)
+        return false;
+
+    WaitForBackBuffer();
+
+    m_tRenderThreadId = std::this_thread::get_id();
+    m_nFrameIndex++;
+
     m_pImmediateGraphicsCommandList->open();
+
+    // The back buffer changes every frame
+    if (!RenderTarget::GetActiveRenderTarget())
+        OnRenderTargetChanged();
+
+    static_cast<ProfilerNVRHI*>(m_pProfiler)->IssueDisjointQueryBegin();
 
     return Renderer::BeginFrame();
 }
@@ -142,20 +514,396 @@ void RendererNVRHI::EndFrame()
     if (GetDeviceState() != DS_RENDERING)
         return;
 
+    static_cast<ProfilerNVRHI*>(m_pProfiler)->IssueDisjointQueryEnd();
+
     m_pImmediateGraphicsCommandList->close();
-    m_pDevice->executeCommandList(m_pImmediateGraphicsCommandList);
+
+    {
+        const std::lock_guard<std::recursive_mutex> lock(m_tUploadMutex);
+        m_pDevice->executeCommandList(m_pImmediateGraphicsCommandList);
+    }
 
     Renderer::EndFrame();
+
+    if (m_nFrameIndex % 16 == 0)
+        PurgeCaches();
+}
+
+void RendererNVRHI::PurgeCaches()
+{
+    for (auto it = m_tBindingSetCache.begin(); it != m_tBindingSetCache.end();)
+    {
+        if (it->second.lastUsedFrame + BINDING_SET_CACHE_LIFETIME < m_nFrameIndex)
+            it = m_tBindingSetCache.erase(it);
+        else
+            ++it;
+    }
 }
 
 void RendererNVRHI::Clear(const Vec4f rgba, const float z, const unsigned int stencil)
 {
+    assert(IsRecordingFrame());
+    if (!IsRecordingFrame())
+        return;
 
+    nvrhi::IFramebuffer* const framebuffer = GetActiveFramebuffer(false);
+    if (!framebuffer)
+        return;
+
+    const nvrhi::FramebufferDesc& desc = framebuffer->getDesc();
+
+    for (const nvrhi::FramebufferAttachment& attachment : desc.colorAttachments)
+        m_pImmediateGraphicsCommandList->clearTextureFloat(attachment.texture, attachment.subresources, nvrhi::Color(rgba[0], rgba[1], rgba[2], rgba[3]));
+
+    if (desc.depthAttachment.valid())
+    {
+        const nvrhi::FormatInfo& formatInfo = nvrhi::getFormatInfo(desc.depthAttachment.texture->getDesc().format);
+        m_pImmediateGraphicsCommandList->clearDepthStencilTexture(
+            desc.depthAttachment.texture, desc.depthAttachment.subresources,
+            true, z, formatInfo.hasStencil, (uint8_t)stencil);
+    }
+}
+
+nvrhi::IBindingSet* const RendererNVRHI::GetBindingSet(ShaderProgramNVRHI* const program, nvrhi::IFramebuffer* const framebuffer)
+{
+    nvrhi::IBindingLayout* const layout = program->GetBindingLayout();
+    if (!layout)
+        return nullptr;
+
+    SamplerStateNVRHI* const ssm = static_cast<SamplerStateNVRHI*>(m_pSamplerStateManager);
+    nvrhi::ICommandList* const commandList = m_pImmediateGraphicsCommandList;
+
+    KeyBuilder key;
+    key.AddPtr(layout);
+
+    nvrhi::BindingSetDesc desc;
+
+    // Constant buffers (volatile buffers need to be written at least once in every command list they're used in)
+    for (ShaderProgramNVRHI::ConstantBuffer& cb : program->GetConstantBuffers())
+    {
+        if (cb.bDirty || cb.nLastWrittenFrame != m_nFrameIndex)
+        {
+            commandList->writeBuffer(cb.pBuffer, cb.arrData.data(), cb.nSizeBytes);
+            cb.bDirty = false;
+            cb.nLastWrittenFrame = m_nFrameIndex;
+        }
+
+        desc.bindings.push_back(nvrhi::BindingSetItem::ConstantBuffer(cb.nSlot, cb.pBuffer));
+        key.Add(cb.nSlot);
+        key.AddPtr(cb.pBuffer);
+    }
+
+    // Textures and samplers
+    const nvrhi::FramebufferDesc& fbDesc = framebuffer->getDesc();
+    for (const ShaderProgramNVRHI::Sampler& smp : program->GetSamplers())
+    {
+        TextureNVRHI* const tex = const_cast<TextureNVRHI*>(m_pBoundTexture[smp.nSamplerSlot]);
+        nvrhi::ITexture* texture = tex ? tex->GetTextureNVRHI() : nullptr;
+        nvrhi::Format format = nvrhi::Format::UNKNOWN;
+        nvrhi::TextureSubresourceSet subresources = nvrhi::AllSubresources;
+
+        // Sampling from a texture which is also being rendered to is undefined behavior (on D3D9 as well),
+        // and it would also cause resource state conflicts, so bind a dummy texture instead.
+        if (texture)
+        {
+            bool isBoundAsRenderTarget = fbDesc.depthAttachment.texture == texture;
+            for (const nvrhi::FramebufferAttachment& attachment : fbDesc.colorAttachments)
+                isBoundAsRenderTarget = isBoundAsRenderTarget || attachment.texture == texture;
+
+            if (isBoundAsRenderTarget)
+            {
+                S3D_DBGPRINT("Warning: texture \"%s\" (slot %u) is bound as both a render target and a shader resource\n",
+                    texture->getDesc().debugName.c_str(), smp.nSamplerSlot);
+                texture = nullptr;
+            }
+        }
+
+        if (texture)
+        {
+            if (tex->AreMipsDirty())
+                GenerateMips(tex);
+
+            format = tex->GetFormatNVRHI(ssm->GetSRGBEnabled(smp.nSamplerSlot));
+
+            if (ssm->IsMipFilterNone(smp.nSamplerSlot))
+                subresources = nvrhi::TextureSubresourceSet(0, 1, 0, nvrhi::TextureSubresourceSet::AllArraySlices);
+        }
+        else
+        {
+            texture = GetDummyTexture(smp.eDimension);
+        }
+
+        nvrhi::ISampler* const sampler = ssm->GetSamplerNVRHI(smp.nSamplerSlot);
+        assert(sampler);
+
+        desc.bindings.push_back(nvrhi::BindingSetItem::Texture_SRV(smp.nTextureSlot, texture, format, subresources));
+        desc.bindings.push_back(nvrhi::BindingSetItem::Sampler(smp.nSamplerSlot, sampler));
+
+        key.Add(smp.nTextureSlot);
+        key.AddPtr(texture);
+        key.Add((unsigned long long)format);
+        key.Add((unsigned long long)subresources.baseMipLevel | ((unsigned long long)subresources.numMipLevels << 32));
+        key.Add(smp.nSamplerSlot);
+        key.AddPtr(sampler);
+    }
+
+    const unsigned long long hash = key.GetHash();
+
+    auto it = m_tBindingSetCache.find(hash);
+    if (it != m_tBindingSetCache.end() && it->second.key == key.key)
+    {
+        it->second.lastUsedFrame = m_nFrameIndex;
+        return it->second.handle;
+    }
+
+    nvrhi::BindingSetHandle bindingSet = m_pDevice->createBindingSet(desc, layout);
+    assert(bindingSet);
+
+    CacheEntry<nvrhi::BindingSetHandle>& entry = m_tBindingSetCache[hash];
+    entry.key = key.key;
+    entry.handle = bindingSet;
+    entry.lastUsedFrame = m_nFrameIndex;
+
+    return bindingSet;
+}
+
+nvrhi::IGraphicsPipeline* const RendererNVRHI::GetGraphicsPipeline(
+    ShaderProgramNVRHI* const vs, ShaderProgramNVRHI* const ps,
+    nvrhi::IInputLayout* const inputLayout, const nvrhi::FramebufferInfo& fbInfo)
+{
+    RenderStateNVRHI* const rsm = static_cast<RenderStateNVRHI*>(m_pRenderStateManager);
+
+    KeyBuilder key;
+    key.AddPtr(vs->GetShaderNVRHI());
+    key.AddPtr(ps->GetShaderNVRHI());
+    key.AddPtr(inputLayout);
+    key.AddPtr(vs->GetBindingLayout());
+    key.AddPtr(ps->GetBindingLayout());
+    key.Add(fbInfo.colorFormats.size());
+    for (const nvrhi::Format fmt : fbInfo.colorFormats)
+        key.Add((unsigned long long)fmt);
+    key.Add((unsigned long long)fbInfo.depthFormat);
+    key.Add(fbInfo.sampleCount);
+    key.Add(rsm->GetRenderStateHash());
+
+    const unsigned long long hash = key.GetHash();
+
+    auto it = m_tPipelineCache.find(hash);
+    if (it != m_tPipelineCache.end() && it->second.key == key.key)
+    {
+        it->second.lastUsedFrame = m_nFrameIndex;
+        return it->second.handle;
+    }
+
+    nvrhi::GraphicsPipelineDesc desc;
+    desc.primType = nvrhi::PrimitiveType::TriangleList;
+    desc.inputLayout = inputLayout;
+    desc.VS = vs->GetShaderNVRHI();
+    desc.PS = ps->GetShaderNVRHI();
+    desc.renderState = rsm->GetRenderStateNVRHI();
+
+    // Without a depth buffer, D3D9 behaves as if depth testing is disabled
+    if (fbInfo.depthFormat == nvrhi::Format::UNKNOWN)
+    {
+        desc.renderState.depthStencilState.depthTestEnable = false;
+        desc.renderState.depthStencilState.depthWriteEnable = false;
+        desc.renderState.depthStencilState.stencilEnable = false;
+    }
+
+    if (vs->GetBindingLayout())
+        desc.bindingLayouts.push_back(vs->GetBindingLayout());
+    if (ps->GetBindingLayout())
+        desc.bindingLayouts.push_back(ps->GetBindingLayout());
+
+    nvrhi::GraphicsPipelineHandle pipeline = m_pDevice->createGraphicsPipeline(desc, fbInfo);
+    assert(pipeline);
+
+    CacheEntry<nvrhi::GraphicsPipelineHandle>& entry = m_tPipelineCache[hash];
+    entry.key = key.key;
+    entry.handle = pipeline;
+    entry.lastUsedFrame = m_nFrameIndex;
+
+    return pipeline;
+}
+
+void RendererNVRHI::DrawVertexBuffer(VertexBuffer* const vb, const unsigned int vtxOffset, const unsigned int primCount, const unsigned int vtxCount, const unsigned int idxOffset)
+{
+    assert(IsRecordingFrame());
+    if (!IsRecordingFrame() || !vb)
+        return;
+
+    // Flushes sampler and render states
+    Renderer::DrawVertexBuffer(vb, vtxOffset, primCount, vtxCount, idxOffset);
+
+    ShaderProgramNVRHI* const vs = m_pActiveProgram[SPT_VERTEX];
+    ShaderProgramNVRHI* const ps = m_pActiveProgram[SPT_PIXEL];
+    assert(vs && ps);
+    if (!vs || !ps || !vs->GetShaderNVRHI() || !ps->GetShaderNVRHI())
+        return;
+
+    VertexBufferNVRHI* const vertexBuffer = static_cast<VertexBufferNVRHI*>(vb);
+    IndexBufferNVRHI* const indexBuffer = static_cast<IndexBufferNVRHI*>(vb->GetIndexBuffer());
+    VertexFormatNVRHI* const vertexFormat = static_cast<VertexFormatNVRHI*>(vb->GetVertexFormat());
+    assert(vertexBuffer->GetBufferNVRHI() && vertexFormat);
+    if (!vertexBuffer->GetBufferNVRHI() || !vertexFormat)
+        return;
+
+    nvrhi::IInputLayout* const inputLayout = vertexFormat->GetInputLayout(vs);
+    const bool usesDummyVertexBuffer = vertexFormat->UsesDummyVertexBuffer(vs);
+
+    RenderStateNVRHI* const rsm = static_cast<RenderStateNVRHI*>(m_pRenderStateManager);
+    nvrhi::IFramebuffer* const framebuffer = GetActiveFramebuffer(rsm->GetSRGBWriteEnabled());
+    assert(framebuffer);
+
+    // NB: retrieving the binding sets may generate mips for some of the bound textures, which changes the
+    // graphics state, so it needs to be done before setting up the graphics state for this draw call
+    nvrhi::IBindingSet* const vsBindingSet = GetBindingSet(vs, framebuffer);
+    nvrhi::IBindingSet* const psBindingSet = GetBindingSet(ps, framebuffer);
+
+    nvrhi::GraphicsState state;
+    state.pipeline = GetGraphicsPipeline(vs, ps, inputLayout, framebuffer->getFramebufferInfo());
+    state.framebuffer = framebuffer;
+    state.viewport.addViewport(m_tViewport);
+    state.viewport.addScissorRect(rsm->GetScissorRect(m_tViewport));
+    state.blendConstantColor = rsm->GetBlendConstantColor();
+    state.dynamicStencilRefValue = rsm->GetStencilRef();
+
+    if (vsBindingSet)
+        state.addBindingSet(vsBindingSet);
+    if (psBindingSet)
+        state.addBindingSet(psBindingSet);
+
+    state.addVertexBuffer(nvrhi::VertexBufferBinding().setBuffer(vertexBuffer->GetBufferNVRHI()).setSlot(0).setOffset(0));
+    if (usesDummyVertexBuffer)
+        state.addVertexBuffer(nvrhi::VertexBufferBinding().setBuffer(m_pZeroVertexBuffer).setSlot(VertexFormatNVRHI::DummyVertexBufferSlot).setOffset(0));
+
+    const bool indexed = indexBuffer && indexBuffer->GetBufferNVRHI();
+    if (indexed)
+        state.setIndexBuffer(nvrhi::IndexBufferBinding().setBuffer(indexBuffer->GetBufferNVRHI()).setFormat(indexBuffer->GetFormatNVRHI()).setOffset(0));
+
+    m_pImmediateGraphicsCommandList->setGraphicsState(state);
+
+    nvrhi::DrawArguments args;
+    args.instanceCount = 1;
+
+    if (indexed)
+    {
+        args.vertexCount = (primCount ? primCount : indexBuffer->GetElementCount() / 3) * 3;
+        args.startIndexLocation = idxOffset;
+        args.startVertexLocation = vtxOffset;
+        m_pImmediateGraphicsCommandList->drawIndexed(args);
+    }
+    else
+    {
+        args.vertexCount = (primCount ? primCount : vb->GetElementCount() / 3) * 3;
+        args.startVertexLocation = vtxOffset;
+        m_pImmediateGraphicsCommandList->draw(args);
+    }
+}
+
+void RendererNVRHI::GenerateMips(TextureNVRHI* const texture)
+{
+    texture->m_bMipsDirty = false;
+
+    nvrhi::ITexture* const tex = texture->GetTextureNVRHI();
+    const unsigned int mipCount = texture->GetMipCount();
+    if (!tex || mipCount <= 1)
+        return;
+
+    assert(texture->GetTextureType() == TT_2D);
+    assert(IsRecordingFrame());
+
+    // Mips are generated with the linear (i.e. UNORM) views, like D3D9 does
+    const nvrhi::Format format = texture->GetFormatNVRHI(false);
+
+    if (texture->m_arrMipGenFramebuffers.size() != mipCount)
+    {
+        texture->m_arrMipGenFramebuffers.resize(mipCount);
+        texture->m_arrMipGenBindingSets.resize(mipCount);
+
+        for (unsigned int mip = 1; mip < mipCount; mip++)
+        {
+            nvrhi::FramebufferDesc fbDesc;
+            fbDesc.addColorAttachment(nvrhi::FramebufferAttachment().setTexture(tex).setFormat(format).setMipLevel(mip).setArraySlice(0));
+            texture->m_arrMipGenFramebuffers[mip] = m_pDevice->createFramebuffer(fbDesc);
+
+            nvrhi::BindingSetDesc bsDesc;
+            bsDesc.bindings.push_back(nvrhi::BindingSetItem::Texture_SRV(0, tex, format, nvrhi::TextureSubresourceSet(mip - 1, 1, 0, 1)));
+            bsDesc.bindings.push_back(nvrhi::BindingSetItem::Sampler(0, m_pMipGenSampler));
+            texture->m_arrMipGenBindingSets[mip] = m_pDevice->createBindingSet(bsDesc, m_pMipGenBindingLayout);
+        }
+    }
+
+    nvrhi::IGraphicsPipeline* pipeline = nullptr;
+    auto it = m_tMipGenPipelineCache.find((unsigned long long)format);
+    if (it != m_tMipGenPipelineCache.end())
+    {
+        pipeline = it->second;
+    }
+    else
+    {
+        nvrhi::GraphicsPipelineDesc desc;
+        desc.primType = nvrhi::PrimitiveType::TriangleList;
+        desc.VS = m_pMipGenVS;
+        desc.PS = m_pMipGenPS;
+        desc.renderState.depthStencilState.depthTestEnable = false;
+        desc.renderState.depthStencilState.depthWriteEnable = false;
+        desc.renderState.rasterState.cullMode = nvrhi::RasterCullMode::None;
+        desc.bindingLayouts.push_back(m_pMipGenBindingLayout);
+
+        nvrhi::GraphicsPipelineHandle handle = m_pDevice->createGraphicsPipeline(desc, texture->m_arrMipGenFramebuffers[1]->getFramebufferInfo());
+        assert(handle);
+        m_tMipGenPipelineCache[(unsigned long long)format] = handle;
+        pipeline = handle;
+    }
+
+    m_pImmediateGraphicsCommandList->beginMarker("GenerateMips");
+
+    for (unsigned int mip = 1; mip < mipCount; mip++)
+    {
+        const nvrhi::Viewport viewport((float)texture->GetWidth(mip), (float)texture->GetHeight(mip));
+
+        nvrhi::GraphicsState state;
+        state.pipeline = pipeline;
+        state.framebuffer = texture->m_arrMipGenFramebuffers[mip];
+        state.viewport.addViewportAndScissorRect(viewport);
+        state.addBindingSet(texture->m_arrMipGenBindingSets[mip]);
+        m_pImmediateGraphicsCommandList->setGraphicsState(state);
+
+        nvrhi::DrawArguments args;
+        args.vertexCount = 3;
+        m_pImmediateGraphicsCommandList->draw(args);
+    }
+
+    m_pImmediateGraphicsCommandList->endMarker();
 }
 
 void RendererNVRHI::CheckDeviceCaps()
 {
-
+    // Feature level 11+ guarantees
+    m_tDeviceCaps.bCanAutoGenMipmaps = true; // Emulated, see GenerateMips()
+    m_tDeviceCaps.bDynamicTextures = true;
+    m_tDeviceCaps.bPresentIntervalImmediate = true;
+    m_tDeviceCaps.bPresentIntervalOne = true;
+    m_tDeviceCaps.bPresentIntervalTwo = true;
+    m_tDeviceCaps.bPresentIntervalThree = true;
+    m_tDeviceCaps.bPresentIntervalFour = true;
+    m_tDeviceCaps.bMrtIndependentBitDepths = true;
+    m_tDeviceCaps.bMrtPostPixelShaderBlending = true;
+    m_tDeviceCaps.bAnisotropicFiltering = true;
+    m_tDeviceCaps.bDepthBias = true;
+    m_tDeviceCaps.bSlopeScaledDepthBias = true;
+    m_tDeviceCaps.bMipmapLodBias = true;
+    m_tDeviceCaps.bWBuffer = false;
+    m_tDeviceCaps.bTextureNPOT = true;
+    m_tDeviceCaps.nMaxTextureWidth = 16384;
+    m_tDeviceCaps.nMaxTextureHeight = 16384;
+    m_tDeviceCaps.nMaxTextureDepth = 2048;
+    m_tDeviceCaps.nVertexShaderVersionMajor = 5;
+    m_tDeviceCaps.nVertexShaderVersionMinor = 0;
+    m_tDeviceCaps.nPixelShaderVersionMajor = 5;
+    m_tDeviceCaps.nPixelShaderVersionMinor = 0;
+    m_tDeviceCaps.nNumSimultaneousRTs = nvrhi::c_MaxRenderTargets;
 }
 
 void Synesthesia3D::RendererNVRHI::InitializeRenderDoc()

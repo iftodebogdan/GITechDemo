@@ -128,17 +128,12 @@ void DefaultMessageCallback::message(nvrhi::MessageSeverity severity, const char
 
     S3D_DBGPRINT("%s: %s\n", severityString.c_str(), messageText);
 
-    assert(severity == nvrhi::MessageSeverity::Info);
+    assert(severity == nvrhi::MessageSeverity::Info || severity == nvrhi::MessageSeverity::Warning);
 }
 
-const nvrhi::Format SwapChainFormats[] = {
-    nvrhi::Format::SRGBA8_UNORM,
-    nvrhi::Format::SBGRA8_UNORM,
-    nvrhi::Format::RGBA8_UNORM,
-    nvrhi::Format::BGRA8_UNORM,
-    nvrhi::Format::R10G10B10A2_UNORM,
-    nvrhi::Format::RGBA16_FLOAT
-};
+// The swap chain is created with a UNORM format, and sRGB writes (see RenderState::SetSRGBWriteEnabled())
+// are done through sRGB render target views, which flip model swap chains allow.
+const nvrhi::Format SwapChainFormat = nvrhi::Format::RGBA8_UNORM;
 
 RendererNVRHID3D12::RendererNVRHID3D12()
 {
@@ -167,7 +162,7 @@ RendererNVRHID3D12::RendererNVRHID3D12()
 
 RendererNVRHID3D12::~RendererNVRHID3D12()
 {
-    m_pImmediateGraphicsCommandList = nullptr;
+    ReleaseDeviceObjects();
 
     DestroyDeviceAndSwapchain();
 
@@ -229,7 +224,52 @@ void RendererNVRHID3D12::SwapBuffers()
     m_GraphicsQueue->Signal(m_FrameFence, m_FrameCount);
     m_FrameCount++;
 
+    // Release resources which are no longer referenced by in-flight command lists
+    m_pDevice->runGarbageCollection();
+
     Renderer::SwapBuffers();
+}
+
+void RendererNVRHID3D12::WaitForBackBuffer()
+{
+    // Wait for the GPU to finish the frame which last used this back buffer
+    const UINT bufferIndex = m_SwapChain->GetCurrentBackBufferIndex();
+    WaitForSingleObject(m_FrameFenceEvents[bufferIndex], INFINITE);
+}
+
+nvrhi::IFramebuffer* const RendererNVRHID3D12::GetBackBufferFramebuffer(const bool srgb) const
+{
+    if (!m_SwapChain || m_SwapChainFramebuffers.empty())
+        return nullptr;
+
+    const UINT bufferIndex = m_SwapChain->GetCurrentBackBufferIndex();
+    return m_SwapChainFramebuffers[bufferIndex * 2 + (srgb ? 1 : 0)];
+}
+
+const Vec2i RendererNVRHID3D12::GetBackBufferSize() const
+{
+    return Vec2i(m_SwapChainDesc.Width, m_SwapChainDesc.Height);
+}
+
+const bool RendererNVRHID3D12::ResizeBackBuffers(const unsigned int width, const unsigned int height)
+{
+    ReleaseRenderTargets();
+
+    m_SwapChainDesc.Width = width;
+    m_SwapChainDesc.Height = height;
+
+    const HRESULT hr = m_SwapChain->ResizeBuffers(
+        m_SwapChainDesc.BufferCount,
+        m_SwapChainDesc.Width,
+        m_SwapChainDesc.Height,
+        m_SwapChainDesc.Format,
+        m_SwapChainDesc.Flags);
+    S3D_VALIDATE_HRESULT(hr);
+
+    if (FAILED(hr))
+        return false;
+
+    return CreateRenderTargets();
 }
 
 void RendererNVRHID3D12::CreateDevice()
@@ -319,6 +359,7 @@ void RendererNVRHID3D12::CreateDevice()
             D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE,
             D3D12_MESSAGE_ID_COMMAND_LIST_STATIC_DESCRIPTOR_RESOURCE_DIMENSION_MISMATCH, // descriptor validation doesn't understand acceleration structures
             D3D12_MESSAGE_ID_CREATERESOURCE_STATE_IGNORED, // NGX currently generates benign resource creation warnings
+            D3D12_MESSAGE_ID_CREATEGRAPHICSPIPELINESTATE_RENDERTARGETVIEW_NOT_SET, // Depth-only passes use pixel shaders which output color (D3D9 legacy)
         };
 
         D3D12_INFO_QUEUE_FILTER filter = {};
@@ -377,9 +418,15 @@ void RendererNVRHID3D12::CreateDevice()
 
 const bool RendererNVRHID3D12::CreateSwapChain(void* hWnd)
 {
+    // The client resizes the back buffers through SetDisplayResolution(), so start with the size of the window
+    RECT clientRect = {};
+    GetClientRect((HWND)hWnd, &clientRect);
+    const UINT width = clientRect.right - clientRect.left;
+    const UINT height = clientRect.bottom - clientRect.top;
+
     ZeroMemory(&m_SwapChainDesc, sizeof(m_SwapChainDesc));
-    m_SwapChainDesc.Width = 1920;
-    m_SwapChainDesc.Height = 1080;
+    m_SwapChainDesc.Width = width > 0 ? width : 1280;
+    m_SwapChainDesc.Height = height > 0 ? height : 720;
     m_SwapChainDesc.SampleDesc.Count = 1;
     m_SwapChainDesc.SampleDesc.Quality = 0;
     m_SwapChainDesc.BufferUsage = DXGI_USAGE_SHADER_INPUT | DXGI_USAGE_RENDER_TARGET_OUTPUT;
@@ -387,21 +434,7 @@ const bool RendererNVRHID3D12::CreateSwapChain(void* hWnd)
     m_SwapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     m_SwapChainDesc.Flags = 0; // TODO: consider using DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH?
 
-    // Special processing for sRGB swap chain formats.
-    // DXGI will not create a swap chain with an sRGB format, but its contents will be interpreted as sRGB.
-    // So we need to use a non-sRGB format here, but store the true sRGB format for later framebuffer creation.
-    switch (SwapChainFormats[0])
-    {
-    case nvrhi::Format::SRGBA8_UNORM:
-        m_SwapChainDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-        break;
-    case nvrhi::Format::SBGRA8_UNORM:
-        m_SwapChainDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
-        break;
-    default:
-        m_SwapChainDesc.Format = nvrhi::d3d12::convertFormat(SwapChainFormats[0]);
-        break;
-    }
+    m_SwapChainDesc.Format = nvrhi::d3d12::convertFormat(SwapChainFormat);
 
     nvrhi::RefCountPtr<IDXGIFactory5> pDxgiFactory5;
     if (SUCCEEDED(m_DxgiFactory2->QueryInterface(IID_PPV_ARGS(&pDxgiFactory5))))
@@ -448,20 +481,19 @@ const bool Synesthesia3D::RendererNVRHID3D12::CreateRenderTargets()
 {
     m_SwapChainBuffers.resize(m_SwapChainDesc.BufferCount);
     m_RhiSwapChainBuffers.resize(m_SwapChainDesc.BufferCount);
+    m_SwapChainFramebuffers.resize(m_SwapChainDesc.BufferCount * 2);
 
     for (UINT n = 0; n < m_SwapChainDesc.BufferCount; n++)
     {
         const HRESULT hr = m_SwapChain->GetBuffer(n, IID_PPV_ARGS(&m_SwapChainBuffers[n]));
         S3D_VALIDATE_HRESULT(hr);
 
-        const nvrhi::Format swapChainFormat = nvrhi::Format::SRGBA8_UNORM;
-
         nvrhi::TextureDesc textureDesc;
         textureDesc.width = m_SwapChainDesc.Width;
         textureDesc.height = m_SwapChainDesc.Height;
         textureDesc.sampleCount = m_SwapChainDesc.SampleDesc.Count;
         textureDesc.sampleQuality = m_SwapChainDesc.SampleDesc.Quality;
-        textureDesc.format = swapChainFormat;
+        textureDesc.format = SwapChainFormat;
         textureDesc.debugName = "SwapChainBuffer";
         textureDesc.isRenderTarget = true;
         textureDesc.isUAV = false;
@@ -469,6 +501,19 @@ const bool Synesthesia3D::RendererNVRHID3D12::CreateRenderTargets()
         textureDesc.keepInitialState = true;
 
         m_RhiSwapChainBuffers[n] = m_pDevice->createHandleForNativeTexture(nvrhi::ObjectTypes::D3D12_Resource, nvrhi::Object(m_SwapChainBuffers[n]), textureDesc);
+
+        // Linear and sRGB framebuffers (the back buffer has no depth buffer)
+        for (unsigned int srgb = 0; srgb < 2; srgb++)
+        {
+            nvrhi::FramebufferDesc fbDesc;
+            fbDesc.addColorAttachment(
+                nvrhi::FramebufferAttachment()
+                .setTexture(m_RhiSwapChainBuffers[n])
+                .setFormat(srgb ? GetSRGBFormatNVRHI(SwapChainFormat) : SwapChainFormat)
+            );
+            m_SwapChainFramebuffers[n * 2 + srgb] = m_pDevice->createFramebuffer(fbDesc);
+            assert(m_SwapChainFramebuffers[n * 2 + srgb]);
+        }
     }
 
     return true;
@@ -476,6 +521,7 @@ const bool Synesthesia3D::RendererNVRHID3D12::CreateRenderTargets()
 
 void RendererNVRHID3D12::DestroyDeviceAndSwapchain()
 {
+    m_SwapChainFramebuffers.clear();
     m_RhiSwapChainBuffers.clear();
 
     ReleaseRenderTargets();
@@ -521,6 +567,7 @@ void RendererNVRHID3D12::ReleaseRenderTargets()
         SetEvent(e);
 
     // Release the old buffers because ResizeBuffers requires that
+    m_SwapChainFramebuffers.clear();
     m_RhiSwapChainBuffers.clear();
     m_SwapChainBuffers.clear();
 }
@@ -577,30 +624,28 @@ void RendererNVRHID3D12::CheckDeviceCaps()
             if (FAILED(hr))
                 break;
 
-            for (nvrhi::Format scf : SwapChainFormats)
+            // Only report modes for the back buffer format (the client filters them by GetBackBufferFormat())
+            const DXGI_FORMAT fmt = nvrhi::d3d12::convertFormat(SwapChainFormat);
+            UINT numModes = 0;
+            hr = output->GetDisplayModeList(fmt, 0, &numModes, nullptr);
+
+            if (SUCCEEDED(hr) && numModes > 0)
             {
-                DXGI_FORMAT fmt = nvrhi::d3d12::convertFormat(scf);
-                UINT numModes = 0;
-                hr = output->GetDisplayModeList(fmt, 0, &numModes, nullptr);
-
-                if (FAILED(hr))
-                    break;
-
                 std::vector<DXGI_MODE_DESC> modeDescs;
                 modeDescs.resize(numModes);
                 hr = output->GetDisplayModeList(fmt, 0, &numModes, modeDescs.data());
 
-                if (FAILED(hr))
-                    break;
-
-                for (const DXGI_MODE_DESC& modeDesc : modeDescs)
+                if (SUCCEEDED(hr))
                 {
-                    DeviceCaps::SupportedScreenFormat sf;
-                    sf.nWidth = modeDesc.Width;
-                    sf.nHeight = modeDesc.Height;
-                    sf.nRefreshRate = modeDesc.RefreshRate.Numerator / modeDesc.RefreshRate.Denominator;
-                    sf.ePixelFormat = MatchPixelFormat(scf);
-                    uniqueScreenFormats.insert(sf);
+                    for (const DXGI_MODE_DESC& modeDesc : modeDescs)
+                    {
+                        DeviceCaps::SupportedScreenFormat sf;
+                        sf.nWidth = modeDesc.Width;
+                        sf.nHeight = modeDesc.Height;
+                        sf.nRefreshRate = modeDesc.RefreshRate.Denominator ? modeDesc.RefreshRate.Numerator / modeDesc.RefreshRate.Denominator : 0;
+                        sf.ePixelFormat = GetBackBufferFormat();
+                        uniqueScreenFormats.insert(sf);
+                    }
                 }
             }
 
@@ -616,45 +661,91 @@ void RendererNVRHID3D12::CheckDeviceCaps()
         uniqueScreenFormats.end()
     );
 
+    // The client requires at least one display mode (e.g. no outputs are enumerated over some remote desktop sessions)
+    if (m_tDeviceCaps.arrSupportedScreenFormats.empty())
+    {
+        DeviceCaps::SupportedScreenFormat sf;
+        sf.nWidth = GetSystemMetrics(SM_CXSCREEN);
+        sf.nHeight = GetSystemMetrics(SM_CYSCREEN);
+        sf.nRefreshRate = 60;
+        sf.ePixelFormat = GetBackBufferFormat();
+        m_tDeviceCaps.arrSupportedScreenFormats.push_back(sf);
+    }
+
     m_tDeviceCaps.nNumSimultaneousRTs = D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT;
 
     // Verify supported texture formats
     const D3D12_FORMAT_SUPPORT1 arrTextureTypeMap[] = {
-        D3D12_FORMAT_SUPPORT1_TEXTURE1D,    // TT_1D,
+        D3D12_FORMAT_SUPPORT1_TEXTURE2D,    // TT_1D (created as 2D textures, see TextureTypeNVRHI)
         D3D12_FORMAT_SUPPORT1_TEXTURE2D,    // TT_2D,
         D3D12_FORMAT_SUPPORT1_TEXTURE3D,    // TT_3D,
         D3D12_FORMAT_SUPPORT1_TEXTURECUBE,  // TT_CUBE
     };
 
-    const D3D12_FORMAT_SUPPORT1 arrBufferUsageMap[] = {
-        D3D12_FORMAT_SUPPORT1_NONE,             // BU_STATIC
-        D3D12_FORMAT_SUPPORT1_NONE,             // BU_DYNAMIC
-        D3D12_FORMAT_SUPPORT1_RENDER_TARGET,    // BU_RENDERTAGET
-        D3D12_FORMAT_SUPPORT1_DEPTH_STENCIL,    // BU_DEPTHSTENCIL
-        D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE     // BU_TEXTURE
-    };
+    // Dummy color targets (used for depth-only render targets) don't create any resources
+    DeviceCaps::SupportedPixelFormat nullFormat;
+    nullFormat.ePixelFormat = PF_NONE;
+    nullFormat.eResourceUsage = BU_RENDERTAGET;
+    nullFormat.eTextureType = TT_2D;
+    m_tDeviceCaps.arrSupportedPixelFormats.push_back(nullFormat);
 
-    for (unsigned int pf = PF_NONE; pf < PF_MAX; pf++)
+    for (unsigned int pf = PF_NONE + 1; pf < PF_MAX; pf++)
     {
-        D3D12_FEATURE_DATA_FORMAT_SUPPORT formatSupport = { nvrhi::d3d12::convertFormat(PixelFormatNVRHI[pf]) };
-        HRESULT hr = m_Device12->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &formatSupport, sizeof(formatSupport));
-        S3D_VALIDATE_HRESULT(hr);
+        // There are no 24 bit formats in DXGI. Programmatically created textures will be converted to a supported format
+        // by Texture::ValidatePixelFormat(), whereas textures loaded from files are expanded to 32 bit on upload.
+        if (pf == PF_R8G8B8)
+            continue;
 
-        if (SUCCEEDED(hr))
+        const nvrhi::Format format = PixelFormatNVRHI[pf];
+        const nvrhi::FormatInfo& formatInfo = nvrhi::getFormatInfo(format);
+        const bool isDepthStencil = formatInfo.hasDepth || formatInfo.hasStencil;
+
+        // Depth-stencil textures are created typeless, so that they can be sampled
+        D3D12_FEATURE_DATA_FORMAT_SUPPORT sampleSupport = { isDepthStencil ? DXGI_FORMAT_R24_UNORM_X8_TYPELESS : nvrhi::d3d12::convertFormat(format) };
+        D3D12_FEATURE_DATA_FORMAT_SUPPORT targetSupport = { isDepthStencil ? DXGI_FORMAT_D24_UNORM_S8_UINT : nvrhi::d3d12::convertFormat(format) };
+        assert(!isDepthStencil || format == nvrhi::Format::D24S8);
+
+        if (FAILED(m_Device12->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &sampleSupport, sizeof(sampleSupport))))
+            sampleSupport.Support1 = D3D12_FORMAT_SUPPORT1_NONE;
+
+        if (FAILED(m_Device12->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &targetSupport, sizeof(targetSupport))))
+            targetSupport.Support1 = D3D12_FORMAT_SUPPORT1_NONE;
+
+        for (unsigned int tt = TT_1D; tt < TT_MAX; tt++)
         {
-            for (unsigned int tt = TT_1D; tt < TT_MAX; tt++)
+            for (unsigned int bu = BU_STATIC; bu < BU_MAX; bu++)
             {
-                for (unsigned int bu = BU_STATIC; bu < BU_MAX; bu++)
-                {
-                    if (formatSupport.Support1 & (arrTextureTypeMap[tt] | arrBufferUsageMap[bu]))
-                    {
-                        DeviceCaps::SupportedPixelFormat tf;
-                        tf.ePixelFormat = (PixelFormat)pf;
-                        tf.eResourceUsage = (BufferUsage)bu;
-                        tf.eTextureType = (TextureType)tt;
+                bool supported = false;
 
-                        m_tDeviceCaps.arrSupportedPixelFormats.push_back(tf);
-                    }
+                switch (bu)
+                {
+                case BU_STATIC:
+                case BU_DYNAMIC:
+                case BU_TEXTURE:
+                    supported = !isDepthStencil &&
+                        (sampleSupport.Support1 & arrTextureTypeMap[tt]) &&
+                        (sampleSupport.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE);
+                    break;
+                case BU_RENDERTAGET:
+                    supported = !isDepthStencil &&
+                        (targetSupport.Support1 & arrTextureTypeMap[tt]) &&
+                        (targetSupport.Support1 & D3D12_FORMAT_SUPPORT1_RENDER_TARGET);
+                    break;
+                case BU_DEPTHSTENCIL:
+                    supported = isDepthStencil && tt == TT_2D &&
+                        (targetSupport.Support1 & D3D12_FORMAT_SUPPORT1_DEPTH_STENCIL) &&
+                        (sampleSupport.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE);
+                    break;
+                }
+
+                if (supported)
+                {
+                    DeviceCaps::SupportedPixelFormat tf;
+                    tf.ePixelFormat = (PixelFormat)pf;
+                    tf.eResourceUsage = (BufferUsage)bu;
+                    tf.eTextureType = (TextureType)tt;
+
+                    m_tDeviceCaps.arrSupportedPixelFormats.push_back(tf);
                 }
             }
         }

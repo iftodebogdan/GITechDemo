@@ -206,7 +206,9 @@ float3 CookTorrance(const float3 materialColor, const float materialType, const 
     }
 
     // Color components
-    const float3 diffuseColor = diffuseAlbedo / (Utils::Pi * (1.f - fresnel));
+    // NB: fully metallic materials with a color channel of 1 result in 0 / 0 here. SM3 implements the division as a
+    // multiplication with the reciprocal, and D3D9 treats 0 * INF as 0, whereas SM4+ follows IEEE rules (i.e. NaN).
+    const float3 diffuseColor = diffuseAlbedo / max(Utils::Pi * (1.f - fresnel), 1e-6f);
     const float3 specularColor = distrib * geom * fresnel / (4.f * NdotL * NdotV);
 
     // Handled in ScreenSpaceReflection.hlsl as well, so be careful not to apply them both

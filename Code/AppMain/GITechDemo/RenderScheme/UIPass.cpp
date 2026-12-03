@@ -228,7 +228,8 @@ void UIPass::Update(const float fDeltaTime)
     HLSL::UI_Texture3D = m_nDummyTex3DIdx;
     HLSL::UI_TextureCube = m_nDummyTexCubeIdx;
 
-    const float L = 0.5f, R = io.DisplaySize.x + 0.5f, T = 0.5f, B = io.DisplaySize.y + 0.5f;
+    // NB: The D3D9 half-pixel offset is applied in the vertex shader (see PatchVSOutputPositionForHalfPixelOffset())
+    const float L = 0.f, R = io.DisplaySize.x, T = 0.f, B = io.DisplaySize.y;
     HLSL::UIParams->UIProjMat.set(
         2.0f / (R - L), 0.0f, 0.0f, (L + R) / (L - R),
         0.0f, 2.0f / (T - B), 0.0f, (T + B) / (B - T),

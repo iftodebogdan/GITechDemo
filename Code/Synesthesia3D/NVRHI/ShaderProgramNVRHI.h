@@ -27,12 +27,94 @@
 
 #if ENABLE_NVRHI
 
+#include <nvrhi/nvrhi.h>
+
 #include "ShaderProgram.h"
 
 namespace Synesthesia3D
 {
+    /**
+     * @brief   Shader programs for the NVRHI backend.
+     *
+     * @details Shaders are written in D3D9-style HLSL (Shader Model 3 syntax) and are compiled with FXC, targeting
+     *          Shader Model 5 in backwards compatibility mode. Constants are declared as structs inside cbuffers,
+     *          and the CPU side copies of those structs use the Shader Model 3 register layout (i.e. each scalar,
+     *          vector and matrix column is padded to a 16 byte register). Shader Model 5 uses tighter packing rules,
+     *          so constants are repacked from the SM3 layout to the SM5 layout when they are committed.
+     *
+     *          Mapping to the base interface:
+     *          - each cbuffer variable (e.g. 'FrameParams') is exposed as an IT_STRUCT/RT_FLOAT4 constant, whose
+     *            register index is the index of the constant in the program's reflection table;
+     *          - each sampler is exposed as an IT_SAMPLER* constant, whose register index is its s# slot (which matches
+     *            the sampler register that D3D9 would assign), so that @ref Texture::Enable() and @ref SamplerState
+     *            work the same way as on D3D9. The corresponding t# slot (which FXC assigns independently) is tracked internally.
+     */
     class ShaderProgramNVRHI : public ShaderProgram
     {
+    public:
+        enum ComponentType : unsigned char
+        {
+            CT_FLOAT,
+            CT_INT,
+            CT_UINT,
+            CT_BOOL
+        };
+
+        // Describes how to copy one SM3 register to its SM5 cbuffer location
+        struct RepackEntry
+        {
+            unsigned int    nSrcOffset;     // Offset in the SM3 register image (CPU side struct)
+            unsigned int    nDstOffset;     // Offset in the SM5 cbuffer
+            unsigned char   nComponents;    // Number of 32 bit components to copy
+            ComponentType   eType;          // Destination component type
+        };
+
+        struct ConstantBuffer
+        {
+            unsigned int                nSlot;              // b#
+            unsigned int                nSizeBytes;         // Size of the SM5 cbuffer
+            std::vector<unsigned char>  arrData;            // CPU copy of the SM5 cbuffer contents
+            nvrhi::BufferHandle         pBuffer;            // Volatile constant buffer
+            bool                        bDirty;
+            unsigned long long          nLastWrittenFrame;
+        };
+
+        struct Constant
+        {
+            std::string                 szName;
+            InputType                   eInputType;
+            unsigned int                nRows;
+            unsigned int                nColumns;
+            unsigned int                nArrayElements;
+            unsigned int                nStructMembers;
+            unsigned int                nRegisterCount;     // Number of SM3 registers
+            unsigned int                nConstantBuffer;    // Index in m_arrConstantBuffers
+            std::vector<RepackEntry>    arrRepack;
+        };
+
+        struct Sampler
+        {
+            std::string             szName;
+            InputType               eInputType;
+            unsigned int            nSamplerSlot;   // s#
+            unsigned int            nTextureSlot;   // t#
+            nvrhi::TextureDimension eDimension;
+        };
+
+        struct InputSignatureElement
+        {
+            std::string     szSemanticName;
+            unsigned int    nSemanticIndex;
+            unsigned int    nComponentCount;
+            unsigned int    nComponentType; // D3D_REGISTER_COMPONENT_TYPE
+        };
+
+        nvrhi::IShader* const GetShaderNVRHI() const { return m_pShader; }
+        nvrhi::IBindingLayout* const GetBindingLayout() const { return m_pBindingLayout; }
+        std::vector<ConstantBuffer>& GetConstantBuffers() { return m_arrConstantBuffers; }
+        const std::vector<Sampler>& GetSamplers() const { return m_arrSamplers; }
+        const std::vector<InputSignatureElement>& GetInputSignature() const { return m_arrInputSignature; }
+
     private:
         ShaderProgramNVRHI(const ShaderProgramType programType, const char* srcData = "", const char* entryPoint = "", const char* profile = "");
         ~ShaderProgramNVRHI();
@@ -60,6 +142,17 @@ namespace Synesthesia3D
         void SetInt(const unsigned int registerIndex, const int* const data, const unsigned int registerCount) override;
         void SetBool(const unsigned int registerIndex, const bool* const data, const unsigned int registerCount) override;
         void SetTexture(const unsigned int registerIndex, const Texture* const tex) override;
+
+        const bool Reflect(const void* const bytecode, const size_t bytecodeSize, const std::string& preprocessedSource);
+        void ReleaseShader();
+
+        nvrhi::ShaderHandle                 m_pShader;
+        nvrhi::BindingLayoutHandle          m_pBindingLayout;
+
+        std::vector<ConstantBuffer>         m_arrConstantBuffers;
+        std::vector<Constant>               m_arrConstants;
+        std::vector<Sampler>                m_arrSamplers;
+        std::vector<InputSignatureElement>  m_arrInputSignature;
 
         friend class ResourceManagerNVRHI;
     };

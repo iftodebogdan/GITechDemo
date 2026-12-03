@@ -27,12 +27,21 @@
 
 #if ENABLE_NVRHI
 
+#include <functional>
+#include <mutex>
+#include <thread>
+#include <unordered_map>
+
 #include <nvrhi/nvrhi.h>
 
 #include "Renderer.h"
 
 namespace Synesthesia3D
 {
+    class ShaderProgramNVRHI;
+    class TextureNVRHI;
+    class RenderTargetNVRHI;
+
     class RendererNVRHI : public Renderer
     {
     protected:
@@ -67,14 +76,119 @@ namespace Synesthesia3D
 
         void Clear(const Vec4f rgba, const float z, const unsigned int stencil) override;
 
-        nvrhi::DeviceHandle GetDevice() const { return m_pDevice; }
-        nvrhi::CommandListHandle GetCommandList() const { return m_pImmediateGraphicsCommandList; }
+        void DrawVertexBuffer(VertexBuffer* const vb, const unsigned int vtxOffset = 0, const unsigned int primCount = 0, const unsigned int vtxCount = 0, const unsigned int idxOffset = 0) override;
+
+        ////////////////////////////////////////////////////////////////////
+        // NVRHI backend internals (not part of the public Synesthesia3D API)
+        ////////////////////////////////////////////////////////////////////
+
+        nvrhi::IDevice* GetDevice() const { return m_pDevice; }
+
+        // Returns the command list in which the frame is being recorded (only valid between BeginFrame() and EndFrame()).
+        nvrhi::ICommandList* GetFrameCommandList() const { return m_pImmediateGraphicsCommandList; }
+
+        // Whether a frame is being recorded (i.e. between BeginFrame() and EndFrame())
+        const bool IsRecordingFrame() const { return GetDeviceState() == DS_RENDERING; }
+
+        // Whether the calling thread is the one recording frames
+        const bool IsRenderThread() const { return std::this_thread::get_id() == m_tRenderThreadId; }
+
+        // Records some commands (e.g. resource uploads). If a frame is currently being recorded, the commands
+        // are recorded in the frame command list, otherwise a dedicated command list is used and submitted immediately.
+        void ExecuteCommands(const std::function<void(nvrhi::ICommandList*)>& recordFn);
+
+        // Monotonically increasing counter, incremented at every BeginFrame()
+        const unsigned long long GetFrameIndex() const { return m_nFrameIndex; }
+
+        // Draw state tracking
+        void SetActiveShaderProgram(const ShaderProgramType type, ShaderProgramNVRHI* const program);
+        ShaderProgramNVRHI* const GetActiveShaderProgram(const ShaderProgramType type) const;
+        void SetBoundTexture(const unsigned int slot, const TextureNVRHI* const texture);
+        const TextureNVRHI* const GetBoundTexture(const unsigned int slot) const;
+
+        // Called when a render target is enabled/disabled (resets the viewport, like D3D9 does)
+        void OnRenderTargetChanged();
+
+        // Returns the size of the active render target (or back buffer)
+        const Vec2i GetActiveRenderTargetSize() const;
+
+        // Caches
+        nvrhi::ISampler* const GetSampler(const nvrhi::SamplerDesc& desc);
+        nvrhi::ITexture* const GetDummyTexture(const nvrhi::TextureDimension dim) const;
+
+        // Generates the mip chain of a render target from its first mip
+        void GenerateMips(TextureNVRHI* const texture);
+
+        // Compiles HLSL source code (used for internal shaders)
+        nvrhi::ShaderHandle CompileInternalShader(const char* const source, const char* const entryPoint, const nvrhi::ShaderType type, const char* const debugName);
 
     protected:
+        virtual nvrhi::IFramebuffer* const GetBackBufferFramebuffer(const bool srgb) const PURE_VIRTUAL;
+        virtual const Vec2i GetBackBufferSize() const PURE_VIRTUAL;
+        virtual const bool ResizeBackBuffers(const unsigned int width, const unsigned int height) PURE_VIRTUAL;
+
+        // Blocks until the GPU is done with the resources of the back buffer about to be rendered to (frame pacing)
+        virtual void WaitForBackBuffer() {}
+
+        // Releases all NVRHI objects created/cached by the renderer (must be called before destroying the device)
+        void ReleaseDeviceObjects();
+
+        // Removes cache entries that haven't been used in a while
+        void PurgeCaches();
+
+        // Recreates the GPU resources of render targets which are sized relative to the back buffer
+        void RebindDynamicRenderTargets();
+
+        void CreateInternalResources();
+
+        nvrhi::IFramebuffer* const GetActiveFramebuffer(const bool srgb) const;
+
+        nvrhi::IBindingSet* const GetBindingSet(ShaderProgramNVRHI* const program, nvrhi::IFramebuffer* const framebuffer);
+        nvrhi::IGraphicsPipeline* const GetGraphicsPipeline(
+            ShaderProgramNVRHI* const vs, ShaderProgramNVRHI* const ps,
+            nvrhi::IInputLayout* const inputLayout, const nvrhi::FramebufferInfo& fbInfo);
+
         nvrhi::DeviceHandle m_pDevice;
         nvrhi::CommandListHandle m_pImmediateGraphicsCommandList;
+        nvrhi::CommandListHandle m_pUploadCommandList;
+        std::recursive_mutex m_tUploadMutex;
+
+        unsigned long long m_nFrameIndex;
+        std::thread::id m_tRenderThreadId;
+
+        bool m_bVSync;
+
+        // Draw state
+        ShaderProgramNVRHI* m_pActiveProgram[SPT_MAX];
+        const TextureNVRHI* m_pBoundTexture[MAX_NUM_PSAMPLERS];
+        nvrhi::Viewport m_tViewport;
+
+        // Internal resources
+        nvrhi::TextureHandle m_pDummyTexture[TT_MAX];
+        nvrhi::BufferHandle m_pZeroVertexBuffer;
+
+        nvrhi::ShaderHandle m_pMipGenVS;
+        nvrhi::ShaderHandle m_pMipGenPS;
+        nvrhi::BindingLayoutHandle m_pMipGenBindingLayout;
+        nvrhi::SamplerHandle m_pMipGenSampler;
+        std::unordered_map<unsigned long long, nvrhi::GraphicsPipelineHandle> m_tMipGenPipelineCache;
+
+        // Caches
+        template<typename T>
+        struct CacheEntry
+        {
+            std::vector<unsigned long long> key;   // Full key, to protect against hash collisions
+            T                               handle;
+            unsigned long long              lastUsedFrame;
+        };
+
+        std::unordered_map<unsigned long long, nvrhi::SamplerHandle> m_tSamplerCache;
+        std::unordered_map<unsigned long long, CacheEntry<nvrhi::GraphicsPipelineHandle>> m_tPipelineCache;
+        std::unordered_map<unsigned long long, CacheEntry<nvrhi::BindingSetHandle>> m_tBindingSetCache;
 
         std::vector<nvrhi::TextureHandle> m_RhiSwapChainBuffers;
+
+        friend class TextureNVRHI;
     };
 }
 
