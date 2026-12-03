@@ -492,6 +492,11 @@ const bool RendererNVRHI::BeginFrame()
     if (GetDeviceState() != DS_READY)
         return false;
 
+    // No back buffers to render to (e.g. the swap chain could not be resized). As documented
+    // in Renderer::BeginFrame(), the client skips the frame and retries later.
+    if (!GetBackBufferFramebuffer(false))
+        return false;
+
     WaitForBackBuffer();
 
     m_tRenderThreadId = std::this_thread::get_id();
@@ -754,6 +759,8 @@ void RendererNVRHI::DrawVertexBuffer(VertexBuffer* const vb, const unsigned int 
     RenderStateNVRHI* const rsm = static_cast<RenderStateNVRHI*>(m_pRenderStateManager);
     nvrhi::IFramebuffer* const framebuffer = GetActiveFramebuffer(rsm->GetSRGBWriteEnabled());
     assert(framebuffer);
+    if (!framebuffer)
+        return;
 
     // NB: retrieving the binding sets may generate mips for some of the bound textures, which changes the
     // graphics state, so it needs to be done before setting up the graphics state for this draw call

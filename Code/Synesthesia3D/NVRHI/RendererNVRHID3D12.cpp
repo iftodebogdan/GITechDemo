@@ -255,21 +255,27 @@ const bool RendererNVRHID3D12::ResizeBackBuffers(const unsigned int width, const
 {
     ReleaseRenderTargets();
 
-    m_SwapChainDesc.Width = width;
-    m_SwapChainDesc.Height = height;
-
     const HRESULT hr = m_SwapChain->ResizeBuffers(
         m_SwapChainDesc.BufferCount,
-        m_SwapChainDesc.Width,
-        m_SwapChainDesc.Height,
+        width,
+        height,
         m_SwapChainDesc.Format,
         m_SwapChainDesc.Flags);
-    S3D_VALIDATE_HRESULT(hr);
 
-    if (FAILED(hr))
-        return false;
+    // Resizing can fail (e.g. while the window is being destroyed), in which case the swap chain keeps its
+    // current buffers, so recreate the back buffer handles at the old size in order to keep rendering.
+    if (SUCCEEDED(hr))
+    {
+        m_SwapChainDesc.Width = width;
+        m_SwapChainDesc.Height = height;
+    }
+    else
+    {
+        S3D_DBGPRINT("Warning: IDXGISwapChain::ResizeBuffers() failed with HRESULT 0x%08x\n", hr);
+    }
 
-    return CreateRenderTargets();
+    const bool backBuffersCreated = CreateRenderTargets();
+    return SUCCEEDED(hr) && backBuffersCreated;
 }
 
 void RendererNVRHID3D12::CreateDevice()
@@ -487,6 +493,13 @@ const bool Synesthesia3D::RendererNVRHID3D12::CreateRenderTargets()
     {
         const HRESULT hr = m_SwapChain->GetBuffer(n, IID_PPV_ARGS(&m_SwapChainBuffers[n]));
         S3D_VALIDATE_HRESULT(hr);
+        if (FAILED(hr))
+        {
+            m_SwapChainFramebuffers.clear();
+            m_RhiSwapChainBuffers.clear();
+            m_SwapChainBuffers.clear();
+            return false;
+        }
 
         nvrhi::TextureDesc textureDesc;
         textureDesc.width = m_SwapChainDesc.Width;
@@ -560,6 +573,25 @@ void RendererNVRHID3D12::ReleaseRenderTargets()
 
         // Release all in-flight references to the render targets
         m_pDevice->runGarbageCollection();
+    }
+
+    // NVRHI's waitForIdle() only waits for the command lists it submitted, not for Present()
+    // calls which came after them, so drain the graphics queue using the frame fence as well.
+    if (m_GraphicsQueue && m_FrameFence)
+    {
+        const UINT64 fenceValue = m_FrameCount++;
+        HRESULT hr = m_GraphicsQueue->Signal(m_FrameFence, fenceValue);
+        S3D_VALIDATE_HRESULT(hr);
+
+        if (SUCCEEDED(hr) && m_FrameFence->GetCompletedValue() < fenceValue)
+        {
+            const HANDLE fenceEvent = CreateEvent(nullptr, false, false, nullptr);
+            hr = m_FrameFence->SetEventOnCompletion(fenceValue, fenceEvent);
+            S3D_VALIDATE_HRESULT(hr);
+            if (SUCCEEDED(hr))
+                WaitForSingleObject(fenceEvent, INFINITE);
+            CloseHandle(fenceEvent);
+        }
     }
 
     // Set the events so that WaitForSingleObject in OneFrame will not hang later
