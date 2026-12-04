@@ -61,6 +61,10 @@ namespace Synesthesia3D
         virtual const unsigned int GetFrameSlotCount() const PURE_VIRTUAL;
         virtual const unsigned int GetTimestampsPerFrameSlot() const PURE_VIRTUAL;
 
+        // Called at the beginning of each frame which records timestamps, once the frame command list is open
+        // (e.g. D3D11 brackets each frame's timestamps with a disjoint query)
+        virtual void BeginFrame(nvrhi::ICommandList* const commandList, const unsigned int frameSlot) {}
+
         // Records a timestamp in the command list
         virtual void WriteTimestamp(nvrhi::ICommandList* const commandList, const unsigned int frameSlot, const unsigned int timestamp) PURE_VIRTUAL;
 
@@ -73,11 +77,12 @@ namespace Synesthesia3D
         // Whether the GPU has finished the given frame (i.e. its resolved timestamps can be read)
         virtual const bool IsFrameComplete(const unsigned long long frameIndex) const PURE_VIRTUAL;
 
-        // Resolved timestamps of a frame slot, in ticks (see GetFrequency())
-        virtual const unsigned long long* const GetTimestamps(const unsigned int frameSlot) const PURE_VIRTUAL;
+        // Resolved timestamps of a completed frame slot, in ticks (see GetFrequency()). nullptr if they're not reliable
+        // (e.g. D3D11's disjoint query reported a change of the timestamp frequency), in which case they're discarded.
+        virtual const unsigned long long* const GetTimestamps(const unsigned int frameSlot) PURE_VIRTUAL;
 
-        // Timestamp ticks per second
-        virtual const unsigned long long GetFrequency() const PURE_VIRTUAL;
+        // Timestamp ticks per second, for the timestamps of a completed frame slot
+        virtual const unsigned long long GetFrequency(const unsigned int frameSlot) const PURE_VIRTUAL;
     };
 
     class RendererNVRHI : public Renderer
@@ -198,6 +203,12 @@ namespace Synesthesia3D
         // Blocks until the GPU is done with the resources of the back buffer about to be rendered to (frame pacing)
         virtual void WaitForBackBuffer() {}
 
+        // Whether command lists can be recorded concurrently. If not (D3D11: all NVRHI command lists are the same
+        // immediate context, which can't be used by several threads, and only one of them can be open at a time),
+        // the render thread holds the upload mutex while recording a frame, so other threads' uploads (see
+        // ExecuteCommands()) are recorded between frames.
+        virtual const bool SupportsConcurrentCommandLists() const { return true; }
+
         // Releases all NVRHI objects created/cached by the renderer (must be called before destroying the device)
         void ReleaseDeviceObjects();
 
@@ -220,6 +231,7 @@ namespace Synesthesia3D
         nvrhi::CommandListHandle m_pImmediateGraphicsCommandList;
         nvrhi::CommandListHandle m_pUploadCommandList;
         std::recursive_mutex m_tUploadMutex;
+        bool m_bFrameHoldsUploadMutex = false; // See SupportsConcurrentCommandLists()
 
         unsigned long long m_nFrameIndex;
         std::thread::id m_tRenderThreadId;

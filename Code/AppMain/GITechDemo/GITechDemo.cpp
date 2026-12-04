@@ -81,7 +81,7 @@ namespace
     };
 
     // Every API except API_NONE (no renderer) must have a name
-    static_assert(sizeof(g_arrAPICommandLineNames) / sizeof(g_arrAPICommandLineNames[0]) == API_NVRHI_VULKAN,
+    static_assert(sizeof(g_arrAPICommandLineNames) / sizeof(g_arrAPICommandLineNames[0]) == API_MAX - API_NULL,
         "A graphics API is missing from g_arrAPICommandLineNames");
 }
 

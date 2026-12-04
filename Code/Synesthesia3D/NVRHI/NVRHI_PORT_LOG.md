@@ -20,21 +20,20 @@ It is written so that a new session (human or AI) can pick up the work without r
 
 ### Goal and constraints
 
-- **Goal:** run the unmodified GITechDemo client (`Code/AppMain/GITechDemo`, render passes and `Data/shaders`) on `API_NVRHI_D3D12`, with frames matching the D3D9 backend at comparable performance. D3D9 debugging tools no longer work, which is the main motivation. Long term, the client code and shaders become a teaching exercise ("reimplement the client").
+- **Goal:** run the unmodified GITechDemo client (`Code/AppMain/GITechDemo`, render passes and `Data/shaders`) on `API_NVRHI_D3D12` and `API_NVRHI_D3D11` (both working), with frames matching the D3D9 backend at comparable performance. D3D9 debugging tools no longer work, which is the main motivation. Long term, the client code and shaders become a teaching exercise ("reimplement the client").
 - **Entry point:** `GITechDemo::Init()` in `Code/AppMain/GITechDemo/GITechDemo.cpp`. The backend is selected with the `-api <name>` command line argument (`null`, `d3d9`, `d3d9on12`, `nvrhi_d3d11`, `nvrhi_d3d12`, `nvrhi_vulkan`), default `nvrhi_d3d12`. Use `-api d3d9` to compare against the reference backend (D3D9 must keep working). With the harness, pass it as `run.ps1 -AppArgs "-api d3d9"`.
-- **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far `Base/` is untouched.
+- **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far the only `Base/` changes are in `ResourceData.h`: enabling `ENABLE_NVRHI_D3D11`, and an `API_MAX` value at the end of `Synesthesia3D::API` (requested by the owner).
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
 - **Client/shader changes** are kept to a minimum and must stay D3D9-compatible. They are listed explicitly in each section.
-- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (in progress). Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
+- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (done, including real-TDR recovery tests on D3D11 and D3D12). Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
 - **D3D11 backend plan** (agreed with the owner), in three commits:
   1. A shared DXGI base class (`RendererNVRHIDXGI`), as a pure refactor (done).
   2. A `-api <name>` command-line switch covering every `Synesthesia3D::API` value (done). Keep the name ↔ enum mapping reusable: runtime backend switching may come later.
-  3. The D3D11 backend itself.
-  - **Key NVRHI D3D11 facts:**
-    - All command lists are the same immediate-context list, and only one may be open at a time. The plan is for the render thread to hold the upload mutex during frames, so that worker threads upload between frames.
-    - Constant buffers are bound in 256 byte units (`XSSetConstantBuffers1`), so their sizes should be rounded up to 256 bytes.
-    - The native timestamps need a per-frame disjoint query, which requires `BeginFrame()`/per-frame frequency additions to `GPUTimestampQueriesNVRHI`.
-  - TDR testing on D3D11 (and against a real TDR on D3D12) uses `dxcap -forcetdr`. It resets every GPU application on the machine, so **ask the owner right before each run**.
+  3. The D3D11 backend itself (done, see the last history section).
+  - **Real TDR testing** uses `dxcap -forcetdr`.
+    - It resets every GPU application on the machine, so **ask the owner right before each run**.
+    - It needs administrator rights: launch it with `Start-Process C:\Windows\System32\dxcap.exe -ArgumentList '-forcetdr' -Verb RunAs -Wait`. The owner then confirms a UAC prompt.
+    - A single run hits every GPU process, so several harness instances (e.g. D3D11 Debug + D3D12 Profile) can be tested with one prompt.
   - PIX can't capture D3D11; RenderDoc is installed (`C:\Program Files\RenderDoc`).
 - **Status of the D3D12 backend:** the owner compared the same frame on D3D9 and NVRHI D3D12 and found them identical. The only difference was the main menu fading out on D3D12 in that capture; the right-side title text doesn't fade, by design. GPU frame time is on par with D3D9 (see the performance notes below) and CPU frame time is lower.
 - **Display modes:** the demo is expected to run mostly in borderless windowed mode, so exclusive fullscreen edge cases (alt-tab, non-primary displays) are low priority.
@@ -45,10 +44,10 @@ It is written so that a new session (human or AI) can pick up the work without r
   Command line: `MSBuild.exe Code\Solutions\GITechDemo.sln /m /p:Configuration=Debug /p:Platform=Windows_x64`.
 - Synesthesia3D is a DLL. NVRHI files are listed in `Code/Synesthesia3D/Synesthesia3D.vcxitems`. Warnings are treated as errors.
 - NVRHI is only enabled on x64 (`ENABLE_NVRHI*` in `Base/ResourceData.h`).
-- Libraries linked through `#pragma comment`: NVRHI (`RendererNVRHI.cpp`), `d3d12`/`dxgi` (`RendererNVRHID3D12.cpp`), `d3dcompiler` and `dxguid` (`ShaderProgramNVRHI.cpp`, `RendererNVRHI.cpp`).
+- Libraries linked through `#pragma comment`: NVRHI (`RendererNVRHI.cpp`), `dxgi` (`RendererNVRHIDXGI.cpp`), `d3d12` (`RendererNVRHID3D12.cpp`), `d3d11` (`RendererNVRHID3D11.cpp`), `d3dcompiler` and `dxguid` (`ShaderProgramNVRHI.cpp`, `RendererNVRHI.cpp`).
 - Run with the working directory set to `Data/`. Output goes to `Bin/x64/<Config>/GITechDemo/`.
 - `Profile` = optimized build with profile markers (`ENABLE_PROFILE_MARKERS`) and no D3D12 debug layer. Use it for PIX captures.
-  `Debug` = D3D12 debug layer + GPU-based validation + NVRHI validation layer (slow: ~100 ms/frame at 1440p).
+  `Debug` = D3D12 debug layer + GPU-based validation + NVRHI validation layer (slow: ~100 ms/frame at 1440p, ~40 s first frame). On D3D11: D3D11 debug layer + NVRHI validation layer, with no GPU-based validation (~30 ms/frame, no first frame stall).
 
 ### Backend architecture (Code/Synesthesia3D/NVRHI)
 
@@ -57,7 +56,8 @@ It is written so that a new session (human or AI) can pick up the work without r
 | `RendererNVRHI.*` | API-agnostic NVRHI renderer: frame begin/end, upload command list (`ExecuteCommands`), draw state tracking (active VS/PS, texture slots, viewport), `DrawVertexBuffer`, `Clear`, caches (pipelines, binding sets, samplers), dummy resources, mip generation, internal shader compilation. |
 | `RendererNVRHIDXGI.*` | Shared base of the DXGI backends (D3D11/D3D12). DXGI factory, adapter selection (high-performance GPU), swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device removal detection and device recreation (`IsDeviceLost()`, `RecreateDevice()`), and device caps (primary display modes, pixel formats). The API-specific parts are hooks: device creation, back buffer handles, GPU drain, frame pacing and format support. |
 | `RendererNVRHID3D12.*` | D3D12 hooks: device (highest feature level from 12_1 down to 11_0; debug layer, GPU-based validation, info queue), queues, back buffer handles, frame pacing (fence events per back buffer), GPU drain, format support, GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
-| `ShaderProgramNVRHI.*` | Runtime FXC compilation, D3D11 shader reflection, SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers. Keeps the bytecode, so its GPU objects can be recreated without recompiling (`CreateDeviceObjects()`/`ReleaseDeviceObjects()`). |
+| `RendererNVRHID3D11.*` | D3D11 hooks: device (feature level 11_1 or 11_0; debug layer, info queue; multithread protected immediate context), back buffer handle (buffer 0 only), frame pacing (`IDXGIDevice1::SetMaximumFrameLatency(3)`), GPU drain (`ClearState()` + `Flush()`), format support, GPU timestamp queries (`GPUTimestampQueriesD3D11`). `SupportsConcurrentCommandLists()` returns false (see Threading). |
+| `ShaderProgramNVRHI.*` | Runtime FXC compilation, D3D11 shader reflection, SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers (sizes rounded up to 256 bytes). Keeps the bytecode, so its GPU objects can be recreated without recompiling (`CreateDeviceObjects()`/`ReleaseDeviceObjects()`). |
 | `TextureNVRHI.*` | Texture creation/upload, typeless resources for sRGB/depth views, mip-dirty tracking for render targets, cached mip generation framebuffers/binding sets. |
 | `RenderTargetNVRHI.*` | Render target stack integration; framebuffers created lazily, linear + sRGB variants, rebuilt when the attachments' GPU resources change. |
 | `VertexFormatNVRHI.*` | Input layouts per (vertex format, vertex shader), with dummy elements for shader inputs not provided by the vertex format. |
@@ -72,14 +72,16 @@ Key design points (details in the history sections):
 - **Constants:** each `cbuffer XResourceTable { XConstantTable XParams; }` variable is reported to the base API as one `IT_STRUCT`/`RT_FLOAT4` constant sized like the SM3 register image (every scalar/vector/matrix column = one 16 byte register, which is the layout the client's C++ structs use). `SetFloat()` repacks it into the SM5 layout using a table built from reflection, converting float→int/uint/bool where the HLSL type requires it. The register index of such a constant is an opaque handle (index in the program's reflection table).
 - **Samplers:** with `/Gec`, FXC splits each `samplerXD` into a sampler (`s#`) and a texture (`t#`) with independent numbering. The `s#` numbering matches the D3D9 sampler registers, so the base API sees `s#` as the register index (used by `Texture::Enable()` and `SamplerState`), and the backend maps `s#` to `t#` internally.
 - **Draw:** state is resolved at `DrawVertexBuffer()` time: input layout (VF + VS) → binding sets per stage (VS layout, PS layout) → pipeline (keyed on shaders, input layout, framebuffer formats, render state hash) → `GraphicsState` → draw.
-- **GPU timings:** native timestamp queries (NVRHI timer queries only give durations, but the UI also needs start/end times). Same units as D3D9: start/end in µs relative to the first timestamp, duration in ms. Results become available a few frames later (a ring of 4 frame slots × 512 timestamps).
+- **GPU timings:** native timestamp queries (NVRHI timer queries only give durations, but the UI also needs start/end times). Same units as D3D9: start/end in µs relative to the first timestamp, duration in ms. Results become available a few frames later (a ring of 4 frame slots × 512 timestamps). D3D11 brackets each frame slot with a `TIMESTAMP_DISJOINT` query (`GPUTimestampQueriesNVRHI::BeginFrame()`), which provides that frame's frequency; frames reported as disjoint are discarded.
 - **Threading:** resources are loaded on all worker threads (as with D3D9). Uploads from non-render threads go through a mutex-protected upload command list (`ExecuteCommands`); NVRHI's D3D12 descriptor heaps are internally synchronized. Everything else (caches, draw state) is only touched by the render thread.
-- **Device removal (TDR):** D3D12 devices can't be reset like D3D9 devices. When the device is removed, `BeginFrame()` recreates the D3D12/NVRHI device, the swap chain and the GPU objects of every resource from their CPU copies; the client doesn't notice. If recreation fails, frames are skipped and it's retried on the next frame.
+  - **D3D11:** all NVRHI command lists are the same immediate context, and only one may be open at a time. So the render thread holds the upload mutex from `BeginFrame()` to `EndFrame()` (`RendererNVRHI::SupportsConcurrentCommandLists()`), and worker thread uploads are recorded between frames.
+  - The D3D11 immediate context is also multithread protected (`ID3D11Multithread`), because the render thread uses it outside of frames (Present, query results, GPU drains).
+- **Device removal (TDR):** D3D11/D3D12 devices can't be reset like D3D9 devices. When the device is removed, `BeginFrame()` recreates the native/NVRHI device (shared DXGI code), the swap chain and the GPU objects of every resource from their CPU copies; the client doesn't notice. If recreation fails, frames are skipped and it's retried on the next frame.
 
 ### Verification tooling
 
 - **Debug harness** in `Tools/DebugHarness/` (part of the repo; usage in its `README.md`). Its `Output/` folder is git-ignored. It's a Win32 debug-API "debugger" written in C# (`DebugHarness.cs`), driven by `run.ps1`:
-  `Tools\DebugHarness\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-TimeoutSeconds 30] [-Tag name]`
+  `Tools\DebugHarness\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-TimeoutSeconds 30] [-Tag name] [-AppArgs "-api nvrhi_d3d11"]`
   - Logs `OutputDebugString` output (D3D12 debug layer, NVRHI validation, `S3D_DBGPRINT`) to `Tools/DebugHarness/Output/log_<Tag>.txt`.
   - Logs window size changes. The client shows/maximizes its window once loading is done, which makes it a rough load time indicator.
   - Logs display mode changes of the primary display (e.g. exclusive fullscreen mode switches).
@@ -88,8 +90,9 @@ Key design points (details in the history sections):
   - Continues past debug-layer breaks (exception `0x87A`) and breakpoints.
   - Logs and dismisses CRT assert dialogs.
   - Logs symbolized call stacks and the faulting module on exceptions.
-  - Can resize the window, take a screenshot (`PrintWindow` with `PW_RENDERFULLCONTENT`; works for the D3D12 flip-model swap chain only, D3D9 windows come out blank) and close the app.
-- **PIX** (installed: `C:\Program Files\Microsoft PIX\2603.25\pixtool.exe`). Workflow:
+  - Can resize the window, take a screenshot (`PrintWindow` with `PW_RENDERFULLCONTENT`; works for the NVRHI flip-model swap chains (D3D11 and D3D12) only, D3D9 windows come out blank) and close the app.
+- **RenderDoc** is installed (`C:\Program Files\RenderDoc`, `renderdoccmd.exe`). PIX can't capture D3D11, so use RenderDoc for D3D11; it also works for D3D12. Not used yet.
+- **PIX** (D3D12 only; installed: `C:\Program Files\Microsoft PIX\2603.25\pixtool.exe`). Workflow:
   - Capture: `pixtool launch <exe> --working-directory=<repo>\Data take-capture --open save-capture cap.wpix save-event-list events.csv`.
     The capture is taken as soon as the first frames are presented (~10 s after launch in Profile), i.e. before temporal effects (auto exposure, autofocus) have converged.
   - Find draws: `Tools\DebugHarness\events.ps1 -Csv events.csv -Marker "<pass name>"` lists the draws under a profile marker, with their global IDs.
@@ -101,7 +104,9 @@ Key design points (details in the history sections):
 
 - Exclusive fullscreen mode always uses the primary display (like D3D9's `D3DADAPTER_DEFAULT`). The window offset passed to `SetDisplayResolution()` is ignored: flip model swap chains always present to the whole window, whereas D3D9 could present to a sub-rectangle.
 - Fullscreen focus loss/restore has only been tested by minimizing and restoring the window, not with an actual alt-tab.
-- GPU timings are only implemented for D3D12 (`GPUTimestampQueriesD3D12`). Other NVRHI backends need their own `GPUTimestampQueriesNVRHI` implementation (D3D11: `D3D11_QUERY_TIMESTAMP` + `TIMESTAMP_DISJOINT`; Vulkan: timestamp query pools).
+- GPU timings are implemented for D3D12 and D3D11. A Vulkan backend would need its own `GPUTimestampQueriesNVRHI` implementation (timestamp query pools).
+- **D3D11:** exclusive fullscreen comes from the shared DXGI code but hasn't been tested on D3D11 (low priority). Device removal recovery has been tested on D3D11 and D3D12 with real TDRs (`dxcap -forcetdr`).
+- **D3D11 frame pacing** uses `SetMaximumFrameLatency()`, so Present blocks when too many frames are queued. It doesn't use a frame latency waitable object, because DXGI refuses exclusive fullscreen for swap chains created with `DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT`.
 - GPU timings are affected by other applications using the GPU. When measuring, check that no other 3D application is running, e.g. with the `\GPU Engine(*engtype_3D)\Utilization Percentage` performance counters (`Get-Counter`). A background application caused periodic 2× GPU frame time spikes; see the GPU frame time spikes section in the history below.
 - `RenderTargetNVRHI::CopyColorBuffer()` asserts (unused by the client; would need a staging-texture readback).
 - Alpha test (`RenderState::SetAlphaTestEnabled`) only prints a warning. The client uses `clip()` instead.
@@ -115,13 +120,16 @@ Key design points (details in the history sections):
   - `D3D12Core.dll` under the adapter probing in `SelectAdapter()`;
   - `ole32.dll`.
 
-  The count varies from run to run. VLD then hits a first-chance access violation inside `vld_x64.dll` itself. None of this is in our code, and the process exits normally. D3D9 runs report no leaks.
+  On D3D11, it reports 3 `ole32.dll` allocations inside `D3D11CreateDevice()` (adapter probing and device creation). The count varies from run to run. VLD then hits a first-chance access violation inside `vld_x64.dll` itself. None of this is in our code, and the process exits normally. D3D9 runs report no leaks.
 
 ### Performance notes (for later; no optimization work planned yet)
 
 - 1440p, Profile, same frame, GPU: D3D9 4.71 ms vs NVRHI D3D12 4.79 ms. CPU: D3D9 4.9 ms vs NVRHI 2.1 ms.
+- 1440p, Profile, harness screenshots taken ~35 s after launch. That's nearly the same frame, since the camera follows a timed path. GPU: NVRHI D3D11 4.37 ms vs NVRHI D3D12 4.70 ms. CPU: 2.0 ms vs 2.2 ms.
 - Per-pass GPU differences that stand out:
-  - **Indirect Light is slower on NVRHI: ~1.00 ms vs 0.68 ms on D3D9.** It's the first pass to look at once profiling/optimization starts. Candidates to check in PIX: texture formats and sampling of the RSM inputs, sampler state (filtering, mips), and constant buffer layout/size of the repacked SM3 constants.
+  - **Indirect Light was slower on NVRHI D3D12: ~1.00 ms vs 0.68 ms on D3D9.** It's the first pass to look at once profiling/optimization starts.
+    - In the later D3D11/D3D12 comparison it measured 0.64 ms (D3D11) and 0.68 ms (D3D12), so re-measure on the original frame first.
+    - The difference may have come from the view, or from the constant buffer sizes, which have since been rounded up to 256 bytes. Candidates to check in PIX: texture formats and sampling of the RSM inputs, sampler state (filtering, mips), and constant buffer layout/size of the repacked SM3 constants.
   - Shadow Map for Directional Light is faster on NVRHI (0.21 vs 1.02 ms on D3D9).
 
 ---
@@ -723,3 +731,97 @@ Debug, under the harness:
 Debug, Profile and Release build cleanly.
 
 The Visual Leak Detector note in "Current state" is corrected. The leaks are a few D3D12 runtime-internal allocations whose count varies from run to run (also seen before the DXGI refactor), not exactly one per device.
+
+---
+
+## NVRHI D3D11 backend
+
+```
+Add the NVRHI D3D11 backend
+
+GITechDemo now also runs on NVRHI's Direct3D 11 backend (-api
+nvrhi_d3d11), with the same features as the D3D12 one: GPU profiler
+timings, multi-threaded resource loading, resizing, exclusive
+fullscreen and device removal recovery, which come from the shared
+DXGI code.
+
+NVRHI's D3D11 command lists all record into the immediate context, so
+resource uploads from the loading threads now wait for the end of the
+frame being recorded on that backend.
+```
+
+### `Base/` changes (D3D9-neutral)
+
+- `ResourceData.h`: `ENABLE_NVRHI_D3D11 (1)`.
+- `ResourceData.h`: new `API_MAX` at the end of `Synesthesia3D::API`, as the owner asked. It replaces the check against the last enum value from "Command line backend selection". `GITechDemo.cpp`'s `static_assert` now checks that the name table has `API_MAX - API_NULL` entries. Both switches over `API` in `Renderer.cpp` have `default` cases.
+
+### `RendererNVRHID3D11` (new `RendererNVRHID3D11.cpp`, rewritten stub header)
+
+It derives from `RendererNVRHIDXGI` and implements its hooks.
+
+- **Device:**
+  - `D3D11CreateDevice()` on the adapter chosen by the shared `SelectAdapter()`. `IsAdapterSupported()` checks feature level 11_0 with a null device. Feature levels are 11_1, then 11_0 (feature level 11_1 is what this machine gets).
+  - It isn't created with `SINGLETHREADED`, since the loading threads create resources.
+  - Debug builds enable `D3D11_CREATE_DEVICE_DEBUG`, retrying without it if the Graphics Tools aren't installed. The `ID3D11InfoQueue` breaks on warnings, errors and corruption. Only `DEVICE_DRAW_RENDERTARGETVIEW_NOT_SET` is deny-listed (pre-emptively), the D3D11 equivalent of the deny-listed D3D12 message about depth-only passes whose pixel shaders output color. No other D3D11 debug layer message came up.
+  - `nvrhi::d3d11::createDevice({ GetMessageCallback(), immediateContext })`, plus the NVRHI validation layer in Debug.
+  - The immediate context is made multithread protected (`ID3D11Multithread::SetMultithreadProtected(TRUE)`); see Threading.
+  - **Frame pacing:** `IDXGIDevice1::SetMaximumFrameLatency(3)`, the same number of frames in flight as D3D12. Present blocks when too many frames are queued, and `WaitForBackBuffer()` isn't overridden.
+    - The first version used `DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT` and waited on it in `WaitForBackBuffer()`. The Debug run then reported `DXGI ERROR: SetFullscreenState: SwapChains using DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT cannot go fullscreen`, so it was replaced.
+- **Back buffers:** a D3D11 flip-model swap chain only exposes buffer 0, which is always the current back buffer. So there's one NVRHI handle (`createHandleForNativeTexture(D3D11_Resource)`) with linear and sRGB framebuffers. The sRGB RTV on the UNORM back buffer is accepted, as on D3D12.
+- `DrainGPU()`: `ClearState()` + `Flush()`. `ResizeBuffers()` needs the context's bindings to the back buffer released; NVRHI's `waitForIdle()` has already run.
+- `GetDeviceRemovedReason()` comes from `ID3D11Device`, `QueryFormatSupport()` from `CheckFormatSupport()`, and `ConvertFormat()` from `nvrhi::d3d11::convertFormat()`.
+- **`GPUTimestampQueriesD3D11`:**
+  - Each frame slot (4 × 512) has one `TIMESTAMP_DISJOINT` query and `TIMESTAMP` queries, issued directly on the immediate context.
+  - That ordering is correct, because NVRHI's D3D11 command lists execute their commands as they're recorded.
+  - Results are read with `GetData(DONOTFLUSH)`.
+  - A frame is complete when its disjoint query is. Disjoint frames, or timestamps that aren't ready, return nullptr and the frame's results are discarded.
+
+### Shared-layer changes
+
+- **`RendererNVRHI`:** new virtual `SupportsConcurrentCommandLists()` (default true; D3D11 returns false).
+  - When false, `BeginFrame()` locks `m_tUploadMutex` (recursive) before opening the frame command list, and `EndFrame()` unlocks it after executing it.
+  - Other threads' `ExecuteCommands()` therefore record their uploads between frames. On D3D11 that's on the same immediate command list object, which is never open twice.
+  - The render thread's own uploads during a frame still go into the frame command list.
+  - D3D12 is unchanged.
+- **`GPUTimestampQueriesNVRHI`** (`RendererNVRHI.h`):
+  - New `BeginFrame(commandList, frameSlot)`, a no-op by default. `ProfilerNVRHI::IssueDisjointQueryBegin()` calls it after the frame list is opened.
+  - `GetFrequency()` became `GetFrequency(frameSlot)`; D3D12 returns the queue's constant frequency.
+  - `GetTimestamps()` is no longer const and may return nullptr.
+- **`ProfilerNVRHI`:**
+  - `IssueDisjointQueryEnd()` always calls `Resolve()` on active frames, even with 0 timestamps, so D3D11's disjoint query is always ended. The frame only becomes pending if it has timestamps.
+  - `UpdateGPUProfileMarkerResults()` reads the frequency per slot, and discards a frame's results if its timestamps are nullptr.
+- **`ShaderProgramNVRHI`:** constant buffer sizes, and their CPU copies, are rounded up to 256 bytes.
+  - Reason: NVRHI's D3D11 backend binds constant buffer ranges with `XSSetConstantBuffers1()` in units of 16 constants (256 bytes), which could otherwise extend past the end of the buffer.
+  - It's harmless on D3D12, whose CBVs are 256-byte aligned anyway.
+- `Synesthesia3D_win.vcxproj` (+ filters): added `RendererNVRHID3D11.cpp`.
+
+### Testing
+
+**D3D11, Debug** (D3D11 debug layer + NVRHI validation):
+- startup, rendering, a mid-run resize, and a close during loading;
+- no D3D11, DXGI or NVRHI validation messages, apart from the waitable-object error above, which is fixed;
+- 3 more Debug runs and 1 Profile run with multi-threaded loading, all clean.
+
+**D3D11, Profile:**
+- Correct frame, UI and GPU timings on the first run.
+- Numbers are in "Current state" → Performance notes.
+- In Debug, the shadow map pass showed ~19 ms of GPU time; that's debug layer overhead, since it's 0.25 ms in Profile.
+
+**Regressions:**
+- D3D12 Profile: GPU timings still work after the interface change.
+- D3D9 Debug: clean.
+- Debug, Profile and Release build cleanly.
+
+**Real TDRs** (`dxcap -forcetdr`, elevated, with the owner's OK):
+- **D3D11 Debug:**
+  - The device was removed with `0x887a0007` (`DXGI_ERROR_DEVICE_RESET`), recreated in ~2.4 s, and kept rendering with correct UI and GPU timings.
+  - **Found:** NVRHI's D3D11 `waitForIdle()` polls an event query and asserts `SUCCEEDED(hr)` (`d3d11-queries.cpp:114`), because `GetData()` returns `DXGI_ERROR_DEVICE_REMOVED` on a removed device.
+  - **Fixed** without touching NVRHI: `RendererNVRHI::ReleaseDeviceObjects()` and `RendererNVRHIDXGI::ReleaseRenderTargets()` skip `waitForIdle()` when `IsDeviceLost()`. A removed device has no work left to wait for, and on D3D12 that call returned immediately anyway.
+  - Re-tested: no asserts.
+- **D3D11 Profile:** recovered; afterwards 4.46 ms GPU / 2.1 ms CPU with a flat frame time graph. The Debug run's graph alternated between 28 and 56 ms after the TDR; that's Debug-only.
+- **D3D12 Profile:** recovered with correct rendering and GPU timings. It's the first test against a real TDR rather than `RemoveDevice()`. This run shared the GPU with a D3D11 Debug instance (one TDR hits both), hence the spiky frame time graph.
+
+**Not tested yet:**
+- D3D11 exclusive fullscreen;
+- a RenderDoc capture.
+- The owner should also check visual parity with D3D12/D3D9.

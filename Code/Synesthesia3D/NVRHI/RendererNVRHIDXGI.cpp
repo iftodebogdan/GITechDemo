@@ -516,8 +516,10 @@ void RendererNVRHIDXGI::ReleaseRenderTargets()
 {
     if (m_pDevice)
     {
-        // Make sure that all frames have finished rendering
-        m_pDevice->waitForIdle();
+        // Make sure that all frames have finished rendering. NB: a removed device has no work left to wait for
+        // (and NVRHI's D3D11 waitForIdle() asserts on removed devices).
+        if (!IsDeviceLost())
+            m_pDevice->waitForIdle();
 
         // Release all in-flight references to the render targets
         m_pDevice->runGarbageCollection();

@@ -167,14 +167,15 @@ public:
         return m_pFence->GetCompletedValue() >= frameIndex;
     }
 
-    const unsigned long long* const GetTimestamps(const unsigned int frameSlot) const override
+    const unsigned long long* const GetTimestamps(const unsigned int frameSlot) override
     {
         assert(frameSlot < FRAME_SLOT_COUNT);
         return m_pMappedTimestamps + frameSlot * TIMESTAMPS_PER_FRAME_SLOT;
     }
 
-    const unsigned long long GetFrequency() const override
+    const unsigned long long GetFrequency(const unsigned int /*frameSlot*/) const override
     {
+        // The timestamp frequency of a D3D12 command queue doesn't change
         return m_nFrequency;
     }
 

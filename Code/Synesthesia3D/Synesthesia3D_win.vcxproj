@@ -40,6 +40,7 @@
     <ClCompile Include="D3D9\TextureD3D9.cpp" />
     <ClCompile Include="D3D9\VertexBufferD3D9.cpp" />
     <ClCompile Include="D3D9\VertexFormatD3D9.cpp" />
+    <ClCompile Include="NVRHI\RendererNVRHID3D11.cpp" />
     <ClCompile Include="NVRHI\RendererNVRHID3D12.cpp" />
     <ClCompile Include="NVRHI\RendererNVRHIDXGI.cpp" />
   </ItemGroup>

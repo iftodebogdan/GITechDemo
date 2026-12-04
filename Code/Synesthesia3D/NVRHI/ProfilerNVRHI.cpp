@@ -169,6 +169,8 @@ void ProfilerNVRHI::IssueDisjointQueryBegin()
     }
 
     m_bFrameActive = true;
+
+    timestampQueries->BeginFrame(renderer->GetFrameCommandList(), m_nCurrentFrameSlot);
 #endif
 }
 
@@ -179,10 +181,11 @@ void ProfilerNVRHI::IssueDisjointQueryEnd()
 
     RendererNVRHI* const renderer = RendererNVRHI::GetInstance();
     GPUTimestampQueriesNVRHI* const timestampQueries = renderer->GetGPUTimestampQueries();
-    if (timestampQueries && m_bFrameActive && m_nTimestampsUsed > 0)
+    if (timestampQueries && m_bFrameActive)
     {
+        // Also called without any timestamps, to end what BeginFrame() started
         timestampQueries->Resolve(renderer->GetFrameCommandList(), m_nCurrentFrameSlot, m_nTimestampsUsed);
-        m_bFrameResolved = true;
+        m_bFrameResolved = m_nTimestampsUsed > 0;
     }
 
     m_bFrameActive = false;
@@ -250,8 +253,6 @@ void ProfilerNVRHI::UpdateGPUProfileMarkerResults()
 
     if (timestampQueries)
     {
-        const double frequency = (double)timestampQueries->GetFrequency();
-
         for (unsigned int slot = 0; slot < MAX_FRAME_SLOTS; slot++)
         {
             const unsigned long long frameIndex = m_nPendingFrame[slot];
@@ -259,6 +260,15 @@ void ProfilerNVRHI::UpdateGPUProfileMarkerResults()
                 continue;
 
             const unsigned long long* const timestamps = timestampQueries->GetTimestamps(slot);
+            const double frequency = (double)timestampQueries->GetFrequency(slot);
+
+            // Unreliable timestamps (e.g. D3D11 disjoint frame): discard the frame's results
+            if (!timestamps || frequency <= 0.0)
+            {
+                ReleaseGPUProfileMarkerResults(frameIndex);
+                m_nPendingFrame[slot] = 0;
+                continue;
+            }
 
             for (int i = 0; i < (int)m_arrGPUProfileMarkerResult.size(); i++)
             {

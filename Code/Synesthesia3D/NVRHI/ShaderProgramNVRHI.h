@@ -73,7 +73,7 @@ namespace Synesthesia3D
         {
             std::string                 szName;
             unsigned int                nSlot;              // b#
-            unsigned int                nSizeBytes;         // Size of the SM5 cbuffer
+            unsigned int                nSizeBytes;         // Size of the SM5 cbuffer, rounded up to 256 bytes
             std::vector<unsigned char>  arrData;            // CPU copy of the SM5 cbuffer contents
             nvrhi::BufferHandle         pBuffer;            // Volatile constant buffer
             bool                        bDirty;

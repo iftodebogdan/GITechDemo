@@ -423,8 +423,10 @@ const bool ShaderProgramNVRHI::Reflect(const void* const bytecode, const size_t 
             ConstantBuffer cb;
             cb.szName = cbDesc.Name;
             cb.nSlot = bindDesc.BindPoint;
-            cb.nSizeBytes = cbDesc.Size;
-            cb.arrData.resize(cbDesc.Size, 0);
+            // Rounded up to 256 bytes: D3D11.1 binds constant buffer ranges in units of 16 constants (see NVRHI's
+            // XSSetConstantBuffers1() calls), and D3D12 constant buffer views are 256 byte aligned as well
+            cb.nSizeBytes = (cbDesc.Size + 255u) & ~255u;
+            cb.arrData.resize(cb.nSizeBytes, 0);
             cb.bDirty = true;
             cb.nLastWrittenFrame = ~0ull;
 

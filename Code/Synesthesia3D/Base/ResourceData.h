@@ -45,7 +45,7 @@ using namespace gmtl;
     #define ENABLE_NVRHI (1)            /**< @brief Enable NVidia's rendering hardware interface support. */
 
     #if ENABLE_NVRHI && _WINDOWS
-        #define ENABLE_NVRHI_D3D11 (0)  /**< @brief Enable NVRHI Direct3D 11 support. */
+        #define ENABLE_NVRHI_D3D11 (1)  /**< @brief Enable NVRHI Direct3D 11 support. */
         #define ENABLE_NVRHI_D3D12 (1)  /**< @brief Enable NVRHI Direct3D 12 support. */
     #endif
 
@@ -99,6 +99,8 @@ namespace Synesthesia3D
         API_NVRHI_D3D11,    /**< @brief NVRHI Direct3D 11. */
         API_NVRHI_D3D12,    /**< @brief NVRHI Direct3D 12. */
         API_NVRHI_VULKAN,   /**< @brief NVRHI Vulkan. */
+
+        API_MAX             /**< @brief Number of graphics APIs (not a valid API). */
     };
 
     /////////////////////////////////////////////////////////////////////

@@ -313,7 +313,8 @@ void RendererNVRHI::CreateInternalResources()
 
 void RendererNVRHI::ReleaseDeviceObjects()
 {
-    if (m_pDevice)
+    // NB: a removed device has no work left to wait for (and NVRHI's D3D11 waitForIdle() asserts on removed devices)
+    if (m_pDevice && !IsDeviceLost())
         m_pDevice->waitForIdle();
 
     if (m_pSamplerStateManager)
@@ -629,6 +630,13 @@ const bool RendererNVRHI::BeginFrame()
     m_tRenderThreadId = std::this_thread::get_id();
     m_nFrameIndex++;
 
+    // Other threads' uploads have to wait for the end of the frame (see SupportsConcurrentCommandLists())
+    if (!SupportsConcurrentCommandLists())
+    {
+        m_tUploadMutex.lock();
+        m_bFrameHoldsUploadMutex = true;
+    }
+
     m_pImmediateGraphicsCommandList->open();
 
     // The back buffer changes every frame
@@ -653,6 +661,12 @@ void RendererNVRHI::EndFrame()
     {
         const std::lock_guard<std::recursive_mutex> lock(m_tUploadMutex);
         m_pDevice->executeCommandList(m_pImmediateGraphicsCommandList);
+    }
+
+    if (m_bFrameHoldsUploadMutex)
+    {
+        m_bFrameHoldsUploadMutex = false;
+        m_tUploadMutex.unlock();
     }
 
     static_cast<ProfilerNVRHI*>(m_pProfiler)->OnFrameSubmitted();
