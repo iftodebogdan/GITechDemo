@@ -358,13 +358,11 @@ const bool ShaderProgramNVRHI::Compile(const char* filePath, const char* entryPo
         return false;
     }
 
-    nvrhi::ShaderDesc shaderDesc;
-    shaderDesc.shaderType = shaderType;
-    shaderDesc.debugName = std::string(filePath) + " (" + szEntryPoint + ")";
-    shaderDesc.entryName = szEntryPoint;
-
-    m_pShader = RendererNVRHI::GetInstance()->GetDevice()->createShader(shaderDesc, pCode->GetBufferPointer(), pCode->GetBufferSize());
-    assert(m_pShader);
+    // Keep the bytecode, so that the GPU objects can be recreated without recompiling (see CreateDeviceObjects())
+    m_eShaderType = shaderType;
+    m_szDebugName = std::string(filePath) + " (" + szEntryPoint + ")";
+    m_szCompiledEntryPoint = szEntryPoint;
+    m_arrBytecode.assign((const unsigned char*)pCode->GetBufferPointer(), (const unsigned char*)pCode->GetBufferPointer() + pCode->GetBufferSize());
 
     // The preprocessed source code is used to recover information lost in the
     // conversion from SM3 to SM5 syntax (see Reflect())
@@ -387,23 +385,7 @@ const bool ShaderProgramNVRHI::Compile(const char* filePath, const char* entryPo
         return false;
     }
 
-    // Create the binding layout for this program (each stage has its own binding layout,
-    // because FXC numbers the registers of each stage independently)
-    nvrhi::BindingLayoutDesc layoutDesc;
-    layoutDesc.visibility = shaderType;
-    for (const ConstantBuffer& cb : m_arrConstantBuffers)
-        layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::VolatileConstantBuffer(cb.nSlot));
-    for (const Sampler& smp : m_arrSamplers)
-    {
-        layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::Texture_SRV(smp.nTextureSlot));
-        layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::Sampler(smp.nSamplerSlot));
-    }
-
-    if (!layoutDesc.bindings.empty())
-    {
-        m_pBindingLayout = RendererNVRHI::GetInstance()->GetDevice()->createBindingLayout(layoutDesc);
-        assert(m_pBindingLayout);
-    }
+    CreateDeviceObjects();
 
     // The base class builds the input description table from the reflection data
     m_arrInputDesc.clear();
@@ -439,20 +421,12 @@ const bool ShaderProgramNVRHI::Reflect(const void* const bytecode, const size_t 
             pCB->GetDesc(&cbDesc);
 
             ConstantBuffer cb;
+            cb.szName = cbDesc.Name;
             cb.nSlot = bindDesc.BindPoint;
             cb.nSizeBytes = cbDesc.Size;
             cb.arrData.resize(cbDesc.Size, 0);
             cb.bDirty = true;
             cb.nLastWrittenFrame = ~0ull;
-
-            nvrhi::BufferDesc bufferDesc;
-            bufferDesc.byteSize = cbDesc.Size;
-            bufferDesc.isConstantBuffer = true;
-            bufferDesc.isVolatile = true;
-            bufferDesc.maxVersions = 64; // Only relevant for Vulkan
-            bufferDesc.debugName = cbDesc.Name;
-            cb.pBuffer = RendererNVRHI::GetInstance()->GetDevice()->createBuffer(bufferDesc);
-            assert(cb.pBuffer);
 
             const unsigned int cbIdx = (unsigned int)m_arrConstantBuffers.size();
             m_arrConstantBuffers.push_back(cb);
@@ -564,10 +538,68 @@ const bool ShaderProgramNVRHI::Reflect(const void* const bytecode, const size_t 
     return true;
 }
 
-void ShaderProgramNVRHI::ReleaseShader()
+void ShaderProgramNVRHI::CreateDeviceObjects()
+{
+    if (m_arrBytecode.empty())
+        return;
+
+    nvrhi::IDevice* const device = RendererNVRHI::GetInstance()->GetDevice();
+
+    nvrhi::ShaderDesc shaderDesc;
+    shaderDesc.shaderType = m_eShaderType;
+    shaderDesc.debugName = m_szDebugName;
+    shaderDesc.entryName = m_szCompiledEntryPoint;
+
+    m_pShader = device->createShader(shaderDesc, m_arrBytecode.data(), m_arrBytecode.size());
+    assert(m_pShader);
+
+    // Volatile constant buffers (their CPU side copies are kept, and uploaded again on the next draw)
+    for (ConstantBuffer& cb : m_arrConstantBuffers)
+    {
+        nvrhi::BufferDesc bufferDesc;
+        bufferDesc.byteSize = cb.nSizeBytes;
+        bufferDesc.isConstantBuffer = true;
+        bufferDesc.isVolatile = true;
+        bufferDesc.maxVersions = 64; // Only relevant for Vulkan
+        bufferDesc.debugName = cb.szName;
+        cb.pBuffer = device->createBuffer(bufferDesc);
+        assert(cb.pBuffer);
+
+        cb.bDirty = true;
+        cb.nLastWrittenFrame = ~0ull;
+    }
+
+    // Create the binding layout for this program (each stage has its own binding layout,
+    // because FXC numbers the registers of each stage independently)
+    nvrhi::BindingLayoutDesc layoutDesc;
+    layoutDesc.visibility = m_eShaderType;
+    for (const ConstantBuffer& cb : m_arrConstantBuffers)
+        layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::VolatileConstantBuffer(cb.nSlot));
+    for (const Sampler& smp : m_arrSamplers)
+    {
+        layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::Texture_SRV(smp.nTextureSlot));
+        layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::Sampler(smp.nSamplerSlot));
+    }
+
+    if (!layoutDesc.bindings.empty())
+    {
+        m_pBindingLayout = device->createBindingLayout(layoutDesc);
+        assert(m_pBindingLayout);
+    }
+}
+
+void ShaderProgramNVRHI::ReleaseDeviceObjects()
 {
     m_pShader = nullptr;
     m_pBindingLayout = nullptr;
+    for (ConstantBuffer& cb : m_arrConstantBuffers)
+        cb.pBuffer = nullptr;
+}
+
+void ShaderProgramNVRHI::ReleaseShader()
+{
+    ReleaseDeviceObjects();
+    m_arrBytecode.clear();
     m_arrConstantBuffers.clear();
     m_arrConstants.clear();
     m_arrSamplers.clear();

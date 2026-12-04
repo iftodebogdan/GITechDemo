@@ -176,6 +176,19 @@ namespace Synesthesia3D
         virtual const bool IsFullscreenLost() const { return false; }
         virtual const bool CanEnterFullscreen() const { return true; }
 
+        // Whether the device was removed (e.g. GPU hang/TDR, driver update or crash), in which case it has to be recreated
+        virtual const bool IsDeviceLost() const { return false; }
+        // Recreates the device, swap chain and all GPU objects (see ReleaseGPUResources() and RecreateGPUResources())
+        virtual const bool RecreateDevice() { return false; }
+
+        // Releases/recreates the GPU objects of all resources (including shader programs) and of the renderer itself.
+        // Used to recreate the device: the CPU side copies of all resources are kept, so their GPU objects can be recreated.
+        void ReleaseGPUResources();
+        void RecreateGPUResources();
+
+        // Creates the renderer's own device objects (command lists and internal resources)
+        void CreateDeviceObjects();
+
         // Applies a display mode, and recreates the resources which depend on the back buffer size
         const bool ChangeDisplayMode(const Vec2i size, const bool fullscreen, const unsigned int refreshRate);
 

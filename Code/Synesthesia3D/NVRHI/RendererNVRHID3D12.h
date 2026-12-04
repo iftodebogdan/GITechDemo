@@ -54,6 +54,8 @@ namespace Synesthesia3D
         nvrhi::IFramebuffer* const GetBackBufferFramebuffer(const bool srgb) const override;
         const Vec2i GetBackBufferSize() const override;
         const bool ApplyDisplayMode(const Vec2i size, const bool fullscreen, const unsigned int refreshRate) override;
+        const bool IsDeviceLost() const override;
+        const bool RecreateDevice() override;
         const bool IsFullscreenLost() const override;
         const bool CanEnterFullscreen() const override;
 
@@ -75,6 +77,7 @@ namespace Synesthesia3D
         void SelectAdapter();
 
         HWND m_hWnd = nullptr;
+        bool m_bDeviceRecreationPending = false;
 
         std::unique_ptr<GPUTimestampQueriesNVRHI> m_pTimestampQueries;
 

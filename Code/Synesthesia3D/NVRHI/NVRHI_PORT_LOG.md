@@ -25,7 +25,9 @@ It is written so that a new session (human or AI) can pick up the work without r
 - **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far `Base/` is untouched.
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
 - **Client/shader changes** are kept to a minimum and must stay D3D9-compatible. They are listed explicitly in each section.
-- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > NVRHI D3D11 backend. Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
+- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend. Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
+- **Status of the D3D12 backend:** the owner compared the same frame on D3D9 and NVRHI D3D12 and found them identical. The only difference was the main menu fading out on D3D12 in that capture; the right-side title text doesn't fade, by design. GPU frame time is on par with D3D9 (see the performance notes below) and CPU frame time is lower.
+- **Display modes:** the demo is expected to run mostly in borderless windowed mode, so exclusive fullscreen edge cases (alt-tab, non-primary displays) are low priority.
 
 ### Solution / build
 
@@ -43,8 +45,8 @@ It is written so that a new session (human or AI) can pick up the work without r
 | File | Responsibility |
 |---|---|
 | `RendererNVRHI.*` | API-agnostic NVRHI renderer: frame begin/end, upload command list (`ExecuteCommands`), draw state tracking (active VS/PS, texture slots, viewport), `DrawVertexBuffer`, `Clear`, caches (pipelines, binding sets, samplers), dummy resources, mip generation, internal shader compilation. |
-| `RendererNVRHID3D12.*` | D3D12 device (high-performance adapter, highest feature level from 12_1 down to 11_0), queues, swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, frame pacing (fence events per back buffer), resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device caps (primary display modes, pixel formats), GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
-| `ShaderProgramNVRHI.*` | Runtime FXC compilation, D3D11 shader reflection, SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers. |
+| `RendererNVRHID3D12.*` | D3D12 device (high-performance adapter, highest feature level from 12_1 down to 11_0), queues, swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, frame pacing (fence events per back buffer), resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device removal detection and device recreation (`IsDeviceLost()`, `RecreateDevice()`), device caps (primary display modes, pixel formats), GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
+| `ShaderProgramNVRHI.*` | Runtime FXC compilation, D3D11 shader reflection, SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers. Keeps the bytecode, so its GPU objects can be recreated without recompiling (`CreateDeviceObjects()`/`ReleaseDeviceObjects()`). |
 | `TextureNVRHI.*` | Texture creation/upload, typeless resources for sRGB/depth views, mip-dirty tracking for render targets, cached mip generation framebuffers/binding sets. |
 | `RenderTargetNVRHI.*` | Render target stack integration; framebuffers created lazily, linear + sRGB variants, rebuilt when the attachments' GPU resources change. |
 | `VertexFormatNVRHI.*` | Input layouts per (vertex format, vertex shader), with dummy elements for shader inputs not provided by the vertex format. |
@@ -61,6 +63,7 @@ Key design points (details in the history sections):
 - **Draw:** state is resolved at `DrawVertexBuffer()` time: input layout (VF + VS) → binding sets per stage (VS layout, PS layout) → pipeline (keyed on shaders, input layout, framebuffer formats, render state hash) → `GraphicsState` → draw.
 - **GPU timings:** native timestamp queries (NVRHI timer queries only give durations, but the UI also needs start/end times). Same units as D3D9: start/end in µs relative to the first timestamp, duration in ms. Results become available a few frames later (a ring of 4 frame slots × 512 timestamps).
 - **Threading:** resources are loaded on all worker threads (as with D3D9). Uploads from non-render threads go through a mutex-protected upload command list (`ExecuteCommands`); NVRHI's D3D12 descriptor heaps are internally synchronized. Everything else (caches, draw state) is only touched by the render thread.
+- **Device removal (TDR):** D3D12 devices can't be reset like D3D9 devices. When the device is removed, `BeginFrame()` recreates the D3D12/NVRHI device, the swap chain and the GPU objects of every resource from their CPU copies; the client doesn't notice. If recreation fails, frames are skipped and it's retried on the next frame.
 
 ### Verification tooling
 
@@ -88,13 +91,22 @@ Key design points (details in the history sections):
 - Exclusive fullscreen mode always uses the primary display (like D3D9's `D3DADAPTER_DEFAULT`). The window offset passed to `SetDisplayResolution()` is ignored: flip model swap chains always present to the whole window, whereas D3D9 could present to a sub-rectangle.
 - Fullscreen focus loss/restore has only been tested by minimizing and restoring the window, not with an actual alt-tab.
 - GPU timings are only implemented for D3D12 (`GPUTimestampQueriesD3D12`). Other NVRHI backends need their own `GPUTimestampQueriesNVRHI` implementation (D3D11: `D3D11_QUERY_TIMESTAMP` + `TIMESTAMP_DISJOINT`; Vulkan: timestamp query pools).
-- The GPU frame time graph shows periodic spikes (roughly 4 ms → 10 ms at 1440p in Profile). Not investigated yet, and not compared with D3D9.
+- GPU timings are affected by other applications using the GPU. When measuring, check that no other 3D application is running, e.g. with the `\GPU Engine(*engtype_3D)\Utilization Percentage` performance counters (`Get-Counter`). A background application caused periodic 2× GPU frame time spikes; see the GPU frame time spikes section in the history below.
 - `RenderTargetNVRHI::CopyColorBuffer()` asserts (unused by the client; would need a staging-texture readback).
 - Alpha test (`RenderState::SetAlphaTestEnabled`) only prints a warning. The client uses `clip()` instead.
 - `VAT_SHORT2/4` vertex attributes assert (D3D9 expands them to float; there's no DXGI equivalent).
 - NVRHI derives D3D12 semantic indices from attribute array positions; non-contiguous semantic indices assert (see `VertexFormatNVRHI.cpp`).
-- Visual parity with D3D9: the owner confirmed that both backends are equally dark in the shadows. That's exposure/colour grading tuning, to be revisited later, not a port issue. Not yet explicitly confirmed: sRGB handling of the colour-grading LUT, UI alignment.
-- On exit, Visual Leak Detector (Debug builds) reports one leak inside `D3D12SDKLayers.dll` and then hits a first-chance access violation inside `vld_x64.dll` itself. It's not in our code and the process exits normally.
+- Visual parity with D3D9: confirmed by the owner on a side-by-side capture of the same frame (see "Status" above). Both backends are equally dark in the shadows. That's exposure/colour grading tuning, to be revisited later, not a port issue.
+- Device removal is only handled at frame boundaries, on the render thread. A removal while worker threads are still loading resources isn't handled: they would use the device while it's being destroyed.
+- After a device recreation, all pipelines and binding sets are rebuilt on the next frame. In Debug, GPU-based validation makes that frame take ~40 s, the same as the first frame after startup. Profile/Release recover in a fraction of a second.
+- On exit, Visual Leak Detector (Debug builds) reports one 9 KB leak inside `D3D12SDKLayers.dll` per D3D12 device created (so one more per device recreation), and then hits a first-chance access violation inside `vld_x64.dll` itself. It's not in our code and the process exits normally.
+
+### Performance notes (for later; no optimization work planned yet)
+
+- 1440p, Profile, same frame, GPU: D3D9 4.71 ms vs NVRHI D3D12 4.79 ms. CPU: D3D9 4.9 ms vs NVRHI 2.1 ms.
+- Per-pass GPU differences that stand out:
+  - **Indirect Light is slower on NVRHI: ~1.00 ms vs 0.68 ms on D3D9.** It's the first pass to look at once profiling/optimization starts. Candidates to check in PIX: texture formats and sampling of the RSM inputs, sampler state (filtering, mips), and constant buffer layout/size of the repacked SM3 constants.
+  - Shadow Map for Directional Light is faster on NVRHI (0.21 vs 1.02 ms on D3D9).
 
 ---
 
@@ -504,3 +516,93 @@ is used, and move the port log next to the NVRHI backend.
 - Debug run (validation layers): same sequence, with no D3D12/DXGI errors or warnings. In Debug the first frame takes ~40 s, so steps 2–3 ran too close together to mean much.
 - A windowed run with a resize mid-run (Profile) still works. Debug, Profile and Release build cleanly.
 - Not tested: an actual alt-tab, multi-monitor fullscreen on a non-primary display, and refresh rates other than 60 Hz.
+
+---
+
+## Device removal (TDR) recovery, GPU frame time spikes investigation
+
+```
+Recover from D3D12 device removal in the NVRHI backend
+
+When the GPU hangs (TDR), the driver is updated or the device is
+otherwise removed, recreate the device, the swap chain and all GPU
+resources, and keep rendering instead of crashing. D3D12 devices can't
+be reset like D3D9 devices, so everything is rebuilt from the CPU side
+copies of the resources.
+
+Also document the GPU frame time spikes investigation (another
+application rendering in the background, not the backend), the visual
+parity check against D3D9, and performance notes for later.
+```
+
+### Device removal recovery
+
+- **Detection** (`RendererNVRHID3D12::IsDeviceLost()`): `ID3D12Device::GetDeviceRemovedReason()` fails, or an earlier recreation attempt failed (`m_bDeviceRecreationPending`).
+  - `SwapBuffers()`: `Present()` returning `DXGI_ERROR_DEVICE_REMOVED`/`DXGI_ERROR_DEVICE_RESET` is now logged as a warning instead of failing `S3D_VALIDATE_HRESULT`. The removal is handled at the next `BeginFrame()`.
+  - `WaitForBackBuffer()` waits on the frame fence event in 100 ms steps and stops waiting if the device is lost, instead of relying on the event being signalled.
+- **Recovery** (`RendererNVRHI::BeginFrame()`): before anything else (including the fullscreen-lost check), if `IsDeviceLost()`, it calls `RecreateDevice()`. If that fails, it returns false (the client skips the frame) and the next frame retries. The D3D12 implementation (`RendererNVRHID3D12::RecreateDevice()`):
+  1. Logs the removal reason.
+  2. `ReleaseGPUResources()` (`RendererNVRHI`):
+     - `ResourceManager::UnbindAll()` releases the GPU objects of vertex formats, buffers, textures and render targets; their CPU copies are kept. It also releases the profiler's GPU results.
+     - Then each shader program's `ReleaseDeviceObjects()`: `UnbindAll()` skips shader programs, because D3D9 shaders survive a device reset.
+     - Then the renderer's own objects (`ReleaseDeviceObjects()`: caches, internal resources, command lists).
+  3. `DestroyDeviceAndSwapchain()` (existing). The fence event wait there is now bounded (1 s) while a recreation is pending.
+  4. Recreates the DXGI factory if it's no longer current (`IDXGIFactory1::IsCurrent()`, e.g. after a driver update or adapter change).
+  5. `CreateDevice()` (adapter selection again) and `CreateSwapChain()` on the stored window handle.
+  6. `RecreateGPUResources()` (`RendererNVRHI`):
+     - the renderer's command lists and internal resources (`CreateDeviceObjects()`, now also used by `Initialize()`);
+     - every shader program's `CreateDeviceObjects()`;
+     - `ResourceManager::BindAll()`, which recreates and re-uploads buffers and textures from their CPU copies; render targets recreate their framebuffers lazily;
+     - the viewport reset (`OnRenderTargetChanged()`) if the back buffer is the active target.
+  - Exclusive fullscreen mode, if requested, is restored by the existing fullscreen-lost logic in `BeginFrame()`. `ChangeDisplayMode()` refuses to run while the device is lost, because there's no swap chain to resize.
+- **Shader programs** (`ShaderProgramNVRHI`):
+  - `Compile()` now keeps the bytecode, shader type, debug name and entry point.
+  - The GPU objects (shader, volatile constant buffers, binding layout) moved from `Compile()`/`Reflect()` into `CreateDeviceObjects()`. Recreated constant buffers are marked dirty, so their contents are re-uploaded on the next draw.
+  - `ReleaseDeviceObjects()` releases only the GPU objects. `ReleaseShader()` (used by `Unbind()` and before recompiling) also clears the bytecode and reflection tables.
+  - Recreating from the kept bytecode rather than recompiling guarantees that the reflection tables (and the register handles the client caches) stay the same.
+- **Profiler** (`ProfilerNVRHI`): `ReleaseGPUProfileMarkerResults()` also resets the first-timestamp origin, since a new device's timestamps have a different origin. Markers that are still open during the recreation are already handled by the result generation counter.
+
+### Device removal testing
+
+- **Method:** a temporary trigger in `SwapBuffers()`, removed before committing. It called `ID3D12Device5::RemoveDevice()` N and 2N seconds after the first frame, with N set by the `S3D_TEST_DEVICE_REMOVAL` environment variable.
+- **Profile:**
+  - two removals in one run (at ~34 s and ~64 s);
+  - rendering continued: the screenshot after the second recovery shows the correct frame, UI and GPU timings;
+  - clean exit.
+- **Debug** (D3D12 debug layer, GPU-based validation, NVRHI validation):
+  - two removals in one run;
+  - the recreation itself takes ~2 s;
+  - no D3D12/DXGI/NVRHI validation errors;
+  - after each recreation, the pipeline (204) and binding set (125) caches were rebuilt to the same sizes as after startup;
+  - clean exit (apart from the known VLD issue, now with one `D3D12SDKLayers.dll` leak per device).
+  - **Pitfall:** the first frame after a recreation takes ~40 s in Debug, exactly like the first frame after startup (measured with temporary frame time logging), because of GPU-based validation at pipeline creation. A harness screenshot taken during that frame shows the previous frame's UI with seconds-long CPU pass timings and no GPU results. That's not a recovery bug; a Debug baseline run without removal looks normal.
+- A Profile run with a mid-run resize still works. Debug, Profile and Release build cleanly.
+- **Not tested:**
+  - a real TDR (e.g. an infinite loop in a shader);
+  - a driver update while running;
+  - a removal during resource loading (not supported, see Known limitations).
+
+### GPU frame time spikes: symptom
+
+- The GPU frame time graph showed regular spikes, from ~4.5 ms to ~7–10 ms at 1440p in Profile. With vsync enabled they exceeded the vsync interval and caused stutter.
+
+### GPU frame time spikes: investigation
+
+- **Temporary instrumentation**, removed afterwards: `ProfilerNVRHI::UpdateGPUProfileMarkerResults()` wrote every resolved marker (frame index, label, start, duration) to a file named by an environment variable. A throwaway PowerShell script then aggregated them per frame: median, spike frames, spike period, and per-pass median vs. average in spike frames.
+- **Findings:**
+  - About 7% of frames exceeded 1.5× the median (4.45 ms → up to 10.3 ms).
+  - The spikes came in **pairs of consecutive frames every ~100 ms**, i.e. time-based rather than frame-based (every 20–21 frames at ~210 fps).
+  - **Every pass** was slower in those frames, by roughly the same factor (e.g. Lighting 2.9 → 5.8 ms, SSR 1.2 → 2.2 ms, SSAO 0.17 → 0.79 ms). That points to GPU contention rather than a specific pass.
+- The same results were obtained without the debug harness attached (its 100 ms polling, including `EnumDisplaySettings`, was a suspect), with the app launched directly.
+- **Cause:** the `\GPU Engine(*engtype_3D)\Utilization Percentage` performance counters showed another process using ~18% of the 3D engine while GITechDemo wasn't running. Editors throttle themselves to 10 fps in the background, and Windows time-slices the GPU between processes, so each of the editor's frames stretched two GITechDemo frames.
+- **Confirmation:** with the editor closed, 2,516 frames had a median of 4.45 ms, a max of 5.83 ms, and no frame above 1.5× the median.
+
+- No code changes for this. The "Current state" notes now say to check for other GPU clients before measuring GPU timings.
+
+### Documentation
+
+- "Current state":
+  - visual parity confirmed by the owner;
+  - borderless windowed mode is the main use case, so fullscreen edge cases are low priority;
+  - new performance notes, including the Indirect Light pass, which is slower than on D3D9 and is the first thing to look at once optimization starts;
+  - device removal limitations.

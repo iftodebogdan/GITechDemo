@@ -344,7 +344,10 @@ void RendererNVRHID3D12::SwapBuffers()
         presentFlags |= DXGI_PRESENT_ALLOW_TEARING;
 
     HRESULT hr = m_SwapChain->Present(GetVSyncStatus() ? 1 : 0, presentFlags);
-    S3D_VALIDATE_HRESULT(hr);
+    if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
+        S3D_DBGPRINT("Warning: IDXGISwapChain::Present() failed with HRESULT 0x%08x (device removed)\n", hr); // Handled in BeginFrame()
+    else
+        S3D_VALIDATE_HRESULT(hr);
 
     m_FrameFence->SetEventOnCompletion(m_FrameCount, m_FrameFenceEvents[bufferIndex]);
     m_GraphicsQueue->Signal(m_FrameFence, m_FrameCount);
@@ -359,8 +362,70 @@ void RendererNVRHID3D12::SwapBuffers()
 void RendererNVRHID3D12::WaitForBackBuffer()
 {
     // Wait for the GPU to finish the frame which last used this back buffer
+    // (fences complete with UINT64_MAX when the device is removed, but don't rely on the events being signalled)
     const UINT bufferIndex = m_SwapChain->GetCurrentBackBufferIndex();
-    WaitForSingleObject(m_FrameFenceEvents[bufferIndex], INFINITE);
+    while (WaitForSingleObject(m_FrameFenceEvents[bufferIndex], 100) == WAIT_TIMEOUT)
+    {
+        if (IsDeviceLost())
+            break;
+    }
+}
+
+const bool RendererNVRHID3D12::IsDeviceLost() const
+{
+    return m_bDeviceRecreationPending || (m_Device12 && FAILED(m_Device12->GetDeviceRemovedReason()));
+}
+
+const bool RendererNVRHID3D12::RecreateDevice()
+{
+    // Stays set until recreation succeeds, so that a failed attempt is retried (instead of rendering without a device)
+    m_bDeviceRecreationPending = true;
+
+    const HRESULT reason = m_Device12 ? m_Device12->GetDeviceRemovedReason() : E_FAIL;
+    S3D_DBGPRINT("Warning: the D3D12 device was removed (reason: 0x%08x), recreating it\n", reason);
+    (void)reason;
+
+    // Release everything created with the removed device (CPU side copies of the resources are kept)
+    ReleaseGPUResources();
+    DestroyDeviceAndSwapchain();
+
+    // The adapters may have changed (e.g. driver update), in which case the DXGI factory needs to be recreated
+    if (!m_DxgiFactory2->IsCurrent())
+    {
+        m_DxgiFactory2 = nullptr;
+        const HRESULT hres = CreateDXGIFactory2(
+#if _DEBUG
+            DXGI_CREATE_FACTORY_DEBUG,
+#else
+            0,
+#endif
+            IID_PPV_ARGS(&m_DxgiFactory2));
+        if (FAILED(hres))
+        {
+            S3D_DBGPRINT("Error: CreateDXGIFactory2 failed\n");
+            return false;
+        }
+    }
+
+    CreateDevice();
+    if (!m_Device12 || !m_pDevice)
+    {
+        S3D_DBGPRINT("Error: recreating the D3D12 device failed\n");
+        return false;
+    }
+
+    if (!CreateSwapChain(m_hWnd))
+    {
+        S3D_DBGPRINT("Error: recreating the swap chain failed\n");
+        return false;
+    }
+
+    // Recreate the GPU objects of all resources. Exclusive fullscreen mode, if requested, is restored by BeginFrame().
+    RecreateGPUResources();
+
+    m_bDeviceRecreationPending = false;
+    S3D_DBGPRINT("Info: the D3D12 device was recreated\n");
+    return true;
 }
 
 nvrhi::IFramebuffer* const RendererNVRHID3D12::GetBackBufferFramebuffer(const bool srgb) const
@@ -852,7 +917,8 @@ void RendererNVRHID3D12::DestroyDeviceAndSwapchain()
 
     for (auto fenceEvent : m_FrameFenceEvents)
     {
-        WaitForSingleObject(fenceEvent, INFINITE);
+        // Fences of a removed device complete (with UINT64_MAX), but don't block forever in case the events aren't signalled
+        WaitForSingleObject(fenceEvent, m_bDeviceRecreationPending ? 1000 : INFINITE);
         CloseHandle(fenceEvent);
     }
 

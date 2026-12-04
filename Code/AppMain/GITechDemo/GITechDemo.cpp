@@ -524,8 +524,8 @@ void GITechDemo::Update(const float fDeltaTime)
         float noiseZ = PerlinNoise.Get(0, time);
         RenderConfig::DirectionalLight::LightDir[0] = noiseX;
         RenderConfig::DirectionalLight::LightDir[2] = noiseZ;
-        RenderConfig::DirectionalLight::LightDir[1] = -1.f;
-    }
+	}
+	RenderConfig::DirectionalLight::LightDir[1] = -1.f;
     gmtl::normalize(RenderConfig::DirectionalLight::LightDir);
 
     HLSL::BRDFParams->LightDir = RenderConfig::DirectionalLight::LightDir;

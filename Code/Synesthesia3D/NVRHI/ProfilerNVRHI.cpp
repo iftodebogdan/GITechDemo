@@ -217,6 +217,9 @@ void ProfilerNVRHI::ReleaseGPUProfileMarkerResults()
     for (unsigned int slot = 0; slot < MAX_FRAME_SLOTS; slot++)
         m_nPendingFrame[slot] = 0;
 
+    // The timestamp queries may be recreated (e.g. device removal), in which case timestamps have a different origin
+    m_nFirstTimestamp = 0;
+
     // Invalidates the results referenced by markers which haven't been popped yet
     m_nResultGeneration++;
 #endif

@@ -71,6 +71,7 @@ namespace Synesthesia3D
 
         struct ConstantBuffer
         {
+            std::string                 szName;
             unsigned int                nSlot;              // b#
             unsigned int                nSizeBytes;         // Size of the SM5 cbuffer
             std::vector<unsigned char>  arrData;            // CPU copy of the SM5 cbuffer contents
@@ -115,6 +116,11 @@ namespace Synesthesia3D
         const std::vector<Sampler>& GetSamplers() const { return m_arrSamplers; }
         const std::vector<InputSignatureElement>& GetInputSignature() const { return m_arrInputSignature; }
 
+        // GPU objects (shader, binding layout, constant buffers) are created from the compiled bytecode, so that they can
+        // be recreated (e.g. after the device is removed) without recompiling, which could change the layout of the inputs
+        void CreateDeviceObjects();
+        void ReleaseDeviceObjects();
+
     private:
         ShaderProgramNVRHI(const ShaderProgramType programType, const char* srcData = "", const char* entryPoint = "", const char* profile = "");
         ~ShaderProgramNVRHI();
@@ -148,6 +154,11 @@ namespace Synesthesia3D
 
         nvrhi::ShaderHandle                 m_pShader;
         nvrhi::BindingLayoutHandle          m_pBindingLayout;
+
+        std::vector<unsigned char>          m_arrBytecode;
+        nvrhi::ShaderType                   m_eShaderType = nvrhi::ShaderType::None;
+        std::string                         m_szDebugName;
+        std::string                         m_szCompiledEntryPoint;
 
         std::vector<ConstantBuffer>         m_arrConstantBuffers;
         std::vector<Constant>               m_arrConstants;

@@ -155,10 +155,7 @@ void RendererNVRHI::Initialize(void* hWnd)
 
     m_tRenderThreadId = std::this_thread::get_id();
 
-    m_pImmediateGraphicsCommandList = m_pDevice->createCommandList();
-    m_pUploadCommandList = m_pDevice->createCommandList();
-
-    CreateInternalResources();
+    CreateDeviceObjects();
 
     m_pResourceManager = new ResourceManagerNVRHI();
     m_pRenderStateManager = new RenderStateNVRHI();
@@ -169,6 +166,55 @@ void RendererNVRHI::Initialize(void* hWnd)
     OnRenderTargetChanged();
 
     SetDeviceState(DS_READY);
+}
+
+void RendererNVRHI::CreateDeviceObjects()
+{
+    m_pImmediateGraphicsCommandList = m_pDevice->createCommandList();
+    m_pUploadCommandList = m_pDevice->createCommandList();
+
+    CreateInternalResources();
+}
+
+void RendererNVRHI::ReleaseGPUResources()
+{
+    // All the resources' GPU objects (their CPU side copies are kept, see Buffer)
+    if (m_pResourceManager)
+    {
+        m_pResourceManager->UnbindAll();
+
+        // NB: ResourceManager::UnbindAll() doesn't unbind shader programs (D3D9 shaders survive a device reset)
+        for (unsigned int i = 0, n = m_pResourceManager->GetShaderProgramCount(); i < n; i++)
+        {
+            ShaderProgramNVRHI* const program = static_cast<ShaderProgramNVRHI*>(m_pResourceManager->GetShaderProgram(i));
+            if (program)
+                program->ReleaseDeviceObjects();
+        }
+    }
+
+    // The renderer's own objects (caches, internal resources, command lists)
+    ReleaseDeviceObjects();
+}
+
+void RendererNVRHI::RecreateGPUResources()
+{
+    CreateDeviceObjects();
+
+    if (m_pResourceManager)
+    {
+        for (unsigned int i = 0, n = m_pResourceManager->GetShaderProgramCount(); i < n; i++)
+        {
+            ShaderProgramNVRHI* const program = static_cast<ShaderProgramNVRHI*>(m_pResourceManager->GetShaderProgram(i));
+            if (program)
+                program->CreateDeviceObjects();
+        }
+
+        // Recreates and uploads the GPU objects of vertex formats, buffers, textures and render targets
+        m_pResourceManager->BindAll();
+    }
+
+    if (!RenderTarget::GetActiveRenderTarget())
+        OnRenderTargetChanged();
 }
 
 void RendererNVRHI::CreateInternalResources()
@@ -352,6 +398,11 @@ const bool RendererNVRHI::SetDisplayResolution(const Vec2i size, const Vec2i off
 
 const bool RendererNVRHI::ChangeDisplayMode(const Vec2i size, const bool fullscreen, const unsigned int refreshRate)
 {
+    // The requested mode is applied once the device has been recreated (the swap chain is created at the window's
+    // size, and BeginFrame() restores exclusive fullscreen mode if requested)
+    if (IsDeviceLost())
+        return false;
+
     const Vec2i previousSize = GetBackBufferSize();
 
     const bool success = ApplyDisplayMode(size, fullscreen, refreshRate);
@@ -516,6 +567,14 @@ const bool RendererNVRHI::BeginFrame()
     assert(GetDeviceState() == DS_READY);
     if (GetDeviceState() != DS_READY)
         return false;
+
+    // The device was removed (e.g. GPU hang/TDR, driver update or crash). D3D12 devices can't be reset like D3D9 devices,
+    // so the device and all GPU objects are recreated. If that fails, frames are skipped and recreation is retried.
+    if (IsDeviceLost())
+    {
+        if (!RecreateDevice())
+            return false;
+    }
 
     // Exclusive fullscreen mode was lost (e.g. after alt-tabbing). Like a lost D3D9 device, don't render until it can be
     // restored (i.e. once the application is in the foreground again). As documented in Renderer::BeginFrame(), the client
