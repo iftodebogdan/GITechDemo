@@ -74,6 +74,11 @@ void FrameworkWin::Init(HINSTANCE& hInstance, int& nCmdShow)
 {
     m_hInstance = hInstance;
     m_nCmdShow = nCmdShow;
+
+    // The CRT has already split the command line (the application uses the ANSI character set)
+    m_arrCommandLineArgs.clear();
+    for (int i = 1; __argv && i < __argc; i++)
+        m_arrCommandLineArgs.push_back(__argv[i]);
 }
 
 int FrameworkWin::Run()

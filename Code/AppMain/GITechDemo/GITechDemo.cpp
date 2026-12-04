@@ -61,6 +61,30 @@ namespace GITechDemoApp
     extern UIPass UI_PASS;
 }
 
+namespace
+{
+    // Command line names of the graphics APIs (see GITechDemo::GetAPICommandLineName())
+    struct APICommandLineName
+    {
+        API         eAPI;
+        const char* szName;
+    };
+
+    const APICommandLineName g_arrAPICommandLineNames[] =
+    {
+        { API_NULL,         "null" },
+        { API_D3D9,         "d3d9" },
+        { API_D3D9On12,     "d3d9on12" },
+        { API_NVRHI_D3D11,  "nvrhi_d3d11" },
+        { API_NVRHI_D3D12,  "nvrhi_d3d12" },
+        { API_NVRHI_VULKAN, "nvrhi_vulkan" },
+    };
+
+    // Every API except API_NONE (no renderer) must have a name
+    static_assert(sizeof(g_arrAPICommandLineNames) / sizeof(g_arrAPICommandLineNames[0]) == API_NVRHI_VULKAN,
+        "A graphics API is missing from g_arrAPICommandLineNames");
+}
+
 template <typename T> string tostr(const T& t) {
     ostringstream os;
     os << t;
@@ -85,11 +109,41 @@ bool GITechDemo::Init(void* hWnd)
 {
     Framework* const pFW = Framework::GetInstance();
 
+    // The renderer backend can be selected with the "-api <name>" command line argument (see GetAPICommandLineName())
+    const API defaultAPI = API_NVRHI_D3D12;
+    API requestedAPI = defaultAPI;
+
+    const std::vector<std::string>& args = pFW->GetCommandLineArgs();
+    for (size_t i = 0; i + 1 < args.size(); i++)
+    {
+        if (_stricmp(args[i].c_str(), "-api") == 0)
+        {
+            if (!FindAPIByCommandLineName(args[i + 1].c_str(), requestedAPI))
+            {
+                std::string message = "[GITechDemo] Warning: unknown graphics API \"" + args[i + 1] + "\" (valid values:";
+                for (const APICommandLineName& apiName : g_arrAPICommandLineNames)
+                    message = message + " " + apiName.szName;
+                message += "), using the default one\n";
+                OutputDebugString(message.c_str());
+
+                requestedAPI = defaultAPI;
+            }
+            break;
+        }
+    }
+
     // Renderer MUST be initialized on the SAME thread as the target window
-    //Renderer::CreateInstance(API_D3D9);
-    //Renderer::CreateInstance(API_D3D9On12);
-    //Renderer::CreateInstance(API_NULL);
-    Renderer::CreateInstance(API_NVRHI_D3D12);
+    Renderer::CreateInstance(requestedAPI);
+
+    // Backends which are disabled in Synesthesia3D (see ResourceData.h) are replaced by the NULL renderer
+    if (requestedAPI != API_NULL && Renderer::GetInstance() && Renderer::GetInstance()->GetAPI() != requestedAPI)
+    {
+        OutputDebugString((std::string("[GITechDemo] Warning: graphics API \"") + GetAPICommandLineName(requestedAPI) +
+            "\" is not available in this build, using the default one\n").c_str());
+
+        Renderer::DestroyInstance();
+        Renderer::CreateInstance(defaultAPI);
+    }
 
     Renderer* RenderContext = Renderer::GetInstance();
     if (!RenderContext)
@@ -662,6 +716,29 @@ void GITechDemo::Draw()
         RenderScheme::Draw();
         RenderContext->EndFrame();
     }
+}
+
+const char* const GITechDemo::GetAPICommandLineName(const API api)
+{
+    for (const APICommandLineName& apiName : g_arrAPICommandLineNames)
+        if (apiName.eAPI == api)
+            return apiName.szName;
+
+    return "";
+}
+
+const bool GITechDemo::FindAPIByCommandLineName(const char* const name, API& api)
+{
+    for (const APICommandLineName& apiName : g_arrAPICommandLineNames)
+    {
+        if (_stricmp(apiName.szName, name) == 0)
+        {
+            api = apiName.eAPI;
+            return true;
+        }
+    }
+
+    return false;
 }
 
 bool GITechDemo::GetSupportedResolutionList(void* data, unsigned int idx, const char** out_text)

@@ -15,8 +15,10 @@ Runs GITechDemo under a minimal Win32 debugger written in C# (compiled on the fl
 - if the app doesn't exit within `-TimeoutSeconds` (default 30) after being closed, logs the main thread's call stack and terminates it.
 
 ```powershell
-.\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-TimeoutSeconds 30] [-Tag name]
+.\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-TimeoutSeconds 30] [-Tag name] [-AppArgs "-api nvrhi_d3d11"]
 ```
+
+`-AppArgs` is passed to GITechDemo's command line, e.g. `-api <name>` to select the renderer backend. The names are `null`, `d3d9`, `d3d9on12`, `nvrhi_d3d11`, `nvrhi_d3d12` (the default) and `nvrhi_vulkan`. Unknown names, and backends disabled in Synesthesia3D's `ResourceData.h`, fall back to the default with a warning in the log. The log starts with the full command line.
 
 `PrintWindow` (used for screenshots) blocks while the app's main thread is busy, e.g. during the first Debug frames, where GPU-based validation makes pipeline creation slow. That delays the harness actions scheduled after it.
 

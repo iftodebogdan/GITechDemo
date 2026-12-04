@@ -26,6 +26,8 @@
 
 #include <gmtl\gmtl.h>
 
+#include <ResourceData.h>
+
 #include "App.h"
 using namespace AppFramework;
 
@@ -59,6 +61,10 @@ namespace GITechDemoApp
 
         static bool GetSupportedResolutionList(void* data, unsigned int idx, const char** out_text);
         static bool GetSupportedRefreshRateList(void* data, unsigned int idx, const char** out_text);
+
+        // Names of the graphics APIs used to select the renderer backend ("-api <name>" command line argument)
+        static const char* const GetAPICommandLineName(const Synesthesia3D::API api);
+        static const bool FindAPIByCommandLineName(const char* const name, Synesthesia3D::API& api);
 
     private:
         void UpdateUIFocus();

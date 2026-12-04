@@ -23,6 +23,7 @@
 #define FRAMEWORK_H_
 
 #include <string>
+#include <vector>
 
 namespace AppFramework
 {
@@ -71,6 +72,9 @@ namespace AppFramework
 
         float GetDeltaTime() const { return m_fDeltaTime; } // in seconds
 
+        // Command line arguments, excluding the executable's path
+        const std::vector<std::string>& GetCommandLineArgs() const { return m_arrCommandLineArgs; }
+
     protected:
         enum WindowMode
         {
@@ -87,6 +91,7 @@ namespace AppFramework
         bool m_bPauseUpdate;
         float m_fDeltaTime; // in seconds
         std::string m_szTitle;
+        std::vector<std::string> m_arrCommandLineArgs;
         static Framework* m_pInstance;
     };
 }

@@ -21,14 +21,14 @@ It is written so that a new session (human or AI) can pick up the work without r
 ### Goal and constraints
 
 - **Goal:** run the unmodified GITechDemo client (`Code/AppMain/GITechDemo`, render passes and `Data/shaders`) on `API_NVRHI_D3D12`, with frames matching the D3D9 backend at comparable performance. D3D9 debugging tools no longer work, which is the main motivation. Long term, the client code and shaders become a teaching exercise ("reimplement the client").
-- **Entry point:** `Code/AppMain/GITechDemo/GITechDemo.cpp`, `Renderer::CreateInstance(API_NVRHI_D3D12)`. Switch to `API_D3D9` there to compare against the reference backend (D3D9 must keep working).
+- **Entry point:** `GITechDemo::Init()` in `Code/AppMain/GITechDemo/GITechDemo.cpp`. The backend is selected with the `-api <name>` command line argument (`null`, `d3d9`, `d3d9on12`, `nvrhi_d3d11`, `nvrhi_d3d12`, `nvrhi_vulkan`), default `nvrhi_d3d12`. Use `-api d3d9` to compare against the reference backend (D3D9 must keep working). With the harness, pass it as `run.ps1 -AppArgs "-api d3d9"`.
 - **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far `Base/` is untouched.
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
 - **Client/shader changes** are kept to a minimum and must stay D3D9-compatible. They are listed explicitly in each section.
 - **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (in progress). Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
 - **D3D11 backend plan** (agreed with the owner), in three commits:
   1. A shared DXGI base class (`RendererNVRHIDXGI`), as a pure refactor (done).
-  2. A `-api <name>` command-line switch covering every `Synesthesia3D::API` value. Keep the name ↔ enum mapping reusable: runtime backend switching may come later.
+  2. A `-api <name>` command-line switch covering every `Synesthesia3D::API` value (done). Keep the name ↔ enum mapping reusable: runtime backend switching may come later.
   3. The D3D11 backend itself.
   - **Key NVRHI D3D11 facts:**
     - All command lists are the same immediate-context list, and only one may be open at a time. The plan is for the render thread to hold the upload mutex during frames, so that worker threads upload between frames.
@@ -110,7 +110,12 @@ Key design points (details in the history sections):
 - Visual parity with D3D9: confirmed by the owner on a side-by-side capture of the same frame (see "Status" above). Both backends are equally dark in the shadows. That's exposure/colour grading tuning, to be revisited later, not a port issue.
 - Device removal is only handled at frame boundaries, on the render thread. A removal while worker threads are still loading resources isn't handled: they would use the device while it's being destroyed.
 - After a device recreation, all pipelines and binding sets are rebuilt on the next frame. In Debug, GPU-based validation makes that frame take ~40 s, the same as the first frame after startup. Profile/Release recover in a fraction of a second.
-- On exit, Visual Leak Detector (Debug builds) reports one 9 KB leak inside `D3D12SDKLayers.dll` per D3D12 device created (so one more per device recreation), and then hits a first-chance access violation inside `vld_x64.dll` itself. It's not in our code and the process exits normally.
+- On exit, Visual Leak Detector (Debug builds) reports a few leaks, typically 1–5, that are allocations inside the D3D12 runtime:
+  - `D3D12SDKLayers.dll` under `DrawVertexBuffer()`, ~9 KB each, at least one per device created;
+  - `D3D12Core.dll` under the adapter probing in `SelectAdapter()`;
+  - `ole32.dll`.
+
+  The count varies from run to run. VLD then hits a first-chance access violation inside `vld_x64.dll` itself. None of this is in our code, and the process exits normally. D3D9 runs report no leaks.
 
 ### Performance notes (for later; no optimization work planned yet)
 
@@ -676,3 +681,45 @@ change.
   - the same sequence, with no D3D12/DXGI/NVRHI validation errors;
   - clean exit, apart from the known VLD issue.
 - **Not re-tested:** exclusive fullscreen. `ApplyDisplayMode()` was moved verbatim. Testing it needs a temporary driver in the client.
+
+---
+
+## Command line backend selection
+
+```
+Select the renderer backend from the command line
+
+Add a "-api <name>" command line argument to GITechDemo, which accepts
+every graphics API known to Synesthesia3D, instead of hardcoding the
+backend in the source. Unknown or disabled backends fall back to the
+default (NVRHI D3D12) with a warning. The debug harness can pass
+command line arguments to the app.
+```
+
+### Client/framework changes (D3D9-compatible, no renderer changes)
+
+- **`Framework`** (`Code/AppMain/Framework/Framework.h`): new `GetCommandLineArgs()`, the arguments without the executable path. `FrameworkWin::Init()` fills it from the CRT's `__argc`/`__argv`. The client uses the ANSI character set (`CharacterSet=NotSet`), so `main.cpp` didn't need any change, contrary to the plan.
+- **`GITechDemo`** (`GITechDemo.{h,cpp}`):
+  - A table of command line names covers every `Synesthesia3D::API` value except `API_NONE`: `null`, `d3d9`, `d3d9on12`, `nvrhi_d3d11`, `nvrhi_d3d12`, `nvrhi_vulkan`. A `static_assert` fails if a value is added to the enum without a name.
+  - It's exposed as `GITechDemo::GetAPICommandLineName()` / `FindAPIByCommandLineName()`, for reuse by a future runtime backend switch.
+  - `Init()` reads `-api <name>` (case-insensitive) and replaces the hardcoded `Renderer::CreateInstance(API_NVRHI_D3D12)` and its commented-out alternatives. The default stays `nvrhi_d3d12`.
+  - An unknown name logs a warning listing the valid names (`OutputDebugString`, prefixed with `[GITechDemo]`) and uses the default.
+  - A backend that's disabled in `ResourceData.h` is detected after creation: `Renderer::CreateInstance()` creates a `RendererNULL`, whose `GetAPI()` is `API_NULL`. That logs a warning, destroys the instance and creates the default backend instead. This currently applies to `nvrhi_vulkan`, `d3d9on12` (`ENABLE_D3D9_ON_12 (0)`) and, until the next commit, `nvrhi_d3d11`. `null` itself stays selectable.
+  - `GITechDemo.h` now includes `ResourceData.h`, for `Synesthesia3D::API`.
+
+### Debug harness
+
+- `run.ps1 -AppArgs "<args>"` is passed to the app's command line (`DebugHarness.appArgs`). The parameter isn't named `-Args`, because that clashes with PowerShell's automatic `$args`. The log starts with the full command line. The README is updated.
+
+### Testing
+
+Debug, under the harness:
+- **No argument** and `-api nvrhi_d3d12`: D3D12 device.
+- `-api d3d9`: runs on D3D9 (no D3D12 output, no leaks reported, clean exit).
+- `-api nvrhi_vulkan` and `-api D3D9On12`: "not available in this build" warning, then D3D12.
+- `-api foo`: "unknown graphics API" warning with the list of names, then D3D12.
+- `-api null`: starts and exits cleanly.
+
+Debug, Profile and Release build cleanly.
+
+The Visual Leak Detector note in "Current state" is corrected. The leaks are a few D3D12 runtime-internal allocations whose count varies from run to run (also seen before the DXGI refactor), not exactly one per device.

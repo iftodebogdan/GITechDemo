@@ -159,6 +159,7 @@ public static class DebugHarness
     static bool terminating;
     static volatile bool exited;
     public static int timeoutSeconds = 30; // Time allowed for the process to exit after closing it
+    public static string appArgs = "";     // Command line arguments passed to the app (e.g. "-api nvrhi_d3d11")
 
     public static int Run(string exe, string cwd, string logPath, string shotPath, int screenshotSeconds, int closeSeconds, string keysAfterShot)
     {
@@ -170,7 +171,9 @@ public static class DebugHarness
         log = new StreamWriter(logPath, false, Encoding.UTF8);
         var si = new STARTUPINFO(); si.cb = Marshal.SizeOf(si);
         PROCESS_INFORMATION pi;
-        if (!CreateProcess(exe, "\"" + exe + "\"", IntPtr.Zero, IntPtr.Zero, false, DEBUG_ONLY_THIS_PROCESS, IntPtr.Zero, cwd, ref si, out pi))
+        string cmdLine = "\"" + exe + "\"" + (string.IsNullOrEmpty(appArgs) ? "" : " " + appArgs);
+        Log("command line: " + cmdLine);
+        if (!CreateProcess(exe, cmdLine, IntPtr.Zero, IntPtr.Zero, false, DEBUG_ONLY_THIS_PROCESS, IntPtr.Zero, cwd, ref si, out pi))
         { Log("CreateProcess failed " + Marshal.GetLastWin32Error()); log.Close(); return 1; }
         hProcess = pi.hProcess; processId = pi.dwProcessId;
         DebugSetProcessKillOnExit(true);
