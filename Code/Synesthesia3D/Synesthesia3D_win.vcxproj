@@ -41,6 +41,7 @@
     <ClCompile Include="D3D9\VertexBufferD3D9.cpp" />
     <ClCompile Include="D3D9\VertexFormatD3D9.cpp" />
     <ClCompile Include="NVRHI\RendererNVRHID3D12.cpp" />
+    <ClCompile Include="NVRHI\RendererNVRHIDXGI.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="D3D9\IndexBufferD3D9.h" />
@@ -75,6 +76,7 @@
     <ClInclude Include="External\vld\include\vld_def.h" />
     <ClInclude Include="NVRHI\RendererNVRHID3D11.h" />
     <ClInclude Include="NVRHI\RendererNVRHID3D12.h" />
+    <ClInclude Include="NVRHI\RendererNVRHIDXGI.h" />
   </ItemGroup>
   <ItemGroup>
     <Library Include="External\D3D9\lib\x64\d3d9.lib" />

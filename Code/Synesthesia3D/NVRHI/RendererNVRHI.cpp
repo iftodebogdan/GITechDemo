@@ -119,6 +119,41 @@ namespace
         T* operator->() const { return p; }
         operator T*() const { return p; }
     };
+
+    struct DefaultMessageCallback : public nvrhi::IMessageCallback
+    {
+        void message(nvrhi::MessageSeverity severity, const char* messageText) override
+        {
+            const char* severityString = "";
+
+            switch (severity)
+            {
+            case nvrhi::MessageSeverity::Info:
+                severityString = "Info";
+                break;
+            case nvrhi::MessageSeverity::Warning:
+                severityString = "Warning";
+                break;
+            case nvrhi::MessageSeverity::Error:
+                severityString = "Error";
+                break;
+            case nvrhi::MessageSeverity::Fatal:
+                severityString = "Fatal";
+                break;
+            }
+
+            S3D_DBGPRINT("%s: %s\n", severityString, messageText);
+            (void)severityString;
+
+            assert(severity == nvrhi::MessageSeverity::Info || severity == nvrhi::MessageSeverity::Warning);
+        }
+    };
+}
+
+nvrhi::IMessageCallback* const RendererNVRHI::GetMessageCallback()
+{
+    static DefaultMessageCallback instance;
+    return &instance;
 }
 
 RendererNVRHI::RendererNVRHI()

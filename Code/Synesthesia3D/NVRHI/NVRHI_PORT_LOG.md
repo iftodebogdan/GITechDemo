@@ -25,7 +25,17 @@ It is written so that a new session (human or AI) can pick up the work without r
 - **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far `Base/` is untouched.
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
 - **Client/shader changes** are kept to a minimum and must stay D3D9-compatible. They are listed explicitly in each section.
-- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend. Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
+- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (in progress). Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
+- **D3D11 backend plan** (agreed with the owner), in three commits:
+  1. A shared DXGI base class (`RendererNVRHIDXGI`), as a pure refactor (done).
+  2. A `-api <name>` command-line switch covering every `Synesthesia3D::API` value. Keep the name ↔ enum mapping reusable: runtime backend switching may come later.
+  3. The D3D11 backend itself.
+  - **Key NVRHI D3D11 facts:**
+    - All command lists are the same immediate-context list, and only one may be open at a time. The plan is for the render thread to hold the upload mutex during frames, so that worker threads upload between frames.
+    - Constant buffers are bound in 256 byte units (`XSSetConstantBuffers1`), so their sizes should be rounded up to 256 bytes.
+    - The native timestamps need a per-frame disjoint query, which requires `BeginFrame()`/per-frame frequency additions to `GPUTimestampQueriesNVRHI`.
+  - TDR testing on D3D11 (and against a real TDR on D3D12) uses `dxcap -forcetdr`. It resets every GPU application on the machine, so **ask the owner right before each run**.
+  - PIX can't capture D3D11; RenderDoc is installed (`C:\Program Files\RenderDoc`).
 - **Status of the D3D12 backend:** the owner compared the same frame on D3D9 and NVRHI D3D12 and found them identical. The only difference was the main menu fading out on D3D12 in that capture; the right-side title text doesn't fade, by design. GPU frame time is on par with D3D9 (see the performance notes below) and CPU frame time is lower.
 - **Display modes:** the demo is expected to run mostly in borderless windowed mode, so exclusive fullscreen edge cases (alt-tab, non-primary displays) are low priority.
 
@@ -45,7 +55,8 @@ It is written so that a new session (human or AI) can pick up the work without r
 | File | Responsibility |
 |---|---|
 | `RendererNVRHI.*` | API-agnostic NVRHI renderer: frame begin/end, upload command list (`ExecuteCommands`), draw state tracking (active VS/PS, texture slots, viewport), `DrawVertexBuffer`, `Clear`, caches (pipelines, binding sets, samplers), dummy resources, mip generation, internal shader compilation. |
-| `RendererNVRHID3D12.*` | D3D12 device (high-performance adapter, highest feature level from 12_1 down to 11_0), queues, swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, frame pacing (fence events per back buffer), resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device removal detection and device recreation (`IsDeviceLost()`, `RecreateDevice()`), device caps (primary display modes, pixel formats), GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
+| `RendererNVRHIDXGI.*` | Shared base of the DXGI backends (D3D11/D3D12). DXGI factory, adapter selection (high-performance GPU), swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device removal detection and device recreation (`IsDeviceLost()`, `RecreateDevice()`), and device caps (primary display modes, pixel formats). The API-specific parts are hooks: device creation, back buffer handles, GPU drain, frame pacing and format support. |
+| `RendererNVRHID3D12.*` | D3D12 hooks: device (highest feature level from 12_1 down to 11_0; debug layer, GPU-based validation, info queue), queues, back buffer handles, frame pacing (fence events per back buffer), GPU drain, format support, GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
 | `ShaderProgramNVRHI.*` | Runtime FXC compilation, D3D11 shader reflection, SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers. Keeps the bytecode, so its GPU objects can be recreated without recompiling (`CreateDeviceObjects()`/`ReleaseDeviceObjects()`). |
 | `TextureNVRHI.*` | Texture creation/upload, typeless resources for sRGB/depth views, mip-dirty tracking for render targets, cached mip generation framebuffers/binding sets. |
 | `RenderTargetNVRHI.*` | Render target stack integration; framebuffers created lazily, linear + sRGB variants, rebuilt when the attachments' GPU resources change. |
@@ -606,3 +617,62 @@ parity check against D3D9, and performance notes for later.
   - borderless windowed mode is the main use case, so fullscreen edge cases are low priority;
   - new performance notes, including the Indirect Light pass, which is slower than on D3D9 and is the first thing to look at once optimization starts;
   - device removal limitations.
+
+---
+
+## Shared DXGI base class for the NVRHI D3D11/D3D12 backends
+
+```
+Move the DXGI parts of the NVRHI D3D12 backend into a shared base class
+
+Adapter selection, the swap chain, presentation, resizing, exclusive
+fullscreen, device recreation and the device caps only depend on DXGI,
+and the upcoming D3D11 backend needs all of them. Move them into a
+common base class with a few graphics API specific hooks. No behaviour
+change.
+```
+
+### Structure
+
+- New `RendererNVRHIDXGI.{h,cpp}`, between `RendererNVRHI` and `RendererNVRHID3D12`. It's Windows only, listed in `Synesthesia3D_win.vcxproj` like the D3D12 file, and compiled if `ENABLE_NVRHI_D3D11 || ENABLE_NVRHI_D3D12`.
+- **Moved from `RendererNVRHID3D12.cpp`, with the same logic:**
+  - the DXGI factory (constructor; `CreateFactory()`, which `RecreateDevice()` also uses) and the DXGI live object report (destructor);
+  - `SelectAdapter()`;
+  - `GetPrimaryOutput()`, `IsSwapChainFullscreen()`, `IsFullscreenLost()`, `CanEnterFullscreen()`;
+  - `ApplyDisplayMode()`;
+  - `CreateSwapChain()`, `CreateRenderTargets()` (back buffer handles + linear/sRGB framebuffers), `ReleaseRenderTargets()`, `DestroyDeviceAndSwapchain()`;
+  - `SwapBuffers()`;
+  - `IsDeviceLost()`, `RecreateDevice()`;
+  - `CheckDeviceCaps()`;
+  - `S3D_VALIDATE_HRESULT` (in the header).
+- **Hooks** (pure virtual, implemented by `RendererNVRHID3D12`):
+  - `IsAdapterSupported()`.
+  - `CreateDevice()`/`DestroyDevice()`. `CreateDevice()` also calls `SelectAdapter()`, because D3D12's debug layer must be enabled before the adapters are probed with `D3D12CreateDevice()`.
+  - `GetSwapChainDevice()`: the graphics queue on D3D12.
+  - `GetAdditionalSwapChainFlags()`.
+  - `OnSwapChainCreated()`/`OnSwapChainDestroying()`: D3D12 creates and destroys the frame fence and its per-back-buffer events there.
+  - `GetBackBufferHandleCount()`/`GetCurrentBackBufferHandleIndex()`/`CreateBackBufferHandle()`/`ReleaseNativeBackBuffers()`. D3D11 flip-model swap chains only expose buffer 0.
+  - `DrainGPU()`: the frame-fence drain before `ResizeBuffers()`.
+  - `OnPresented()`: signals the frame fence.
+  - `GetDeviceRemovedReason()`.
+  - `QueryFormatSupport()`. It returns backend-neutral `FormatSupport` flags, which the device caps' pixel format loop uses.
+  - `ConvertFormat()`.
+- The NVRHI message callback (`DefaultMessageCallback`) moved to `RendererNVRHI` (`GetMessageCallback()`), since it's API-agnostic.
+- `SwapChainFormat` is now a static member of `RendererNVRHIDXGI`.
+- Minor changes:
+  - `CreateDevice()` now returns false, instead of carrying on, when no adapter is found or device creation fails. `RecreateDevice()` uses that.
+  - `CreateSwapChain()` returns false if `CreateSwapChainForHwnd()` fails.
+  - The device removal messages name the API (`GetAPIName()`).
+- Derived classes must call `ReleaseDeviceObjects()` and `DestroyDeviceAndSwapchain()` in their destructor, because the hooks can't be called from the base destructor. The DXGI destructor asserts this.
+
+### Testing
+
+- Debug, Profile and Release build cleanly.
+- **Profile** (temporary `RemoveDevice()` trigger, removed again):
+  - two device removals with a window resize in between, all recovered;
+  - the screenshot after them shows the correct frame, UI and GPU timings;
+  - clean exit.
+- **Debug:**
+  - the same sequence, with no D3D12/DXGI/NVRHI validation errors;
+  - clean exit, apart from the known VLD issue.
+- **Not re-tested:** exclusive fullscreen. `ApplyDisplayMode()` was moved verbatim. Testing it needs a temporary driver in the client.

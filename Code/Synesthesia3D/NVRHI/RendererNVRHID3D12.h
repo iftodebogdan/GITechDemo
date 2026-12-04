@@ -29,75 +29,56 @@
 
 #include <memory>
 
-#include <dxgi1_6.h>
-
 #include <nvrhi/d3d12.h>
 
-#include "RendererNVRHI.h"
+#include "RendererNVRHIDXGI.h"
 
 namespace Synesthesia3D
 {
-    class RendererNVRHID3D12 : public RendererNVRHI
+    class RendererNVRHID3D12 : public RendererNVRHIDXGI
     {
     protected:
         RendererNVRHID3D12();
         virtual ~RendererNVRHID3D12();
 
-        void CreateDevice();
-        const bool CreateSwapChain(void* hWnd);
-        const bool CreateRenderTargets();
-        void DestroyDeviceAndSwapchain();
-        void ReleaseRenderTargets();
+        // RendererNVRHIDXGI hooks
+        const bool IsAdapterSupported(IDXGIAdapter1* const adapter) const override;
+        const bool CreateDevice() override;
+        void DestroyDevice() override;
+        IUnknown* const GetSwapChainDevice() const override;
+        void OnSwapChainCreated() override;
+        void OnSwapChainDestroying() override;
+        const UINT GetBackBufferHandleCount() const override;
+        const UINT GetCurrentBackBufferHandleIndex() const override;
+        nvrhi::TextureHandle CreateBackBufferHandle(const UINT index, const nvrhi::TextureDesc& desc) override;
+        void ReleaseNativeBackBuffers() override;
+        void DrainGPU() override;
+        void OnPresented(const UINT backBufferHandleIndex) override;
+        const HRESULT GetDeviceRemovedReason() const override;
+        const unsigned int QueryFormatSupport(const DXGI_FORMAT format) const override;
+        const DXGI_FORMAT ConvertFormat(const nvrhi::Format format) const override;
 
-        void CheckDeviceCaps() override;
-
-        nvrhi::IFramebuffer* const GetBackBufferFramebuffer(const bool srgb) const override;
-        const Vec2i GetBackBufferSize() const override;
-        const bool ApplyDisplayMode(const Vec2i size, const bool fullscreen, const unsigned int refreshRate) override;
-        const bool IsDeviceLost() const override;
-        const bool RecreateDevice() override;
-        const bool IsFullscreenLost() const override;
-        const bool CanEnterFullscreen() const override;
-
-        // Whether the swap chain is currently in exclusive fullscreen mode
-        const bool IsSwapChainFullscreen() const;
-
-        // The output (monitor) used for exclusive fullscreen mode (nullptr if not found)
-        nvrhi::RefCountPtr<IDXGIOutput> GetPrimaryOutput() const;
         void WaitForBackBuffer() override;
 
     public:
         void Initialize(void* hWnd) override;
 
-        void SwapBuffers() override;
-
         GPUTimestampQueriesNVRHI* const GetGPUTimestampQueries() const override { return m_pTimestampQueries.get(); }
 
     private:
-        void SelectAdapter();
-
-        HWND m_hWnd = nullptr;
-        bool m_bDeviceRecreationPending = false;
-
         std::unique_ptr<GPUTimestampQueriesNVRHI> m_pTimestampQueries;
 
-        std::vector<nvrhi::FramebufferHandle> m_SwapChainFramebuffers; // [2 * bufferIndex + srgb]
-        nvrhi::RefCountPtr<IDXGIFactory2> m_DxgiFactory2;
-        nvrhi::RefCountPtr<IDXGIAdapter> m_DxgiAdapter;
         nvrhi::RefCountPtr<ID3D12Device> m_Device12;
         nvrhi::RefCountPtr<ID3D12CommandQueue> m_GraphicsQueue;
         nvrhi::RefCountPtr<ID3D12CommandQueue> m_ComputeQueue;
         nvrhi::RefCountPtr<ID3D12CommandQueue> m_CopyQueue;
 
-        DXGI_SWAP_CHAIN_DESC1 m_SwapChainDesc{};
-        DXGI_SWAP_CHAIN_FULLSCREEN_DESC m_FullScreenDesc{};
-        nvrhi::RefCountPtr<IDXGISwapChain3> m_SwapChain;
-
         std::vector<nvrhi::RefCountPtr<ID3D12Resource>> m_SwapChainBuffers;
+
+        // Frame pacing: the frame fence is signalled after each Present(), and each back buffer's event is set
+        // once the GPU has finished the last frame which rendered to it (see WaitForBackBuffer())
         nvrhi::RefCountPtr<ID3D12Fence> m_FrameFence;
         std::vector<HANDLE> m_FrameFenceEvents;
-
-        bool m_TearingSupported = false;
         UINT64 m_FrameCount = 1;
 
         friend class Renderer;
@@ -113,6 +94,6 @@ namespace Synesthesia3D
     typedef RendererNULL RendererNVRHID3D12;
 }
 
-#endif // ENABLE_NVRHI_D3D11
+#endif // ENABLE_NVRHI_D3D12
 
-#endif // RENDERERNVRHID3D11_H
+#endif // RENDERERNVRHID3D12_H

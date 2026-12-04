@@ -164,6 +164,9 @@ namespace Synesthesia3D
         virtual GPUTimestampQueriesNVRHI* const GetGPUTimestampQueries() const { return nullptr; }
 
     protected:
+        // Receives NVRHI's messages (prints them, and asserts on errors), see nvrhi::IMessageCallback
+        static nvrhi::IMessageCallback* const GetMessageCallback();
+
         virtual nvrhi::IFramebuffer* const GetBackBufferFramebuffer(const bool srgb) const PURE_VIRTUAL;
         virtual const Vec2i GetBackBufferSize() const PURE_VIRTUAL;
 

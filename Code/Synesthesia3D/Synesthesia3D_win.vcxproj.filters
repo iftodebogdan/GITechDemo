@@ -99,6 +99,9 @@
     <ClCompile Include="NVRHI\RendererNVRHID3D12.cpp">
       <Filter>NVRHI</Filter>
     </ClCompile>
+    <ClCompile Include="NVRHI\RendererNVRHIDXGI.cpp">
+      <Filter>NVRHI</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="D3D9\MappingsD3D9.h">
@@ -195,6 +198,9 @@
       <Filter>NVRHI</Filter>
     </ClInclude>
     <ClInclude Include="NVRHI\RendererNVRHID3D12.h">
+      <Filter>NVRHI</Filter>
+    </ClInclude>
+    <ClInclude Include="NVRHI\RendererNVRHIDXGI.h">
       <Filter>NVRHI</Filter>
     </ClInclude>
   </ItemGroup>
