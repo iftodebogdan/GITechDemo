@@ -311,6 +311,8 @@ RendererNVRHID3D12::~RendererNVRHID3D12()
 
 void RendererNVRHID3D12::Initialize(void* hWnd)
 {
+    m_hWnd = (HWND)hWnd;
+
 #if LOAD_WINPIX_GPU_CAPTURER_DLL
     // Check to see if a copy of WinPixGpuCapturer.dll has already been injected into the application.
     // This may happen if the application is launched through the PIX UI.
@@ -337,7 +339,8 @@ void RendererNVRHID3D12::SwapBuffers()
     auto bufferIndex = m_SwapChain->GetCurrentBackBufferIndex();
 
     UINT presentFlags = 0;
-    if(!GetVSyncStatus() && !IsFullscreen() && m_TearingSupported)
+    // Tearing is only allowed in windowed mode (i.e. it's an error in exclusive fullscreen mode)
+    if (!GetVSyncStatus() && m_TearingSupported && !IsSwapChainFullscreen())
         presentFlags |= DXGI_PRESENT_ALLOW_TEARING;
 
     HRESULT hr = m_SwapChain->Present(GetVSyncStatus() ? 1 : 0, presentFlags);
@@ -374,31 +377,148 @@ const Vec2i RendererNVRHID3D12::GetBackBufferSize() const
     return Vec2i(m_SwapChainDesc.Width, m_SwapChainDesc.Height);
 }
 
-const bool RendererNVRHID3D12::ResizeBackBuffers(const unsigned int width, const unsigned int height)
+nvrhi::RefCountPtr<IDXGIOutput> RendererNVRHID3D12::GetPrimaryOutput() const
 {
+    // The primary display is the one containing the origin of the desktop
+    const POINT origin = { 0, 0 };
+    const HMONITOR primaryMonitor = MonitorFromPoint(origin, MONITOR_DEFAULTTOPRIMARY);
+
+    // Look for it on the adapter in use first. The adapter in use may not have any monitors connected
+    // (e.g. the discrete GPU of a hybrid graphics laptop), in which case DXGI presents through another adapter.
+    std::vector<nvrhi::RefCountPtr<IDXGIAdapter>> adapters;
+    if (m_DxgiAdapter)
+        adapters.push_back(m_DxgiAdapter);
+
+    nvrhi::RefCountPtr<IDXGIAdapter> adapter;
+    for (UINT adapterIdx = 0; SUCCEEDED(m_DxgiFactory2->EnumAdapters(adapterIdx, &adapter)); adapterIdx++, adapter = nullptr)
+        adapters.push_back(adapter);
+
+    for (const nvrhi::RefCountPtr<IDXGIAdapter>& candidate : adapters)
+    {
+        nvrhi::RefCountPtr<IDXGIOutput> output;
+        for (UINT outputIdx = 0; SUCCEEDED(candidate->EnumOutputs(outputIdx, &output)); outputIdx++, output = nullptr)
+        {
+            DXGI_OUTPUT_DESC desc = {};
+            if (SUCCEEDED(output->GetDesc(&desc)) && desc.Monitor == primaryMonitor)
+                return output;
+        }
+    }
+
+    return nullptr;
+}
+
+const bool RendererNVRHID3D12::IsSwapChainFullscreen() const
+{
+    BOOL fullscreen = FALSE;
+    if (m_SwapChain && SUCCEEDED(m_SwapChain->GetFullscreenState(&fullscreen, nullptr)))
+        return fullscreen != FALSE;
+    return false;
+}
+
+const bool RendererNVRHID3D12::IsFullscreenLost() const
+{
+    // DXGI automatically leaves exclusive fullscreen mode when the application loses focus (e.g. alt-tab)
+    return IsFullscreen() && !IsSwapChainFullscreen();
+}
+
+const bool RendererNVRHID3D12::CanEnterFullscreen() const
+{
+    // DXGI only allows entering exclusive fullscreen mode while the window is in the foreground
+    return m_hWnd && GetForegroundWindow() == m_hWnd && !IsIconic(m_hWnd);
+}
+
+const bool RendererNVRHID3D12::ApplyDisplayMode(const Vec2i size, const bool fullscreen, const unsigned int refreshRate)
+{
+    // ResizeBuffers() requires all references to the back buffers to be released
     ReleaseRenderTargets();
 
-    const HRESULT hr = m_SwapChain->ResizeBuffers(
-        m_SwapChainDesc.BufferCount,
-        width,
-        height,
-        m_SwapChainDesc.Format,
-        m_SwapChainDesc.Flags);
+    HRESULT hr = S_OK;
+    UINT width = size[0];
+    UINT height = size[1];
 
-    // Resizing can fail (e.g. while the window is being destroyed), in which case the swap chain keeps its
-    // current buffers, so recreate the back buffer handles at the old size in order to keep rendering.
-    if (SUCCEEDED(hr))
+    if (fullscreen)
     {
-        m_SwapChainDesc.Width = width;
-        m_SwapChainDesc.Height = height;
+        // Like D3D9 (D3DADAPTER_DEFAULT), exclusive fullscreen mode uses the primary display, whose display modes
+        // are the ones reported in the device caps (see CheckDeviceCaps())
+        nvrhi::RefCountPtr<IDXGIOutput> output = GetPrimaryOutput();
+        if (!output)
+            m_SwapChain->GetContainingOutput(&output);
+
+        // Find the display mode matching the requested size and refresh rate
+        DXGI_MODE_DESC requestedMode = {};
+        requestedMode.Width = width;
+        requestedMode.Height = height;
+        requestedMode.RefreshRate.Numerator = refreshRate;
+        requestedMode.RefreshRate.Denominator = refreshRate ? 1 : 0;
+        requestedMode.Format = m_SwapChainDesc.Format;
+
+        // NB: D3D12 devices aren't DXGI devices, so no device is passed (which requires the format to be specified)
+        DXGI_MODE_DESC mode = requestedMode;
+        if (!output || FAILED(output->FindClosestMatchingMode(&requestedMode, &mode, nullptr)))
+            mode = requestedMode;
+
+        S3D_DBGPRINT("Info: requested fullscreen mode %ux%u@%uHz, closest match %ux%u@%u/%uHz\n",
+            requestedMode.Width, requestedMode.Height, refreshRate,
+            mode.Width, mode.Height, mode.RefreshRate.Numerator, mode.RefreshRate.Denominator);
+
+        // Enter exclusive fullscreen mode first, then switch the display mode. NB: resizing the target before entering
+        // fullscreen mode would also resize the window, and DXGI restores the window's pre-fullscreen size when leaving
+        // fullscreen mode. The back buffers are resized afterwards (see DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH).
+        if (!IsSwapChainFullscreen())
+            hr = m_SwapChain->SetFullscreenState(TRUE, output);
+        if (SUCCEEDED(hr))
+            hr = m_SwapChain->ResizeTarget(&mode);
+
+        if (SUCCEEDED(hr))
+        {
+            width = mode.Width;
+            height = mode.Height;
+        }
+        else
+        {
+            // E.g. DXGI_ERROR_NOT_CURRENTLY_AVAILABLE if the application isn't in the foreground.
+            // BeginFrame() will try again once it is (see IsFullscreenLost()).
+            S3D_DBGPRINT("Warning: entering exclusive fullscreen mode failed with HRESULT 0x%08x\n", hr);
+        }
     }
-    else
+    else if (IsSwapChainFullscreen())
     {
-        S3D_DBGPRINT("Warning: IDXGISwapChain::ResizeBuffers() failed with HRESULT 0x%08x\n", hr);
+        hr = m_SwapChain->SetFullscreenState(FALSE, nullptr);
+        if (FAILED(hr))
+            S3D_DBGPRINT("Warning: leaving exclusive fullscreen mode failed with HRESULT 0x%08x\n", hr);
+    }
+
+    // When entering fullscreen mode fails, keep the current back buffer size (the window may be in any state)
+    HRESULT resizeHr = E_FAIL;
+    if (SUCCEEDED(hr) || !fullscreen)
+    {
+        resizeHr = m_SwapChain->ResizeBuffers(
+            m_SwapChainDesc.BufferCount,
+            width,
+            height,
+            m_SwapChainDesc.Format,
+            m_SwapChainDesc.Flags);
+
+        // Resizing can fail (e.g. while the window is being destroyed), in which case the swap chain keeps its
+        // current buffers, so recreate the back buffer handles at the old size in order to keep rendering.
+        if (SUCCEEDED(resizeHr))
+        {
+            m_SwapChainDesc.Width = width;
+            m_SwapChainDesc.Height = height;
+        }
+        else
+        {
+            S3D_DBGPRINT("Warning: IDXGISwapChain::ResizeBuffers() failed with HRESULT 0x%08x\n", resizeHr);
+        }
     }
 
     const bool backBuffersCreated = CreateRenderTargets();
-    return SUCCEEDED(hr) && backBuffersCreated;
+
+    S3D_DBGPRINT("Info: display mode %ux%u, %s (requested %dx%d, %s, %uHz)\n",
+        m_SwapChainDesc.Width, m_SwapChainDesc.Height, IsSwapChainFullscreen() ? "fullscreen" : "windowed",
+        size[0], size[1], fullscreen ? "fullscreen" : "windowed", refreshRate);
+
+    return SUCCEEDED(hr) && SUCCEEDED(resizeHr) && backBuffersCreated;
 }
 
 void RendererNVRHID3D12::CreateDevice()
@@ -626,7 +746,8 @@ const bool RendererNVRHID3D12::CreateSwapChain(void* hWnd)
     m_SwapChainDesc.BufferUsage = DXGI_USAGE_SHADER_INPUT | DXGI_USAGE_RENDER_TARGET_OUTPUT;
     m_SwapChainDesc.BufferCount = 3;
     m_SwapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-    m_SwapChainDesc.Flags = 0; // TODO (exclusive fullscreen): consider using DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH
+    // In exclusive fullscreen mode, resizing the back buffers also switches the display mode (see ApplyDisplayMode())
+    m_SwapChainDesc.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
 
     m_SwapChainDesc.Format = nvrhi::d3d12::convertFormat(SwapChainFormat);
 
@@ -823,59 +944,42 @@ void RendererNVRHID3D12::CheckDeviceCaps()
 {
     RendererNVRHI::CheckDeviceCaps();
 
-    // Verify supported backbuffer formats
+    // Supported display modes (used by the client for the fullscreen resolution/refresh rate lists)
     std::unordered_set<DeviceCaps::SupportedScreenFormat> uniqueScreenFormats;
 
-    unsigned int adapterCount = 0;
-    while (true)
+    // Like D3D9 (D3DADAPTER_DEFAULT), only the display modes of the primary display are reported, since that's where
+    // exclusive fullscreen mode is used (see ApplyDisplayMode()). The client builds its resolution list out of these,
+    // so the modes of other monitors (e.g. a portrait monitor's 1440x2560) would end up being applied to the primary one.
+    nvrhi::RefCountPtr<IDXGIOutput> primaryOutput = GetPrimaryOutput();
+    if (primaryOutput)
     {
-        nvrhi::RefCountPtr<IDXGIAdapter> adapter;
-        HRESULT hr = m_DxgiFactory2->EnumAdapters(adapterCount, &adapter);
-        if (FAILED(hr))
-            break;
+        // Only report modes for the back buffer format (the client filters them by GetBackBufferFormat())
+        const DXGI_FORMAT fmt = nvrhi::d3d12::convertFormat(SwapChainFormat);
+        UINT numModes = 0;
+        HRESULT hr = primaryOutput->GetDisplayModeList(fmt, 0, &numModes, nullptr);
 
-        DXGI_ADAPTER_DESC desc;
-        hr = adapter->GetDesc(&desc);
-        if (FAILED(hr))
-            break;
+        std::vector<DXGI_MODE_DESC> modeDescs(numModes);
+        if (SUCCEEDED(hr) && numModes > 0)
+            hr = primaryOutput->GetDisplayModeList(fmt, 0, &numModes, modeDescs.data());
 
-        unsigned int outputCount = 0;
-        while (true)
+        if (SUCCEEDED(hr))
         {
-            nvrhi::RefCountPtr<IDXGIOutput> output;
-            hr = adapter->EnumOutputs(outputCount, &output);
-            if (FAILED(hr))
-                break;
-
-            // Only report modes for the back buffer format (the client filters them by GetBackBufferFormat())
-            const DXGI_FORMAT fmt = nvrhi::d3d12::convertFormat(SwapChainFormat);
-            UINT numModes = 0;
-            hr = output->GetDisplayModeList(fmt, 0, &numModes, nullptr);
-
-            if (SUCCEEDED(hr) && numModes > 0)
+            for (UINT i = 0; i < numModes; i++)
             {
-                std::vector<DXGI_MODE_DESC> modeDescs;
-                modeDescs.resize(numModes);
-                hr = output->GetDisplayModeList(fmt, 0, &numModes, modeDescs.data());
+                const DXGI_MODE_DESC& modeDesc = modeDescs[i];
 
-                if (SUCCEEDED(hr))
-                {
-                    for (const DXGI_MODE_DESC& modeDesc : modeDescs)
-                    {
-                        DeviceCaps::SupportedScreenFormat sf;
-                        sf.nWidth = modeDesc.Width;
-                        sf.nHeight = modeDesc.Height;
-                        sf.nRefreshRate = modeDesc.RefreshRate.Denominator ? modeDesc.RefreshRate.Numerator / modeDesc.RefreshRate.Denominator : 0;
-                        sf.ePixelFormat = GetBackBufferFormat();
-                        uniqueScreenFormats.insert(sf);
-                    }
-                }
+                DeviceCaps::SupportedScreenFormat sf;
+                sf.nWidth = modeDesc.Width;
+                sf.nHeight = modeDesc.Height;
+                // Round to the nearest integer (e.g. 59.94Hz is reported as 60Hz), see ApplyDisplayMode()
+                sf.nRefreshRate = modeDesc.RefreshRate.Denominator ?
+                    (modeDesc.RefreshRate.Numerator + modeDesc.RefreshRate.Denominator / 2) / modeDesc.RefreshRate.Denominator : 0;
+                sf.ePixelFormat = GetBackBufferFormat();
+                uniqueScreenFormats.insert(sf);
             }
-
-            outputCount++;
         }
 
-        adapterCount++;
+        S3D_DBGPRINT("Info: primary display: %u display modes, %u unique\n", numModes, (unsigned int)uniqueScreenFormats.size());
     }
 
     m_tDeviceCaps.arrSupportedScreenFormats.insert(

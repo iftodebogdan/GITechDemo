@@ -1,6 +1,6 @@
 # DebugHarness
 
-Small tools for testing and debugging GITechDemo without an interactive debugger. See also the "Verification tooling" section of `NVRHI_PORT_LOG.md` in the repo root.
+Small tools for testing and debugging GITechDemo without an interactive debugger. See also the "Verification tooling" section of `Code/Synesthesia3D/NVRHI/NVRHI_PORT_LOG.md`.
 
 ## run.ps1 / DebugHarness.cs
 
@@ -10,7 +10,7 @@ Runs GITechDemo under a minimal Win32 debugger written in C# (compiled on the fl
 - continues past breakpoints and D3D12 debug layer breaks, logging them;
 - logs the text of CRT assert dialogs and dismisses them ("Ignore");
 - logs symbolized call stacks and the faulting module for exceptions;
-- logs window size changes (GITechDemo shows its window once loading is done);
+- logs window size changes (GITechDemo shows its window once loading is done) and display mode changes of the primary display (e.g. exclusive fullscreen mode switches);
 - optionally resizes the window, takes a screenshot and closes the app;
 - if the app doesn't exit within `-TimeoutSeconds` (default 30) after being closed, logs the main thread's call stack and terminates it.
 

@@ -53,7 +53,15 @@ namespace Synesthesia3D
 
         nvrhi::IFramebuffer* const GetBackBufferFramebuffer(const bool srgb) const override;
         const Vec2i GetBackBufferSize() const override;
-        const bool ResizeBackBuffers(const unsigned int width, const unsigned int height) override;
+        const bool ApplyDisplayMode(const Vec2i size, const bool fullscreen, const unsigned int refreshRate) override;
+        const bool IsFullscreenLost() const override;
+        const bool CanEnterFullscreen() const override;
+
+        // Whether the swap chain is currently in exclusive fullscreen mode
+        const bool IsSwapChainFullscreen() const;
+
+        // The output (monitor) used for exclusive fullscreen mode (nullptr if not found)
+        nvrhi::RefCountPtr<IDXGIOutput> GetPrimaryOutput() const;
         void WaitForBackBuffer() override;
 
     public:
@@ -65,6 +73,8 @@ namespace Synesthesia3D
 
     private:
         void SelectAdapter();
+
+        HWND m_hWnd = nullptr;
 
         std::unique_ptr<GPUTimestampQueriesNVRHI> m_pTimestampQueries;
 

@@ -59,6 +59,20 @@ public static class DebugHarness
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hWnd, int cmd);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     public static int resizeSeconds = 0;
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+    struct DEVMODE
+    {
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+        public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;
+        public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
+        public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+        public short dmLogPixels;
+        public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
+        public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
+    }
+    [DllImport("user32.dll", CharSet = CharSet.Ansi)] static extern bool EnumDisplaySettings(string deviceName, int modeNum, ref DEVMODE devMode);
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
 
@@ -253,9 +267,22 @@ public static class DebugHarness
         bool shotTaken = false, closeSent = false, resized = false;
         var seenDialogs = new HashSet<IntPtr>();
         var lastRects = new Dictionary<IntPtr, RECT>();
+        string lastDisplayMode = "";
         while (!exited)
         {
             Thread.Sleep(100);
+
+            // Log display mode changes of the primary display (e.g. exclusive fullscreen mode switches)
+            var dm = new DEVMODE(); dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+            if (EnumDisplaySettings(null, -1 /* ENUM_CURRENT_SETTINGS */, ref dm))
+            {
+                string mode = string.Format("{0}x{1}@{2}Hz", dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency);
+                if (mode != lastDisplayMode)
+                {
+                    lastDisplayMode = mode;
+                    Log(string.Format("[{0,7:F2}] [harness] display mode {1}", sw.Elapsed.TotalSeconds, mode));
+                }
+            }
 
             // Log window size changes (e.g. GITechDemo maximizes its window once loading is done)
             foreach (var h in GetProcessWindows())

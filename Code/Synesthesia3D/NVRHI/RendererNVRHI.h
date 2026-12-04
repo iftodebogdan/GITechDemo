@@ -166,7 +166,18 @@ namespace Synesthesia3D
     protected:
         virtual nvrhi::IFramebuffer* const GetBackBufferFramebuffer(const bool srgb) const PURE_VIRTUAL;
         virtual const Vec2i GetBackBufferSize() const PURE_VIRTUAL;
-        virtual const bool ResizeBackBuffers(const unsigned int width, const unsigned int height) PURE_VIRTUAL;
+
+        // Resizes the back buffers and enters/leaves exclusive fullscreen mode (with the given refresh rate, if fullscreen).
+        // Called outside of frames. The back buffers must remain valid (at their previous size) if this fails.
+        virtual const bool ApplyDisplayMode(const Vec2i size, const bool fullscreen, const unsigned int refreshRate) PURE_VIRTUAL;
+
+        // Whether exclusive fullscreen mode was requested, but the swap chain isn't in fullscreen mode anymore (e.g. because
+        // the application lost focus), and whether it can currently be (re)entered (e.g. the application is in the foreground)
+        virtual const bool IsFullscreenLost() const { return false; }
+        virtual const bool CanEnterFullscreen() const { return true; }
+
+        // Applies a display mode, and recreates the resources which depend on the back buffer size
+        const bool ChangeDisplayMode(const Vec2i size, const bool fullscreen, const unsigned int refreshRate);
 
         // Blocks until the GPU is done with the resources of the back buffer about to be rendered to (frame pacing)
         virtual void WaitForBackBuffer() {}
@@ -197,7 +208,11 @@ namespace Synesthesia3D
         unsigned long long m_nFrameIndex;
         std::thread::id m_tRenderThreadId;
 
+        // Display mode, as requested through SetDisplayResolution() (after validation)
         bool m_bVSync;
+        bool m_bFullscreen;
+        unsigned int m_nRefreshRate;    // 0 in windowed mode
+        Vec2i m_vFullscreenSize;        // Fullscreen display mode size (used to restore fullscreen mode after losing it)
 
         // Draw state
         ShaderProgramNVRHI* m_pActiveProgram[SPT_MAX];

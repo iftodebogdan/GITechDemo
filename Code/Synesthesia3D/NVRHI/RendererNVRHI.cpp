@@ -124,6 +124,9 @@ namespace
 RendererNVRHI::RendererNVRHI()
     : m_nFrameIndex(0)
     , m_bVSync(false)
+    , m_bFullscreen(false)
+    , m_nRefreshRate(0)
+    , m_vFullscreenSize(0, 0)
 {
     for (unsigned int i = 0; i < SPT_MAX; i++)
         m_pActiveProgram[i] = nullptr;
@@ -311,33 +314,56 @@ void RendererNVRHI::ExecuteCommands(const std::function<void(nvrhi::ICommandList
 
 const bool RendererNVRHI::SetDisplayResolution(const Vec2i size, const Vec2i offset, const bool fullscreen, const unsigned int refreshRate, const bool vsync)
 {
-    // TODO: exclusive fullscreen mode
     m_bVSync = vsync;
-    m_vBackBufferOffset = offset;
 
-    if (size[0] <= 0 || size[1] <= 0)
+    // NB: the window offset is not supported, since flip model swap chains always present to the whole window
+    m_vBackBufferOffset = fullscreen ? Vec2i(0, 0) : offset;
+
+    // Like D3D9, fullscreen modes are validated against the supported display modes (see DeviceCaps::arrSupportedScreenFormats),
+    // while the refresh rate is irrelevant in windowed mode
+    Vec2i validSize = size;
+    unsigned int validRefreshRate = fullscreen ? refreshRate : 0;
+    if (fullscreen)
+        ValidateDisplayResolution(validSize, validRefreshRate);
+
+    if (validSize[0] <= 0 || validSize[1] <= 0)
         return false;
 
-    if (size == GetBackBufferSize())
+    if (validSize == GetBackBufferSize() && fullscreen == m_bFullscreen && validRefreshRate == m_nRefreshRate && !IsFullscreenLost())
         return true;
 
     assert(GetDeviceState() != DS_RENDERING);
     if (GetDeviceState() == DS_RENDERING)
         return false;
 
-    // Present the pending frame before resizing the back buffers
+    // Present the pending frame before changing the display mode
     if (GetDeviceState() == DS_PRESENTING)
         SwapBuffers();
 
-    if (!ResizeBackBuffers(size[0], size[1]))
-        return false;
+    // The requested mode is stored even if it can't be applied right now (e.g. exclusive fullscreen mode can only be
+    // entered while the application is in the foreground), so that BeginFrame() can apply it later on
+    m_bFullscreen = fullscreen;
+    m_nRefreshRate = validRefreshRate;
+    if (fullscreen)
+        m_vFullscreenSize = validSize;
 
-    RebindDynamicRenderTargets();
+    return ChangeDisplayMode(validSize, fullscreen, validRefreshRate);
+}
+
+const bool RendererNVRHI::ChangeDisplayMode(const Vec2i size, const bool fullscreen, const unsigned int refreshRate)
+{
+    const Vec2i previousSize = GetBackBufferSize();
+
+    const bool success = ApplyDisplayMode(size, fullscreen, refreshRate);
+
+    // The back buffers may have been resized even if entering/leaving fullscreen mode failed
+    if (GetBackBufferSize() != previousSize)
+        RebindDynamicRenderTargets();
 
     if (!RenderTarget::GetActiveRenderTarget())
         OnRenderTargetChanged();
 
-    return true;
+    return success;
 }
 
 void RendererNVRHI::RebindDynamicRenderTargets()
@@ -370,8 +396,7 @@ const bool RendererNVRHI::GetVSyncStatus() const
 
 const unsigned int RendererNVRHI::GetDisplayRefreshRate() const
 {
-    // TODO: exclusive fullscreen mode
-    return 0;
+    return m_nRefreshRate;
 }
 
 const PixelFormat RendererNVRHI::GetBackBufferFormat() const
@@ -382,8 +407,8 @@ const PixelFormat RendererNVRHI::GetBackBufferFormat() const
 
 const bool RendererNVRHI::IsFullscreen() const
 {
-    // TODO: exclusive fullscreen mode
-    return false;
+    // Requested mode (like D3D9), even if exclusive fullscreen mode is temporarily lost (e.g. after alt-tabbing)
+    return m_bFullscreen;
 }
 
 void RendererNVRHI::SetViewport(const Vec2i size, const Vec2i offset)
@@ -492,8 +517,16 @@ const bool RendererNVRHI::BeginFrame()
     if (GetDeviceState() != DS_READY)
         return false;
 
-    // No back buffers to render to (e.g. the swap chain could not be resized). As documented
-    // in Renderer::BeginFrame(), the client skips the frame and retries later.
+    // Exclusive fullscreen mode was lost (e.g. after alt-tabbing). Like a lost D3D9 device, don't render until it can be
+    // restored (i.e. once the application is in the foreground again). As documented in Renderer::BeginFrame(), the client
+    // skips the frame and retries later.
+    if (m_bFullscreen && IsFullscreenLost())
+    {
+        if (!CanEnterFullscreen() || !ChangeDisplayMode(m_vFullscreenSize, true, m_nRefreshRate))
+            return false;
+    }
+
+    // No back buffers to render to (e.g. the swap chain could not be resized)
     if (!GetBackBufferFramebuffer(false))
         return false;
 

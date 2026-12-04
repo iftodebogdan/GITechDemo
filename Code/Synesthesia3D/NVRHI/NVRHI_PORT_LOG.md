@@ -25,7 +25,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 - **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far `Base/` is untouched.
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
 - **Client/shader changes** are kept to a minimum and must stay D3D9-compatible. They are listed explicitly in each section.
-- **Priorities:** GPU profiler timings (done) > window resize polish > exclusive fullscreen (next) > NVRHI D3D11 backend. Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
+- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > NVRHI D3D11 backend. Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
 
 ### Solution / build
 
@@ -43,7 +43,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 | File | Responsibility |
 |---|---|
 | `RendererNVRHI.*` | API-agnostic NVRHI renderer: frame begin/end, upload command list (`ExecuteCommands`), draw state tracking (active VS/PS, texture slots, viewport), `DrawVertexBuffer`, `Clear`, caches (pipelines, binding sets, samplers), dummy resources, mip generation, internal shader compilation. |
-| `RendererNVRHID3D12.*` | D3D12 device (high-performance adapter, highest feature level from 12_1 down to 11_0), queues, swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, frame pacing (fence events per back buffer), resize, device caps (display modes, pixel formats), GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
+| `RendererNVRHID3D12.*` | D3D12 device (high-performance adapter, highest feature level from 12_1 down to 11_0), queues, swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, frame pacing (fence events per back buffer), resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device caps (primary display modes, pixel formats), GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
 | `ShaderProgramNVRHI.*` | Runtime FXC compilation, D3D11 shader reflection, SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers. |
 | `TextureNVRHI.*` | Texture creation/upload, typeless resources for sRGB/depth views, mip-dirty tracking for render targets, cached mip generation framebuffers/binding sets. |
 | `RenderTargetNVRHI.*` | Render target stack integration; framebuffers created lazily, linear + sRGB variants, rebuilt when the attachments' GPU resources change. |
@@ -68,6 +68,7 @@ Key design points (details in the history sections):
   `Tools\DebugHarness\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-TimeoutSeconds 30] [-Tag name]`
   - Logs `OutputDebugString` output (D3D12 debug layer, NVRHI validation, `S3D_DBGPRINT`) to `Tools/DebugHarness/Output/log_<Tag>.txt`.
   - Logs window size changes. The client shows/maximizes its window once loading is done, which makes it a rough load time indicator.
+  - Logs display mode changes of the primary display (e.g. exclusive fullscreen mode switches).
   - If the app doesn't exit within `TimeoutSeconds` after being closed, logs the main thread's call stack and terminates it.
   - Note: `PrintWindow` blocks while the app's main thread is busy (e.g. the first Debug frames, where GPU-based validation makes pipeline creation take ~40 s), which delays the following harness actions.
   - Continues past debug-layer breaks (exception `0x87A`) and breakpoints.
@@ -84,7 +85,8 @@ Key design points (details in the history sections):
 
 ### Known limitations / TODO
 
-- **Exclusive fullscreen** is ignored (`SetDisplayResolution()` only handles size/vsync). `GetDisplayRefreshRate()` returns 0. The remaining `TODO`s in `Code/Synesthesia3D/NVRHI` are all about this, including `DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH`. It's planned for the next iteration.
+- Exclusive fullscreen mode always uses the primary display (like D3D9's `D3DADAPTER_DEFAULT`). The window offset passed to `SetDisplayResolution()` is ignored: flip model swap chains always present to the whole window, whereas D3D9 could present to a sub-rectangle.
+- Fullscreen focus loss/restore has only been tested by minimizing and restoring the window, not with an actual alt-tab.
 - GPU timings are only implemented for D3D12 (`GPUTimestampQueriesD3D12`). Other NVRHI backends need their own `GPUTimestampQueriesNVRHI` implementation (D3D11: `D3D11_QUERY_TIMESTAMP` + `TIMESTAMP_DISJOINT`; Vulkan: timestamp query pools).
 - The GPU frame time graph shows periodic spikes (roughly 4 ms → 10 ms at 1440p in Profile). Not investigated yet, and not compared with D3D9.
 - `RenderTargetNVRHI::CopyColorBuffer()` asserts (unused by the client; would need a staging-texture readback).
@@ -429,3 +431,76 @@ feature level, and resolve the remaining device creation TODOs.
   - Not cross-checked against PIX's own GPU timings.
 - Debug, with validation layers: multi-threaded loading, resize mid-run, and close shortly after loading all complete without D3D12/NVRHI errors. Only the known VLD noise appears at exit.
 - The debug output reports `NVIDIA GeForce RTX 3090` and feature level 12_1 on the dev machine.
+
+---
+
+## Exclusive fullscreen mode
+
+```
+Add exclusive fullscreen mode to the NVRHI D3D12 backend
+
+Switch to exclusive fullscreen mode with the display mode selected in the
+UI, restore it after the application regains focus, and restore the
+desktop and window when going back to windowed mode, like on D3D9.
+
+Only report the primary display's modes, which is where fullscreen mode
+is used, and move the port log next to the NVRHI backend.
+```
+
+### Behaviour (matching the D3D9 backend)
+
+- `SetDisplayResolution()` (`RendererNVRHI.cpp`):
+  - **Fullscreen:** the requested size and refresh rate are snapped to a supported mode with `Renderer::ValidateDisplayResolution()`, like `RendererD3D9::ValidatePresentParameters()` does.
+  - **Windowed:** the refresh rate is 0.
+  - The requested mode is stored (`m_bFullscreen`, `m_nRefreshRate`, `m_vFullscreenSize`) and then applied through the new `ChangeDisplayMode()`. That calls the API-specific `ApplyDisplayMode()`, and recreates the back-buffer-sized render targets if the size changed.
+- `IsFullscreen()` and `GetDisplayRefreshRate()` return the requested mode, like D3D9, even while fullscreen mode is temporarily lost.
+- **Focus loss:**
+  - DXGI leaves exclusive fullscreen mode when the application loses focus (e.g. alt-tab), similar to a lost D3D9 device.
+  - `BeginFrame()` then skips frames (returns false, see `Renderer::BeginFrame()`) until the window is in the foreground again (`CanEnterFullscreen()`), and then restores the fullscreen mode (`IsFullscreenLost()` + `ChangeDisplayMode()`).
+  - If entering fullscreen fails (e.g. `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`), the same mechanism retries later.
+- The window offset parameter is ignored: flip model swap chains can't present to a sub-rectangle of the window.
+
+### D3D12 / DXGI implementation (`RendererNVRHID3D12.cpp`)
+
+- **`ApplyDisplayMode()`** (replaces `ResizeBackBuffers()`):
+  1. Releases the back buffers (with the full GPU drain from "Fix crash on close during loading, and back buffer release while in use").
+  2. Fullscreen: finds the closest display mode on the primary output (`FindClosestMatchingMode()`, e.g. 60 Hz → 59.951 Hz), enters fullscreen mode (`SetFullscreenState(TRUE)`), switches the display mode (`ResizeTarget()`), then resizes the back buffers. Windowed: leaves fullscreen mode first.
+  3. Recreates the back buffer handles and framebuffers.
+  - Order matters: calling `ResizeTarget()` before `SetFullscreenState()` (as some samples do) also resizes the window while it's still windowed. DXGI then restores that size when leaving fullscreen mode, so the window came back at the fullscreen resolution instead of maximized.
+  - `FindClosestMatchingMode()` gets no device: D3D12 devices aren't `IDXGIDevice`s, and passing one produces a DXGI debug error. That requires the format to be specified, which it is.
+  - Debug builds log the requested/matched mode and the resulting swap chain state.
+- **Swap chain:** created with `DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH` (the former TODO), so that resizing the buffers in fullscreen mode switches the display mode. `SwapBuffers()` only passes `DXGI_PRESENT_ALLOW_TEARING` when the swap chain is actually windowed, since tearing is invalid in exclusive fullscreen mode.
+- **Primary display** (`GetPrimaryOutput()`):
+  - It is the output whose monitor is `MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY)`. It's searched on the adapter in use first, then on all adapters (on hybrid graphics laptops, the monitors are connected to the integrated GPU).
+  - It's used both for entering fullscreen mode and for the display mode list.
+- **Display mode list** (`CheckDeviceCaps()`):
+  - Only the primary display's modes are reported (like D3D9's `D3DADAPTER_DEFAULT`), instead of every output of every adapter.
+  - On the dev machine (two 2560×1440 monitors and a portrait one), the client picked the portrait monitor's 1440×2560 mode as its default "highest" fullscreen resolution. That ended up as a 1440×2560 back buffer stretched over the 2560×1440 primary display.
+  - Refresh rates are now rounded instead of truncated (59.951 Hz is listed as 60 Hz).
+- Removed the three `// TODO: exclusive fullscreen mode` comments in `RendererNVRHI.cpp`. There are no TODOs left in `Code/Synesthesia3D/NVRHI`.
+
+### Port log moved
+
+- At the owner's request, this document moved from the repo root to `Code/Synesthesia3D/NVRHI/NVRHI_PORT_LOG.md`, next to the implementation (`git mv`). The git commands in the maintenance guide and the harness README were updated accordingly.
+
+### Debug harness
+
+- Logs display mode changes of the primary display (`EnumDisplaySettings`). That's how the 1920×1080 mode switch, and the switch back to the desktop mode, were verified.
+
+### Testing
+
+- Fullscreen can only be toggled from the UI, so testing used a temporary driver in `GITechDemo::Update()`, enabled by the `S3D_FULLSCREEN_TEST` environment variable and removed before committing. It ran this sequence and logged the back buffer size, `IsFullscreen()` and `GetDisplayRefreshRate()`:
+  1. enter fullscreen at the default resolution;
+  2. minimize the window (focus loss);
+  3. restore it;
+  4. leave fullscreen;
+  5. enter fullscreen at 1920×1080;
+  6. leave fullscreen.
+- Profile run:
+  - fullscreen 2560×1440@60;
+  - the minimized/restored window comes back in fullscreen mode;
+  - leaving fullscreen restores the maximized 2560×1440 window;
+  - entering at 1920×1080 switches the display mode to 1920×1080@60 Hz, and leaving switches back to 2560×1440@59 Hz.
+- Debug run (validation layers): same sequence, with no D3D12/DXGI errors or warnings. In Debug the first frame takes ~40 s, so steps 2–3 ran too close together to mean much.
+- A windowed run with a resize mid-run (Profile) still works. Debug, Profile and Release build cleanly.
+- Not tested: an actual alt-tab, multi-monitor fullscreen on a non-primary display, and refresh rates other than 60 Hz.
