@@ -57,72 +57,79 @@ IDXGIAdapter1* RendererD3D9On12::CreateD3D12Adapter()
     if (FAILED(hr))
         return nullptr;
 
-    IDXGIAdapter1* adapter;
-    int adapterIndex = 0;
+    IDXGIAdapter1* adapter = nullptr;
+    IDXGIAdapter1* selectedAdapter = nullptr;
 
-    while (dxgiFactory->EnumAdapters1(adapterIndex, &adapter) != DXGI_ERROR_NOT_FOUND)
+    for (UINT adapterIndex = 0; !selectedAdapter && dxgiFactory->EnumAdapters1(adapterIndex, &adapter) != DXGI_ERROR_NOT_FOUND; adapterIndex++)
     {
         DXGI_ADAPTER_DESC1 desc;
         adapter->GetDesc1(&desc);
 
-        if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
+        if (!(desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) &&
+            SUCCEEDED(D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_11_0, _uuidof(ID3D12Device), nullptr)))
         {
-            adapterIndex++;
-            continue;
+            S3D_DBGPRINT("Adapter description: %ls\n", desc.Description);
+            S3D_DBGPRINT("Adapter LUID: %08x:%08x\n", desc.AdapterLuid.HighPart, desc.AdapterLuid.LowPart);
+
+            // The reference is transferred to the caller
+            selectedAdapter = adapter;
+        }
+        else
+        {
+            adapter->Release();
         }
 
-        hr = D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_11_0, _uuidof(ID3D12Device), nullptr);
-        if (SUCCEEDED(hr))
-        {
-            S3D_DBGPRINT("Adapter description: %s\n", desc.Description);
-            S3D_DBGPRINT("Adapter LUID: %llx\n", desc.AdapterLuid);
-
-            return adapter;
-        }
-
-        adapterIndex++;
+        adapter = nullptr;
     }
 
-    return NULL;
+    dxgiFactory->Release();
+
+    return selectedAdapter;
 }
 
 IDirect3D9* RendererD3D9On12::CreateDriver()
 {
-    IDXGIAdapter1* adapter;
-
-    if ((adapter = CreateD3D12Adapter()) != NULL)
-    {
-        IDirect3D9* d3d = nullptr;
-        ID3D12Device* d3d12Device = nullptr;
+    IDXGIAdapter1* const adapter = CreateD3D12Adapter();
+    if (!adapter)
+        return nullptr;
 
 #ifdef _DEBUG
-        ID3D12Debug* debugController;
-        if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController))))
-        {
-            debugController->EnableDebugLayer();
-            debugController->Release();
-        }
+    ID3D12Debug* debugController = nullptr;
+    if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController))))
+    {
+        debugController->EnableDebugLayer();
+        debugController->Release();
+    }
 #endif
 
-        D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&d3d12Device));
+    ID3D12Device* d3d12Device = nullptr;
+    const HRESULT hr = D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&d3d12Device));
+    adapter->Release();
 
-        LUID adapter_LUID = d3d12Device->GetAdapterLuid();
-
-        D3D9ON12_ARGS dArgs;
-        ZeroMemory(&dArgs, sizeof(D3D9ON12_ARGS));
-        dArgs.Enable9On12 = TRUE;
-        dArgs.pD3D12Device = d3d12Device;
-
-        d3d = Direct3DCreate9On12(D3D_SDK_VERSION, &dArgs, 1);
-
-        S3D_DBGPRINT("D3D12 memory address: %08X\n", d3d12Device);
-        S3D_DBGPRINT("D3D12 device LUID: %llx\n", adapter_LUID);
-        S3D_DBGPRINT("D3D9 memory address: %08X\n", d3d);
-
-        return d3d;
+    if (FAILED(hr) || !d3d12Device)
+    {
+        S3D_DBGPRINT("D3D12CreateDevice failed for D3D9On12 (HRESULT %08X)\n", hr);
+        return nullptr;
     }
 
-    return nullptr;
+    const LUID adapterLUID = d3d12Device->GetAdapterLuid();
+
+    D3D9ON12_ARGS dArgs;
+    ZeroMemory(&dArgs, sizeof(D3D9ON12_ARGS));
+    dArgs.Enable9On12 = TRUE;
+    dArgs.pD3D12Device = d3d12Device;
+
+    IDirect3D9* const d3d = Direct3DCreate9On12(D3D_SDK_VERSION, &dArgs, 1);
+
+    S3D_DBGPRINT("D3D12 memory address: %p\n", d3d12Device);
+    S3D_DBGPRINT("D3D12 device LUID: %08x:%08x\n", adapterLUID.HighPart, adapterLUID.LowPart);
+    S3D_DBGPRINT("D3D9 memory address: %p\n", d3d);
+    (void)adapterLUID;
+
+    // D3D9On12 holds its own reference to the D3D12 device
+    d3d12Device->Release();
+
+    return d3d;
 }
 
 void RendererD3D9On12::ValidateDevice()
@@ -131,11 +138,13 @@ void RendererD3D9On12::ValidateDevice()
     HRESULT hr = GetDevice()->QueryInterface(IID_PPV_ARGS(&d3dtest));
 
     S3D_DBGPRINT("Query interface returned %08X\n", hr);
-    S3D_DBGPRINT("IDirect3DDevice9On12 interface memory address: %08X\n", d3dtest);
+    S3D_DBGPRINT("IDirect3DDevice9On12 interface memory address: %p\n", d3dtest);
+    (void)hr;
 
     assert(m_pd3dDevice && d3dtest);
 
-    d3dtest->Release();
+    if (d3dtest)
+        d3dtest->Release();
 }
 
 const bool RendererD3D9On12::LoadDLLFunctions()
