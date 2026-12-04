@@ -25,7 +25,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 - **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far `Base/` is untouched.
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
 - **Client/shader changes** are kept to a minimum and must stay D3D9-compatible. They are listed explicitly in each section.
-- **Priorities after "it renders correctly":** GPU profiler timings (by far the highest) > window resize polish > exclusive fullscreen > NVRHI D3D11 backend. Vulkan would require shader source edits (see below).
+- **Priorities:** GPU profiler timings (done) > window resize polish > exclusive fullscreen (next) > NVRHI D3D11 backend. Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
 
 ### Solution / build
 
@@ -43,7 +43,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 | File | Responsibility |
 |---|---|
 | `RendererNVRHI.*` | API-agnostic NVRHI renderer: frame begin/end, upload command list (`ExecuteCommands`), draw state tracking (active VS/PS, texture slots, viewport), `DrawVertexBuffer`, `Clear`, caches (pipelines, binding sets, samplers), dummy resources, mip generation, internal shader compilation. |
-| `RendererNVRHID3D12.*` | D3D12 device, queues, swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, frame pacing (fence events per back buffer), resize, device caps (display modes, pixel formats). |
+| `RendererNVRHID3D12.*` | D3D12 device (high-performance adapter, highest feature level from 12_1 down to 11_0), queues, swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, frame pacing (fence events per back buffer), resize, device caps (display modes, pixel formats), GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
 | `ShaderProgramNVRHI.*` | Runtime FXC compilation, D3D11 shader reflection, SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers. |
 | `TextureNVRHI.*` | Texture creation/upload, typeless resources for sRGB/depth views, mip-dirty tracking for render targets, cached mip generation framebuffers/binding sets. |
 | `RenderTargetNVRHI.*` | Render target stack integration; framebuffers created lazily, linear + sRGB variants, rebuilt when the attachments' GPU resources change. |
@@ -51,7 +51,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 | `VertexBufferNVRHI.*`, `IndexBufferNVRHI.*` | GPU buffers, uploaded from the CPU copy (owned by the base `Buffer`) on `Update()`. |
 | `RenderStateNVRHI.*` | Converts base render state into `nvrhi::RenderState` + hash; scissor rectangle. |
 | `SamplerStateNVRHI.*` | Converts per-slot sampler state into cached `nvrhi::ISampler`s. |
-| `ProfilerNVRHI.*` | PIX markers only (`beginMarker`/`endMarker`). GPU timings: TODO. |
+| `ProfilerNVRHI.*` | PIX markers (`beginMarker`/`endMarker`) and GPU timings through the API-specific `GPUTimestampQueriesNVRHI` interface (declared in `RendererNVRHI.h`). |
 | `MappingsNVRHI.*` | Format/enum mapping tables, sRGB format variants. |
 
 Key design points (details in the history sections):
@@ -59,12 +59,17 @@ Key design points (details in the history sections):
 - **Constants:** each `cbuffer XResourceTable { XConstantTable XParams; }` variable is reported to the base API as one `IT_STRUCT`/`RT_FLOAT4` constant sized like the SM3 register image (every scalar/vector/matrix column = one 16 byte register, which is the layout the client's C++ structs use). `SetFloat()` repacks it into the SM5 layout using a table built from reflection, converting float→int/uint/bool where the HLSL type requires it. The register index of such a constant is an opaque handle (index in the program's reflection table).
 - **Samplers:** with `/Gec`, FXC splits each `samplerXD` into a sampler (`s#`) and a texture (`t#`) with independent numbering. The `s#` numbering matches the D3D9 sampler registers, so the base API sees `s#` as the register index (used by `Texture::Enable()` and `SamplerState`), and the backend maps `s#` to `t#` internally.
 - **Draw:** state is resolved at `DrawVertexBuffer()` time: input layout (VF + VS) → binding sets per stage (VS layout, PS layout) → pipeline (keyed on shaders, input layout, framebuffer formats, render state hash) → `GraphicsState` → draw.
+- **GPU timings:** native timestamp queries (NVRHI timer queries only give durations, but the UI also needs start/end times). Same units as D3D9: start/end in µs relative to the first timestamp, duration in ms. Results become available a few frames later (a ring of 4 frame slots × 512 timestamps).
+- **Threading:** resources are loaded on all worker threads (as with D3D9). Uploads from non-render threads go through a mutex-protected upload command list (`ExecuteCommands`); NVRHI's D3D12 descriptor heaps are internally synchronized. Everything else (caches, draw state) is only touched by the render thread.
 
 ### Verification tooling
 
 - **Debug harness** in `Tools/DebugHarness/` (part of the repo; usage in its `README.md`). Its `Output/` folder is git-ignored. It's a Win32 debug-API "debugger" written in C# (`DebugHarness.cs`), driven by `run.ps1`:
-  `Tools\DebugHarness\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-Tag name]`
+  `Tools\DebugHarness\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-TimeoutSeconds 30] [-Tag name]`
   - Logs `OutputDebugString` output (D3D12 debug layer, NVRHI validation, `S3D_DBGPRINT`) to `Tools/DebugHarness/Output/log_<Tag>.txt`.
+  - Logs window size changes. The client shows/maximizes its window once loading is done, which makes it a rough load time indicator.
+  - If the app doesn't exit within `TimeoutSeconds` after being closed, logs the main thread's call stack and terminates it.
+  - Note: `PrintWindow` blocks while the app's main thread is busy (e.g. the first Debug frames, where GPU-based validation makes pipeline creation take ~40 s), which delays the following harness actions.
   - Continues past debug-layer breaks (exception `0x87A`) and breakpoints.
   - Logs and dismisses CRT assert dialogs.
   - Logs symbolized call stacks and the faulting module on exceptions.
@@ -79,13 +84,14 @@ Key design points (details in the history sections):
 
 ### Known limitations / TODO
 
-- **GPU profiler timings** not implemented. The GPU column in the UI shows 0.000.
-- **Exclusive fullscreen** is ignored (`SetDisplayResolution()` only handles size/vsync). `GetDisplayRefreshRate()` returns 0.
+- **Exclusive fullscreen** is ignored (`SetDisplayResolution()` only handles size/vsync). `GetDisplayRefreshRate()` returns 0. The remaining `TODO`s in `Code/Synesthesia3D/NVRHI` are all about this, including `DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH`. It's planned for the next iteration.
+- GPU timings are only implemented for D3D12 (`GPUTimestampQueriesD3D12`). Other NVRHI backends need their own `GPUTimestampQueriesNVRHI` implementation (D3D11: `D3D11_QUERY_TIMESTAMP` + `TIMESTAMP_DISJOINT`; Vulkan: timestamp query pools).
+- The GPU frame time graph shows periodic spikes (roughly 4 ms → 10 ms at 1440p in Profile). Not investigated yet, and not compared with D3D9.
 - `RenderTargetNVRHI::CopyColorBuffer()` asserts (unused by the client; would need a staging-texture readback).
 - Alpha test (`RenderState::SetAlphaTestEnabled`) only prints a warning. The client uses `clip()` instead.
 - `VAT_SHORT2/4` vertex attributes assert (D3D9 expands them to float; there's no DXGI equivalent).
 - NVRHI derives D3D12 semantic indices from attribute array positions; non-contiguous semantic indices assert (see `VertexFormatNVRHI.cpp`).
-- Visual parity with D3D9 is **not yet confirmed by the owner** (exposure, sRGB handling of the colour-grading LUT, UI alignment).
+- Visual parity with D3D9: the owner confirmed that both backends are equally dark in the shadows. That's exposure/colour grading tuning, to be revisited later, not a port issue. Not yet explicitly confirmed: sRGB handling of the colour-grading LUT, UI alignment.
 - On exit, Visual Leak Detector (Debug builds) reports one leak inside `D3D12SDKLayers.dll` and then hits a first-chance access violation inside `vld_x64.dll` itself. It's not in our code and the process exits normally.
 
 ---
@@ -324,3 +330,102 @@ without an interactive debugger.
 - Verified with a Profile smoke run from the new location.
 - History: the messages of the two previous commits were reworded (at the owner's request) to the summaries written in their sections. Trees, authors and dates were unchanged; only the hashes changed.
 - Commit messages carry no `Co-Authored-By` (or other AI attribution) trailers, at the owner's request. An intermediate version of the reworded commits had them; they were removed by rewriting the commits again, which is why the hashes changed twice.
+
+---
+
+## GPU profiler timings, multi-threaded loading, D3D12 adapter selection
+
+```
+Add GPU profiler timings and multi-threaded loading to the NVRHI backend
+
+Measure GPU timings with native D3D12 timestamp queries, so that the
+profiler UI shows per-pass GPU times, the GPU frame time graph and the
+pass timeline, like on D3D9.
+
+Load resources on all threads with NVRHI, and drop the UnbindAll/BindAll
+workaround after loading. It was hiding a full-screen triangle index
+buffer that was never uploaded.
+
+Also select the high-performance adapter and the highest supported
+feature level, and resolve the remaining device creation TODOs.
+```
+
+### GPU profiler timings
+
+- **Why native timestamps:**
+  - The UI (`RenderScheme/UIPass.cpp`) uses each marker's duration, and also its start/end. The GPU frame time history is keyed on the root marker's start, and the pass timeline only shows passes whose [start, end] lies within the root's.
+  - NVRHI's `ITimerQuery` only exposes durations.
+  - The native D3D12 command list is available through `ICommandList::getNativeObject(nvrhi::ObjectTypes::D3D12_GraphicsCommandList)` (the validation wrapper forwards it). `EndQuery()` and `ResolveQueryData()` don't interfere with NVRHI's state cache or resource state tracking, so no `clearState()` is needed.
+- **`GPUTimestampQueriesNVRHI`** (new interface in `RendererNVRHI.h`):
+  - API-agnostic access to timestamp queries, organized as a ring of frame slots with a fixed number of timestamps per slot: write a timestamp, resolve a slot, signal/poll frame completion, read the resolved ticks and the frequency.
+  - `RendererNVRHI::GetGPUTimestampQueries()` returns `nullptr` by default (GPU timings disabled). D3D11/Vulkan can implement it later.
+- **`GPUTimestampQueriesD3D12`** (`RendererNVRHID3D12.cpp`):
+  - A `D3D12_QUERY_HEAP_TYPE_TIMESTAMP` heap (4 frame slots × 512 timestamps).
+  - A committed readback buffer, persistently mapped.
+  - A dedicated fence signalled with the frame index after each frame's submission; frequency from `ID3D12CommandQueue::GetTimestampFrequency()`.
+  - There are more frame slots than back buffers, so that, given the frame pacing, a slot's results are always available before it's reused.
+  - Created at the end of `CreateDevice()` (if anything fails, GPU timings are disabled with a warning). Destroyed in `DestroyDeviceAndSwapchain()` once the GPU is idle.
+- **`ProfilerNVRHI`** follows the structure of `ProfilerD3D9`:
+  - `IssueDisjointQueryBegin()` (from `BeginFrame()`) selects the frame slot. If the slot's previous results are still pending, it polls them; if they're still unavailable, it discards them.
+  - `PushProfileMarker(label, true)` on the render thread during a frame reserves two timestamps, writes the begin one and adds an ISSUED `GPUProfileMarkerResultNVRHI` to the base result list.
+  - `PopProfileMarker()` writes the end timestamp, but only if the marker was pushed in the same frame and the results weren't released in between (checked with a generation counter).
+  - Per-nesting-level state is kept in fixed-size `thread_local` arrays (no heap allocation, see the VLD issue in "Implement NVRHI D3D12 backend (first pass)").
+  - `IssueDisjointQueryEnd()` (from `EndFrame()`, before closing the command list) resolves the timestamps used in the frame.
+  - New `OnFrameSubmitted()` (called from `RendererNVRHI::EndFrame()` after `executeCommandList()`) signals the fence and polls the completed frames.
+  - Converting a completed frame's results:
+    - same units as D3D9: start/end in µs relative to the first timestamp read, duration in ms (values below 0.0001 ms clamped to 0);
+    - results whose end timestamp was never written are deleted;
+    - `Profiler::UpdateGPUProfileMarkerResults()` then keeps only the newest valid result per label.
+  - All result list accesses happen under the base `m_tProfileMarkerMutex` (the UI reads the results).
+  - Removed the empty `DisjointQueryNVRHI` placeholder: D3D12 timestamps can't be disjoint.
+
+### Multi-threaded resource loading (client change)
+
+- Removed `if (GetAPI() == API_NVRHI_D3D12 && thId != 0) return;` and its `// TODO: fix multi-threaded resource loading` from `GITechDemo::LoadResources()`.
+- Why it's safe now:
+  - Uploads from non-render threads go through `RendererNVRHI::ExecuteCommands()`: a single upload command list, recorded, executed and garbage collected under a mutex, so only one immediate command list is open at a time (NVRHI validation requires that).
+  - NVRHI's D3D12 descriptor heaps lock internally (`d3d12-descriptor-heap.cpp`). The validation layer's device wrapper has no shared mutable state other than an atomic counter.
+  - D3D12 resource creation and FXC compilation are thread-safe. The texture resource id counter is atomic.
+  - Backend caches (pipelines, binding sets, samplers, input layouts) and draw state are only used on the render thread.
+- The restriction most likely dates from the original skeleton, which recorded uploads into the frame command list opened in `Initialize()`.
+- Verified with several Profile and Debug (validation layer) runs: no races, asserts or validation errors. Loading got much faster: the window, which the client shows once loading is done, now appears after ~3.5–5 s instead of ~12.7 s.
+
+### UnbindAll()/BindAll() after loading removed (client changes)
+
+- Removed `ResourceManager::UnbindAll()` + `BindAll()` and the `// TODO: this looks silly, but some resources aren't bound on creation` comment from the end of `GITechDemo::LoadResources()`.
+  - It was added in upstream commit 4a4ea3b ("Added partial implementation for NVRHI render targets"), because `RenderTargetNVRHI::Bind()` built the framebuffer but nothing called it at creation. Framebuffers are now created lazily.
+  - It also made every texture upload twice.
+- **Real bug that it was hiding:** `PostProcessingPass::AllocateResources()` filled the full-screen triangle's index buffer with `SetIndices()` *after* creating it, without `Lock()`/`Update()`/`Unlock()`.
+  - The GPU copy therefore stayed zero (all indices 0, i.e. degenerate triangles), and every full-screen pass drew nothing: the frame was black except for the UI, and those passes measured ~0 ms on the GPU.
+  - The re-upload in `BindAll()` used to mask it, on D3D9 as well.
+  - Fixed by wrapping `SetIndices()` in `Lock(BL_WRITE_ONLY)` / `Update()` / `Unlock()`, like `SkyPass` does (`Code/AppMain/GITechDemo/RenderScheme/PostProcessingPass.cpp`).
+  - I checked the other client resources filled from the CPU (sky cube, UI buffers, font texture); they all upload correctly.
+- D3D9 was run under the harness with these changes (temporarily switching `CreateInstance` to `API_D3D9`): no asserts, errors or crashes. The visual check is up to the owner.
+
+### D3D12 device creation (`RendererNVRHID3D12.cpp`)
+
+- **Adapter selection** (new `SelectAdapter()`, replacing "TODO: enumerate adapters and determine index?"):
+  - Adapters are enumerated with `IDXGIFactory6::EnumAdapterByGpuPreference(DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE)`. On older DXGI the fallback is `EnumAdapters1`, sorted by dedicated video memory.
+  - Software adapters are skipped. The first adapter supporting D3D12 at feature level 11_0 is used, and its name and memory are printed to the debug output.
+  - `RendererNVRHID3D12.h` now includes `dxgi1_6.h`.
+- **Feature level** (replacing "TODO: check feature level support"):
+  - Tries 12_1, 12_0, 11_1 and 11_0, in that order, instead of requiring 12_1, and prints the one obtained.
+  - SM5.0 DXBC only needs 11_0.
+- **`enableHeapDirectlyIndexed`**: the TODO ("is this required?") is replaced with an explanation. It isn't required: `ResourceDescriptorHeap[]` needs SM6.6, and the shaders are SM5.0.
+- **`DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH`**: the TODO is kept but tagged `(exclusive fullscreen)`. That work was deferred to the next iteration at the owner's request, together with the three exclusive fullscreen TODOs in `RendererNVRHI.cpp`.
+
+### Debug harness (`Tools/DebugHarness`)
+
+- Logs window size changes (a rough "loading done" indicator, see above).
+- New `-TimeoutSeconds` parameter (default 30): if the app doesn't exit in time after being closed, the harness logs the main thread's call stack (the thread is now suspended while its context is read) before terminating it.
+- Investigated an apparent hang on close right after loading. The app's main thread was simply busy with the first Debug frame (GPU-based validation makes pipeline creation take ~40 s), and the harness's `PrintWindow` call blocked until then. With a longer timeout, the app exits cleanly.
+
+### Verification done
+
+- Debug, Profile and Release x64 build cleanly.
+- Profile, 2560×1440:
+  - ~5 ms GPU frame (Lighting ~3.5 ms, of which SSR ~1.2 ms; Post-Processing ~0.8 ms) against ~2 ms CPU.
+  - The top-level pass times add up to the frame time (5.034 vs 5.033 ms), and the frame time graph and pass timeline display correctly.
+  - Not cross-checked against PIX's own GPU timings.
+- Debug, with validation layers: multi-threaded loading, resize mid-run, and close shortly after loading all complete without D3D12/NVRHI errors. Only the known VLD noise appears at exit.
+- The debug output reports `NVIDIA GeForce RTX 3090` and feature level 12_1 on the dev machine.

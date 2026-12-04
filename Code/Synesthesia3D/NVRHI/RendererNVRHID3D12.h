@@ -27,7 +27,9 @@
 
 #if ENABLE_NVRHI_D3D12
 
-#include <dxgi1_5.h>
+#include <memory>
+
+#include <dxgi1_6.h>
 
 #include <nvrhi/d3d12.h>
 
@@ -59,7 +61,13 @@ namespace Synesthesia3D
 
         void SwapBuffers() override;
 
+        GPUTimestampQueriesNVRHI* const GetGPUTimestampQueries() const override { return m_pTimestampQueries.get(); }
+
     private:
+        void SelectAdapter();
+
+        std::unique_ptr<GPUTimestampQueriesNVRHI> m_pTimestampQueries;
+
         std::vector<nvrhi::FramebufferHandle> m_SwapChainFramebuffers; // [2 * bufferIndex + srgb]
         nvrhi::RefCountPtr<IDXGIFactory2> m_DxgiFactory2;
         nvrhi::RefCountPtr<IDXGIAdapter> m_DxgiAdapter;

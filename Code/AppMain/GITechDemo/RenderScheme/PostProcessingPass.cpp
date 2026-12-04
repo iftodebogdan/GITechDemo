@@ -71,7 +71,10 @@ void PostProcessingPass::AllocateResources()
     unsigned int ibIdx = ResourceMgr->CreateIndexBuffer(3);
     IndexBuffer* ib = ResourceMgr->GetIndexBuffer(ibIdx);
     const unsigned short fsqIndices[] = { 0, 1, 2 };
+    ib->Lock(BL_WRITE_ONLY);
     ib->SetIndices(fsqIndices, 3);
+    ib->Update();
+    ib->Unlock();
 
     unsigned int vbIdx = ResourceMgr->CreateVertexBuffer(vf, 3, ib);
     FullScreenTri = ResourceMgr->GetVertexBuffer(vbIdx);

@@ -528,6 +528,8 @@ void RendererNVRHI::EndFrame()
         m_pDevice->executeCommandList(m_pImmediateGraphicsCommandList);
     }
 
+    static_cast<ProfilerNVRHI*>(m_pProfiler)->OnFrameSubmitted();
+
     Renderer::EndFrame();
 
     if (m_nFrameIndex % 16 == 0)

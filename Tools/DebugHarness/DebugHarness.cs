@@ -65,6 +65,8 @@ public static class DebugHarness
     // --- Symbolized stack traces ---
     [DllImport("kernel32.dll")] static extern IntPtr OpenThread(uint access, bool inherit, int tid);
     [DllImport("kernel32.dll")] static extern bool GetThreadContext(IntPtr hThread, IntPtr ctx);
+    [DllImport("kernel32.dll")] static extern uint SuspendThread(IntPtr hThread);
+    [DllImport("kernel32.dll")] static extern uint ResumeThread(IntPtr hThread);
     [DllImport("dbghelp.dll", SetLastError = true)] static extern bool SymInitialize(IntPtr hProcess, string searchPath, bool invade);
     [DllImport("dbghelp.dll")] static extern uint SymSetOptions(uint opts);
     [DllImport("dbghelp.dll")] static extern bool SymRefreshModuleList(IntPtr hProcess);
@@ -103,7 +105,8 @@ public static class DebugHarness
     {
         if (!symInit) { SymSetOptions(0x2 | 0x4 | 0x10); symInit = SymInitialize(hProcess, null, true); }
         SymRefreshModuleList(hProcess);
-        IntPtr hThread = OpenThread(0x0008 | 0x0010 | 0x0040, false, tid);
+        IntPtr hThread = OpenThread(0x0002 | 0x0008 | 0x0010 | 0x0040, false, tid); // SUSPEND_RESUME | GET_CONTEXT | SET_CONTEXT | QUERY_INFORMATION
+        SuspendThread(hThread); // The thread may be running (e.g. when logging the stack of a hung process)
         IntPtr ctxRaw = Marshal.AllocHGlobal(1232 + 16);
         IntPtr ctx = new IntPtr((ctxRaw.ToInt64() + 15) & ~15L);
         for (int i = 0; i < 1232; i++) Marshal.WriteByte(ctx, i, 0);
@@ -124,6 +127,7 @@ public static class DebugHarness
             if (pc == 0) break;
             Log("    #" + n + " " + Symbolize(pc));
         }
+        ResumeThread(hThread);
         CloseHandle(hThread);
     }
 
@@ -137,13 +141,18 @@ public static class DebugHarness
 
     static IntPtr hProcess;
     static int processId;
+    static int mainThreadId;
+    static bool terminating;
     static volatile bool exited;
+    public static int timeoutSeconds = 30; // Time allowed for the process to exit after closing it
 
     public static int Run(string exe, string cwd, string logPath, string shotPath, int screenshotSeconds, int closeSeconds, string keysAfterShot)
     {
         // Static state persists across runs within the same PowerShell session
         exited = false;
         symInit = false;
+        terminating = false;
+        mainThreadId = 0;
         log = new StreamWriter(logPath, false, Encoding.UTF8);
         var si = new STARTUPINFO(); si.cb = Marshal.SizeOf(si);
         PROCESS_INFORMATION pi;
@@ -163,7 +172,14 @@ public static class DebugHarness
             DEBUG_EVENT e;
             if (!WaitForDebugEvent(out e, 500))
             {
-                if (sw.Elapsed.TotalSeconds > closeSeconds + 30) { Log("[harness] timeout, terminating"); TerminateProcess(hProcess, 1); }
+                if (!terminating && sw.Elapsed.TotalSeconds > closeSeconds + timeoutSeconds)
+                {
+                    terminating = true;
+                    Log(string.Format("[{0,7:F2}] [harness] timeout, main thread call stack:", sw.Elapsed.TotalSeconds));
+                    try { LogStack(mainThreadId); } catch (Exception ex) { Log("[harness] stack failed: " + ex.Message); }
+                    Log("[harness] terminating");
+                    TerminateProcess(hProcess, 1);
+                }
                 continue;
             }
             uint status = DBG_CONTINUE;
@@ -204,6 +220,7 @@ public static class DebugHarness
                         break;
                     }
                 case CREATE_PROCESS_DEBUG_EVENT:
+                    mainThreadId = e.dwThreadId;
                     if (e.hFileForCreateProcess != 0) CloseHandle(new IntPtr(e.hFileForCreateProcess));
                     break;
                 case LOAD_DLL_DEBUG_EVENT:
@@ -235,9 +252,23 @@ public static class DebugHarness
     {
         bool shotTaken = false, closeSent = false, resized = false;
         var seenDialogs = new HashSet<IntPtr>();
+        var lastRects = new Dictionary<IntPtr, RECT>();
         while (!exited)
         {
-            Thread.Sleep(250);
+            Thread.Sleep(100);
+
+            // Log window size changes (e.g. GITechDemo maximizes its window once loading is done)
+            foreach (var h in GetProcessWindows())
+            {
+                if (ClassOf(h) == "#32770" || ClassOf(h) == "ConsoleWindowClass") continue;
+                RECT r; GetWindowRect(h, out r);
+                RECT prev;
+                if (!lastRects.TryGetValue(h, out prev) || prev.L != r.L || prev.T != r.T || prev.R != r.R || prev.B != r.B)
+                {
+                    lastRects[h] = r;
+                    Log(string.Format("[{0,7:F2}] [harness] window '{1}' rect {2},{3},{4},{5}", sw.Elapsed.TotalSeconds, TextOf(h), r.L, r.T, r.R, r.B));
+                }
+            }
             foreach (var h in GetProcessWindows())
             {
                 if (ClassOf(h) == "#32770")

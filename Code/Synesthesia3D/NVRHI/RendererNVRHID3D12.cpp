@@ -34,6 +34,7 @@ using namespace Synesthesia3D;
 #include <shlobj.h>
 #endif
 
+#include <algorithm>
 #include <unordered_set>
 
 #include <nvrhi/validation.h>
@@ -134,6 +135,128 @@ void DefaultMessageCallback::message(nvrhi::MessageSeverity severity, const char
 // The swap chain is created with a UNORM format, and sRGB writes (see RenderState::SetSRGBWriteEnabled())
 // are done through sRGB render target views, which flip model swap chains allow.
 const nvrhi::Format SwapChainFormat = nvrhi::Format::RGBA8_UNORM;
+
+/**
+ * @brief   GPU timestamp queries implemented with a D3D12 timestamp query heap.
+ *
+ * @details Timestamps are written into the NVRHI command list's native D3D12 command list (EndQuery() and
+ *          ResolveQueryData() don't affect NVRHI's state tracking), resolved into a persistently mapped readback
+ *          buffer and a fence, signalled after each frame's submission, tells when the results are available.
+ */
+class GPUTimestampQueriesD3D12 : public GPUTimestampQueriesNVRHI
+{
+public:
+    GPUTimestampQueriesD3D12(ID3D12Device* const device, ID3D12CommandQueue* const queue)
+        : m_pQueue(queue)
+        , m_pMappedTimestamps(nullptr)
+        , m_nFrequency(0)
+    {
+        D3D12_QUERY_HEAP_DESC heapDesc = {};
+        heapDesc.Type = D3D12_QUERY_HEAP_TYPE_TIMESTAMP;
+        heapDesc.Count = TIMESTAMP_COUNT;
+        if (FAILED(device->CreateQueryHeap(&heapDesc, IID_PPV_ARGS(&m_pQueryHeap))))
+            return;
+        m_pQueryHeap->SetName(L"Profiler Timestamp Query Heap");
+
+        D3D12_HEAP_PROPERTIES heapProps = {};
+        heapProps.Type = D3D12_HEAP_TYPE_READBACK;
+
+        D3D12_RESOURCE_DESC bufferDesc = {};
+        bufferDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+        bufferDesc.Width = TIMESTAMP_COUNT * sizeof(UINT64);
+        bufferDesc.Height = 1;
+        bufferDesc.DepthOrArraySize = 1;
+        bufferDesc.MipLevels = 1;
+        bufferDesc.SampleDesc.Count = 1;
+        bufferDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+
+        if (FAILED(device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &bufferDesc,
+            D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&m_pReadbackBuffer))))
+            return;
+        m_pReadbackBuffer->SetName(L"Profiler Timestamp Readback Buffer");
+
+        // Readback buffers can remain mapped while the GPU writes to them
+        void* mapped = nullptr;
+        const D3D12_RANGE readRange = { 0, (SIZE_T)bufferDesc.Width };
+        if (FAILED(m_pReadbackBuffer->Map(0, &readRange, &mapped)))
+            return;
+        m_pMappedTimestamps = (const UINT64*)mapped;
+
+        if (FAILED(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&m_pFence))))
+            return;
+        m_pFence->SetName(L"Profiler Timestamp Fence");
+
+        if (FAILED(m_pQueue->GetTimestampFrequency(&m_nFrequency)))
+            m_nFrequency = 0;
+    }
+
+    ~GPUTimestampQueriesD3D12()
+    {
+        if (m_pReadbackBuffer && m_pMappedTimestamps)
+        {
+            const D3D12_RANGE writtenRange = { 0, 0 };
+            m_pReadbackBuffer->Unmap(0, &writtenRange);
+        }
+    }
+
+    const bool IsValid() const { return m_pQueryHeap && m_pReadbackBuffer && m_pMappedTimestamps && m_pFence && m_nFrequency; }
+
+    const unsigned int GetFrameSlotCount() const override { return FRAME_SLOT_COUNT; }
+    const unsigned int GetTimestampsPerFrameSlot() const override { return TIMESTAMPS_PER_FRAME_SLOT; }
+
+    void WriteTimestamp(nvrhi::ICommandList* const commandList, const unsigned int frameSlot, const unsigned int timestamp) override
+    {
+        assert(frameSlot < FRAME_SLOT_COUNT && timestamp < TIMESTAMPS_PER_FRAME_SLOT);
+        ID3D12GraphicsCommandList* const nativeCommandList = commandList->getNativeObject(nvrhi::ObjectTypes::D3D12_GraphicsCommandList);
+        if (nativeCommandList)
+            nativeCommandList->EndQuery(m_pQueryHeap, D3D12_QUERY_TYPE_TIMESTAMP, frameSlot * TIMESTAMPS_PER_FRAME_SLOT + timestamp);
+    }
+
+    void Resolve(nvrhi::ICommandList* const commandList, const unsigned int frameSlot, const unsigned int timestampCount) override
+    {
+        assert(frameSlot < FRAME_SLOT_COUNT && timestampCount <= TIMESTAMPS_PER_FRAME_SLOT);
+        ID3D12GraphicsCommandList* const nativeCommandList = commandList->getNativeObject(nvrhi::ObjectTypes::D3D12_GraphicsCommandList);
+        if (nativeCommandList && timestampCount > 0)
+        {
+            const UINT first = frameSlot * TIMESTAMPS_PER_FRAME_SLOT;
+            nativeCommandList->ResolveQueryData(m_pQueryHeap, D3D12_QUERY_TYPE_TIMESTAMP, first, timestampCount, m_pReadbackBuffer, first * sizeof(UINT64));
+        }
+    }
+
+    void SignalFrameSubmitted(const unsigned long long frameIndex) override
+    {
+        m_pQueue->Signal(m_pFence, frameIndex);
+    }
+
+    const bool IsFrameComplete(const unsigned long long frameIndex) const override
+    {
+        return m_pFence->GetCompletedValue() >= frameIndex;
+    }
+
+    const unsigned long long* const GetTimestamps(const unsigned int frameSlot) const override
+    {
+        assert(frameSlot < FRAME_SLOT_COUNT);
+        return m_pMappedTimestamps + frameSlot * TIMESTAMPS_PER_FRAME_SLOT;
+    }
+
+    const unsigned long long GetFrequency() const override
+    {
+        return m_nFrequency;
+    }
+
+private:
+    // More frame slots than back buffers, so that results are always available before a slot is reused
+    enum { FRAME_SLOT_COUNT = 4 };
+    enum { TIMESTAMPS_PER_FRAME_SLOT = 512 };
+    enum { TIMESTAMP_COUNT = FRAME_SLOT_COUNT * TIMESTAMPS_PER_FRAME_SLOT };
+
+    nvrhi::RefCountPtr<ID3D12CommandQueue>  m_pQueue;
+    nvrhi::RefCountPtr<ID3D12QueryHeap>     m_pQueryHeap;
+    nvrhi::RefCountPtr<ID3D12Resource>      m_pReadbackBuffer;
+    nvrhi::RefCountPtr<ID3D12Fence>         m_pFence;
+    const UINT64*                           m_pMappedTimestamps;
+    UINT64                                  m_nFrequency;
+};
 
 RendererNVRHID3D12::RendererNVRHID3D12()
 {
@@ -308,36 +431,33 @@ void RendererNVRHID3D12::CreateDevice()
     }
 #endif
 
-    int adapterIndex = 0; // TODO: enumerate adapters and determine index?
-
-    if (FAILED(m_DxgiFactory2->EnumAdapters(adapterIndex, &m_DxgiAdapter)))
-    {
-        if (adapterIndex == 0)
-            S3D_DBGPRINT("Error: Cannot find any DXGI adapters in the system.");
-        else
-            S3D_DBGPRINT("Error: The specified DXGI adapter %d does not exist.", adapterIndex);
-
-        assert(false);
-    }
-
-    /*
-    {
-        DXGI_ADAPTER_DESC aDesc;
-        m_DxgiAdapter->GetDesc(&aDesc);
-
-        m_RendererString = GetAdapterName(aDesc);
-        m_IsNvidia = IsNvDeviceID(aDesc.VendorId);
-    }
-    */
+    SelectAdapter();
+    assert(m_DxgiAdapter);
 
 #if _DEBUG
     VLDDisable();
 #endif
 
-    HRESULT hr = D3D12CreateDevice(
-        m_DxgiAdapter,
-        D3D_FEATURE_LEVEL_12_1, // TODO: check feature level support
-        IID_PPV_ARGS(&m_Device12));
+    // Use the highest supported feature level. The shaders are compiled to Shader Model 5.0 DXBC,
+    // so feature level 11_0 (the minimum supported by D3D12) is sufficient.
+    const D3D_FEATURE_LEVEL featureLevels[] =
+    {
+        D3D_FEATURE_LEVEL_12_1,
+        D3D_FEATURE_LEVEL_12_0,
+        D3D_FEATURE_LEVEL_11_1,
+        D3D_FEATURE_LEVEL_11_0
+    };
+
+    HRESULT hr = E_FAIL;
+    for (const D3D_FEATURE_LEVEL featureLevel : featureLevels)
+    {
+        hr = D3D12CreateDevice(m_DxgiAdapter, featureLevel, IID_PPV_ARGS(&m_Device12));
+        if (SUCCEEDED(hr))
+        {
+            S3D_DBGPRINT("Info: Created D3D12 device with feature level %u_%u\n", ((unsigned int)featureLevel >> 12) & 0xF, ((unsigned int)featureLevel >> 8) & 0xF);
+            break;
+        }
+    }
 
 #if _DEBUG
     VLDEnable();
@@ -413,13 +533,81 @@ void RendererNVRHID3D12::CreateDevice()
 #else
     deviceDesc.logBufferLifetime = false;
 #endif
-    deviceDesc.enableHeapDirectlyIndexed = false; // TODO: allows ResourceDescriptorHeap on DX12 - is this required?
+    // Directly indexed descriptor heaps (ResourceDescriptorHeap[] in HLSL) require Shader Model 6.6,
+    // whereas the shaders are compiled to Shader Model 5.0, so they're not needed.
+    deviceDesc.enableHeapDirectlyIndexed = false;
 
     m_pDevice = nvrhi::d3d12::createDevice(deviceDesc);
 
 #if _DEBUG
     m_pDevice = nvrhi::validation::createValidationLayer(m_pDevice);
 #endif
+
+    // GPU timestamps for the profiler
+    std::unique_ptr<GPUTimestampQueriesD3D12> timestampQueries(new GPUTimestampQueriesD3D12(m_Device12, m_GraphicsQueue));
+    if (timestampQueries->IsValid())
+        m_pTimestampQueries = std::move(timestampQueries);
+    else
+        S3D_DBGPRINT("Warning: GPU timestamp queries are not available, GPU profiling is disabled\n");
+}
+
+void RendererNVRHID3D12::SelectAdapter()
+{
+    m_DxgiAdapter = nullptr;
+
+    std::vector<nvrhi::RefCountPtr<IDXGIAdapter1>> candidates;
+
+    // Prefer the high performance GPU (e.g. the discrete GPU on hybrid graphics systems)
+    nvrhi::RefCountPtr<IDXGIFactory6> pDxgiFactory6;
+    if (SUCCEEDED(m_DxgiFactory2->QueryInterface(IID_PPV_ARGS(&pDxgiFactory6))))
+    {
+        nvrhi::RefCountPtr<IDXGIAdapter1> adapter;
+        for (UINT i = 0; SUCCEEDED(pDxgiFactory6->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter))); i++)
+        {
+            candidates.push_back(adapter);
+            adapter = nullptr;
+        }
+    }
+    else
+    {
+        // Older DXGI: sort adapters by the amount of dedicated video memory
+        nvrhi::RefCountPtr<IDXGIAdapter1> adapter;
+        for (UINT i = 0; SUCCEEDED(m_DxgiFactory2->EnumAdapters1(i, &adapter)); i++)
+        {
+            candidates.push_back(adapter);
+            adapter = nullptr;
+        }
+
+        std::stable_sort(candidates.begin(), candidates.end(),
+            [](const nvrhi::RefCountPtr<IDXGIAdapter1>& a, const nvrhi::RefCountPtr<IDXGIAdapter1>& b)
+            {
+                DXGI_ADAPTER_DESC1 descA, descB;
+                a->GetDesc1(&descA);
+                b->GetDesc1(&descB);
+                return descA.DedicatedVideoMemory > descB.DedicatedVideoMemory;
+            });
+    }
+
+    // Pick the first hardware adapter which supports D3D12
+    for (const nvrhi::RefCountPtr<IDXGIAdapter1>& adapter : candidates)
+    {
+        DXGI_ADAPTER_DESC1 desc;
+        if (FAILED(adapter->GetDesc1(&desc)) || (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE))
+            continue;
+
+        if (SUCCEEDED(D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_11_0, __uuidof(ID3D12Device), nullptr)))
+        {
+            m_DxgiAdapter = nvrhi::RefCountPtr<IDXGIAdapter>(adapter.Get());
+
+            char adapterName[128];
+            WideCharToMultiByte(CP_UTF8, 0, desc.Description, -1, adapterName, sizeof(adapterName), nullptr, nullptr);
+            S3D_DBGPRINT("Info: Using adapter \"%s\" (%llu MB dedicated video memory)\n", adapterName, (unsigned long long)(desc.DedicatedVideoMemory >> 20));
+            (void)adapterName;
+            return;
+        }
+    }
+
+    S3D_DBGPRINT("Error: Cannot find any DXGI adapter supporting D3D12.\n");
 }
 
 const bool RendererNVRHID3D12::CreateSwapChain(void* hWnd)
@@ -438,7 +626,7 @@ const bool RendererNVRHID3D12::CreateSwapChain(void* hWnd)
     m_SwapChainDesc.BufferUsage = DXGI_USAGE_SHADER_INPUT | DXGI_USAGE_RENDER_TARGET_OUTPUT;
     m_SwapChainDesc.BufferCount = 3;
     m_SwapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-    m_SwapChainDesc.Flags = 0; // TODO: consider using DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH?
+    m_SwapChainDesc.Flags = 0; // TODO (exclusive fullscreen): consider using DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH
 
     m_SwapChainDesc.Format = nvrhi::d3d12::convertFormat(SwapChainFormat);
 
@@ -555,6 +743,9 @@ void RendererNVRHID3D12::DestroyDeviceAndSwapchain()
     }
 
     m_SwapChainBuffers.clear();
+
+    // The GPU is idle at this point (see ReleaseRenderTargets())
+    m_pTimestampQueries.reset();
 
     m_FrameFence = nullptr;
     m_SwapChain = nullptr;

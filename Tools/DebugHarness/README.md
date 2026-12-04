@@ -10,11 +10,15 @@ Runs GITechDemo under a minimal Win32 debugger written in C# (compiled on the fl
 - continues past breakpoints and D3D12 debug layer breaks, logging them;
 - logs the text of CRT assert dialogs and dismisses them ("Ignore");
 - logs symbolized call stacks and the faulting module for exceptions;
-- optionally resizes the window, takes a screenshot and closes the app.
+- logs window size changes (GITechDemo shows its window once loading is done);
+- optionally resizes the window, takes a screenshot and closes the app;
+- if the app doesn't exit within `-TimeoutSeconds` (default 30) after being closed, logs the main thread's call stack and terminates it.
 
 ```powershell
-.\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-Tag name]
+.\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-TimeoutSeconds 30] [-Tag name]
 ```
+
+`PrintWindow` (used for screenshots) blocks while the app's main thread is busy, e.g. during the first Debug frames, where GPU-based validation makes pipeline creation slow. That delays the harness actions scheduled after it.
 
 The app must have been built for the given configuration (x64). Outputs go to `Output\log_<Tag>.txt` and `Output\shot_<Tag>.png`; `Output\` is ignored by git.
 

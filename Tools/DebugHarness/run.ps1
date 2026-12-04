@@ -12,7 +12,8 @@ param(
     [int]$ShotSeconds = 40,
     [int]$CloseSeconds = 50,
     [string]$Tag = "nvrhi",
-    [int]$ResizeSeconds = 0
+    [int]$ResizeSeconds = 0,
+    [int]$TimeoutSeconds = 30   # time allowed for the app to exit after closing it, before it's terminated (the main thread's call stack is logged)
 )
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $exe = "$root\Bin\x64\$Config\GITechDemo\GITechDemo_x64_$Config.exe"
@@ -20,5 +21,6 @@ $out = "$PSScriptRoot\Output"
 New-Item -ItemType Directory -Force $out | Out-Null
 Add-Type -Path "$PSScriptRoot\DebugHarness.cs" -ReferencedAssemblies System.Drawing,System.Windows.Forms
 [DebugHarness]::resizeSeconds = $ResizeSeconds
+[DebugHarness]::timeoutSeconds = $TimeoutSeconds
 [DebugHarness]::Run($exe, "$root\Data", "$out\log_$Tag.txt", "$out\shot_$Tag.png", $ShotSeconds, $CloseSeconds, "") | Out-Null
 "log: $out\log_$Tag.txt"

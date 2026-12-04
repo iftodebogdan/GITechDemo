@@ -213,10 +213,6 @@ void GITechDemo::LoadResources(unsigned int thId, unsigned int thCount)
     if (!pFW)
         return;
 
-    // TODO: fix multi-threaded resource loading
-    if (Renderer::GetInstance()->GetAPI() == API_NVRHI_D3D12 && thId != 0)
-        return;
-
     bool bAllInitialized = false;
     do
     {
@@ -268,11 +264,6 @@ void GITechDemo::LoadResources(unsigned int thId, unsigned int thCount)
 
             // Misc. resources
             RenderScheme::AllocateResources();
-
-            // TODO: this looks silly, but some resources aren't bound on creation (i.e. the GPU resource isn't created)
-            // this is currently useful for debugging, but should be moved to a better spot
-            Renderer::GetInstance()->GetResourceManager()->UnbindAll();
-            Renderer::GetInstance()->GetResourceManager()->BindAll();
 
             bExtraResInit = true;
 

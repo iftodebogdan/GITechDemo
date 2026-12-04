@@ -42,6 +42,44 @@ namespace Synesthesia3D
     class TextureNVRHI;
     class RenderTargetNVRHI;
 
+    /**
+     * @brief   GPU timestamp queries, used by the profiler to measure GPU timings.
+     *
+     * @details NVRHI's timer queries only provide durations, whereas the profiler (see @ref GPUProfileMarkerResult)
+     *          also provides start/end times, so timestamps are implemented natively by each graphics API.
+     *
+     *          Queries are organized in a ring of frame slots (one per frame that can be in flight), each with a fixed
+     *          number of timestamps. Timestamps are written in the frame command list, resolved into CPU readable memory
+     *          at the end of the frame, and become available once the GPU has finished the frame.
+     */
+    class GPUTimestampQueriesNVRHI
+    {
+    public:
+        virtual ~GPUTimestampQueriesNVRHI() {}
+
+        // Number of frame slots and number of timestamps in each frame slot
+        virtual const unsigned int GetFrameSlotCount() const PURE_VIRTUAL;
+        virtual const unsigned int GetTimestampsPerFrameSlot() const PURE_VIRTUAL;
+
+        // Records a timestamp in the command list
+        virtual void WriteTimestamp(nvrhi::ICommandList* const commandList, const unsigned int frameSlot, const unsigned int timestamp) PURE_VIRTUAL;
+
+        // Records the copy of the first timestampCount timestamps of the frame slot into CPU readable memory
+        virtual void Resolve(nvrhi::ICommandList* const commandList, const unsigned int frameSlot, const unsigned int timestampCount) PURE_VIRTUAL;
+
+        // Called after the command list containing the frame's timestamps has been submitted
+        virtual void SignalFrameSubmitted(const unsigned long long frameIndex) PURE_VIRTUAL;
+
+        // Whether the GPU has finished the given frame (i.e. its resolved timestamps can be read)
+        virtual const bool IsFrameComplete(const unsigned long long frameIndex) const PURE_VIRTUAL;
+
+        // Resolved timestamps of a frame slot, in ticks (see GetFrequency())
+        virtual const unsigned long long* const GetTimestamps(const unsigned int frameSlot) const PURE_VIRTUAL;
+
+        // Timestamp ticks per second
+        virtual const unsigned long long GetFrequency() const PURE_VIRTUAL;
+    };
+
     class RendererNVRHI : public Renderer
     {
     protected:
@@ -121,6 +159,9 @@ namespace Synesthesia3D
 
         // Compiles HLSL source code (used for internal shaders)
         nvrhi::ShaderHandle CompileInternalShader(const char* const source, const char* const entryPoint, const nvrhi::ShaderType type, const char* const debugName);
+
+        // GPU timestamp queries for the profiler (nullptr if not supported by the graphics API backend)
+        virtual GPUTimestampQueriesNVRHI* const GetGPUTimestampQueries() const { return nullptr; }
 
     protected:
         virtual nvrhi::IFramebuffer* const GetBackBufferFramebuffer(const bool srgb) const PURE_VIRTUAL;
