@@ -60,6 +60,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\RenderTargetNVRHI.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\ResourceManagerNVRHI.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\SamplerStateNVRHI.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\ShaderCompilerNVRHI.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\ShaderProgramNVRHI.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\TextureNVRHI.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\VertexBufferNVRHI.cpp" />
@@ -160,6 +161,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\RenderTargetNVRHI.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\ResourceManagerNVRHI.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\SamplerStateNVRHI.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\ShaderCompilerNVRHI.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\ShaderProgramNVRHI.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\TextureNVRHI.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\VertexBufferNVRHI.h" />

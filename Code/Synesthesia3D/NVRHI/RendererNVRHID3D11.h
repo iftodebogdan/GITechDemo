@@ -72,6 +72,7 @@ namespace Synesthesia3D
 
         GPUTimestampQueriesNVRHI* const GetGPUTimestampQueries() const override { return m_pTimestampQueries.get(); }
         const char* const GetShaderTargetDefine() const override { return "NVRHI_D3D11"; }
+        const ShaderBytecodeFormat GetShaderBytecodeFormat() const override { return ShaderBytecodeFormat::DXBC; }
 
     private:
         std::unique_ptr<GPUTimestampQueriesNVRHI> m_pTimestampQueries;

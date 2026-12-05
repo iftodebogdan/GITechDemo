@@ -14,6 +14,10 @@ Runs GITechDemo under a minimal Win32 debugger written in C# (compiled on the fl
 - optionally resizes the window, takes a screenshot and closes the app;
 - if the app doesn't exit within `-TimeoutSeconds` (default 30) after being closed, logs the main thread's call stack and terminates it.
 
+The app is started with `_NO_DEBUG_HEAP=1`. Otherwise Windows uses its debug heap for processes started under a debugger, which serializes allocations across threads and made the multi-threaded DXC shader compilation ~30 times slower. Visual Studio disables the debug heap by default as well.
+
+Window size changes can be logged slightly out of order, with later timestamps than the lines that follow them. Use the earliest `window` line as the load time indicator.
+
 ```powershell
 .\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-TimeoutSeconds 30] [-Tag name] [-AppArgs "-api nvrhi_d3d11"]
 ```

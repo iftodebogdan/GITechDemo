@@ -151,6 +151,9 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\VertexBufferNVRHI.cpp">
       <Filter>NVRHI</Filter>
     </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\ShaderCompilerNVRHI.cpp">
+      <Filter>NVRHI</Filter>
+    </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\ShaderProgramNVRHI.cpp">
       <Filter>NVRHI</Filter>
     </ClCompile>
@@ -448,6 +451,9 @@
       <Filter>NVRHI</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\VertexBufferNVRHI.h">
+      <Filter>NVRHI</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\ShaderCompilerNVRHI.h">
       <Filter>NVRHI</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\ShaderProgramNVRHI.h">

@@ -282,8 +282,8 @@ const bool RendererNVRHID3D12::CreateDevice()
     VLDDisable();
 #endif
 
-    // Use the highest supported feature level. The shaders are compiled to Shader Model 5.0 DXBC,
-    // so feature level 11_0 (the minimum supported by D3D12) is sufficient.
+    // Use the highest supported feature level. Feature level 11_0 (the minimum supported by D3D12) is sufficient:
+    // the shaders are compiled to Shader Model 6.0 DXIL, which is checked for separately below.
     const D3D_FEATURE_LEVEL featureLevels[] =
     {
         D3D_FEATURE_LEVEL_12_1,
@@ -312,6 +312,17 @@ const bool RendererNVRHID3D12::CreateDevice()
         S3D_VALIDATE_HRESULT(hr);
         S3D_DBGPRINT("Error: D3D12CreateDevice failed, error code = 0x%08x", hr);
         assert(false);
+        return false;
+    }
+
+    // Shaders are compiled to Shader Model 6.0 (see ShaderCompilerNVRHI)
+    D3D12_FEATURE_DATA_SHADER_MODEL shaderModel = { D3D_SHADER_MODEL_6_0 };
+    if (FAILED(m_Device12->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &shaderModel, sizeof(shaderModel))) ||
+        shaderModel.HighestShaderModel < D3D_SHADER_MODEL_6_0)
+    {
+        S3D_DBGPRINT("Error: the D3D12 device doesn't support Shader Model 6.0\n");
+        assert(false);
+        m_Device12 = nullptr;
         return false;
     }
 

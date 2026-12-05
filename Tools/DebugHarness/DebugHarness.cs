@@ -173,6 +173,10 @@ public static class DebugHarness
         PROCESS_INFORMATION pi;
         string cmdLine = "\"" + exe + "\"" + (string.IsNullOrEmpty(appArgs) ? "" : " " + appArgs);
         Log("command line: " + cmdLine);
+        // Processes started under a debugger use the Windows debug heap, which serializes allocations across threads and
+        // made multi-threaded DXC shader compilation ~30 times slower. Visual Studio disables it by default too.
+        // The app inherits this environment variable.
+        Environment.SetEnvironmentVariable("_NO_DEBUG_HEAP", "1");
         if (!CreateProcess(exe, cmdLine, IntPtr.Zero, IntPtr.Zero, false, DEBUG_ONLY_THIS_PROCESS, IntPtr.Zero, cwd, ref si, out pi))
         { Log("CreateProcess failed " + Marshal.GetLastWin32Error()); log.Close(); return 1; }
         hProcess = pi.hProcess; processId = pi.dwProcessId;

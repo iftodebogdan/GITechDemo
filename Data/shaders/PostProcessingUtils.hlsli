@@ -39,7 +39,10 @@ namespace PostProcessingUtils
     //////////////////////////////////////////
     static const float3 REC709LumaCoef = float3(0.2126f, 0.7152f, 0.0722f);
     static const float3 REC601LumaCoef = float3(0.299f, 0.587f, 0.114f);
-    static const float3 LumaCoef = REC601LumaCoef;
+    // The coefficients in use (REC601LumaCoef). NB: the values are repeated instead of initializing it with
+    // REC601LumaCoef: DXC compiles initializers which read other variables into initialization functions, whose debug
+    // information the D3D12 debug layer reports as invalid ("!dbg attachment points at wrong subprogram for function").
+    static const float3 LumaCoef = float3(0.299f, 0.587f, 0.114f);
     ////////////////////////////////////////////////////////////////
 
     static const float InterleavedGridSizeRcp = 0.125f;

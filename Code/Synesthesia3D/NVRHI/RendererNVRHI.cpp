@@ -33,8 +33,7 @@ using namespace Synesthesia3D;
 #include "renderdoc_app.h"
 #endif
 
-#include <d3dcompiler.h>
-#pragma comment(lib, "d3dcompiler.lib")
+#include "ShaderCompilerNVRHI.h"
 
 #include "ResourceManagerNVRHI.h"
 #include "RenderStateNVRHI.h"
@@ -109,16 +108,6 @@ namespace
         "{                                                                              \n"
         "    return SrcMip.SampleLevel(LinearClampSampler, texCoord, 0.f);              \n"
         "}                                                                              \n";
-
-    template<typename T>
-    struct ComPtr
-    {
-        T* p = nullptr;
-        ~ComPtr() { if (p) p->Release(); }
-        T** operator&() { return &p; }
-        T* operator->() const { return p; }
-        operator T*() const { return p; }
-    };
 
     struct DefaultMessageCallback : public nvrhi::IMessageCallback
     {
@@ -344,22 +333,20 @@ void RendererNVRHI::ReleaseDeviceObjects()
 
 nvrhi::ShaderHandle RendererNVRHI::CompileInternalShader(const char* const source, const char* const entryPoint, const nvrhi::ShaderType type, const char* const debugName)
 {
-    UINT flags = 0;
-#if defined(_DEBUG)
-    flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
-#else
-    flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
-#endif
+    ShaderCompileDesc compileDesc;
+    compileDesc.eFormat = GetShaderBytecodeFormat();
+    compileDesc.eStage = type;
+    compileDesc.szEntryPoint = entryPoint;
+    compileDesc.pSource = source;
+    compileDesc.szSourceName = debugName;
 
-    ComPtr<ID3DBlob> pCode;
-    ComPtr<ID3DBlob> pErrors;
-    const HRESULT hr = D3DCompile(source, strlen(source), debugName, nullptr, nullptr, entryPoint,
-        type == nvrhi::ShaderType::Vertex ? "vs_5_0" : "ps_5_0", flags, 0, &pCode, &pErrors);
+    ShaderCompileResult result;
+    const bool compiled = ShaderCompilerNVRHI::Compile(compileDesc, result);
 
-    if (pErrors)
-        S3D_DBGPRINT("%s\n", (const char*)pErrors->GetBufferPointer());
+    if (!result.szMessages.empty())
+        S3D_DBGPRINT("%s\n", result.szMessages.c_str());
 
-    if (FAILED(hr) || !pCode)
+    if (!compiled)
     {
         assert(false);
         return nullptr;
@@ -370,7 +357,7 @@ nvrhi::ShaderHandle RendererNVRHI::CompileInternalShader(const char* const sourc
     desc.debugName = debugName;
     desc.entryName = entryPoint;
 
-    return m_pDevice->createShader(desc, pCode->GetBufferPointer(), pCode->GetBufferSize());
+    return m_pDevice->createShader(desc, result.arrBytecode.data(), result.arrBytecode.size());
 }
 
 void RendererNVRHI::ExecuteCommands(const std::function<void(nvrhi::ICommandList*)>& recordFn)

@@ -39,7 +39,7 @@ It is written so that a new session (human or AI) can pick up the work without r
        - braces around a `case` in `UI.hlsl`;
        - explicit array sizes for the RSM kernel copies.
      - The backend drops `/Gec`, matches the reflected `Name.Texture`/`Name.Sampler`, and creates real `Texture1D`s (no more W×1 2D textures, nor the `sampler1D` preprocessing hack).
-  3. DXC (DXIL SM 6.0) for D3D12, through `dxcompiler.dll`. FXC stays only for D3D11, which needs DXBC, and for the D3D9 backend (SM3). Make the reflection backend-neutral, with D3D11/D3D12 reflection sharing one walker.
+  3. DXC (DXIL SM 6.0) for D3D12, through `dxcompiler.dll`. **Done**, see "D3D12 compiles shaders with DXC (DXIL)". FXC stays only for D3D11, which needs DXBC, and for the D3D9 backend (SM3). Make the reflection backend-neutral, with D3D11/D3D12 reflection sharing one walker.
   4. The SPIR-V compile path and SPIRV-Reflect reflection:
      - `-fvk-use-dx-layout`, so the SM5 repack tables stay valid;
      - PS resources in descriptor set 1, via `-auto-binding-space 1`;
@@ -72,7 +72,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 - Third-party dependencies are vendored in `Code/Synesthesia3D/External/`, each with its license and (for the ones added during the port) a README with version and source: NVRHI (prebuilt), `DXC`, `VulkanValidation`, `SPIRV-Reflect`, RenderDoc, VLD, D3D9/D3D9On12 headers, gmtl, lz4.
   - The Synesthesia3D post-build step copies the DLLs to the output folder. All x64 configurations get `dxcompiler.dll` and `dxil.dll`; Debug x64 also gets the validation layer in `VulkanLayers/`.
   - The Vulkan loader (`vulkan-1.dll`) comes with the GPU driver. NVRHI loads it dynamically, so no Vulkan SDK is needed to build or run.
-- Libraries linked through `#pragma comment`: NVRHI (`RendererNVRHI.cpp`), `dxgi` (`RendererNVRHIDXGI.cpp`), `d3d12` (`RendererNVRHID3D12.cpp`), `d3d11` (`RendererNVRHID3D11.cpp`), `d3dcompiler` (`RendererNVRHI.cpp`, `ShaderProgramNVRHI.cpp`), `dxguid` (`ShaderProgramNVRHI.cpp`, and `RendererNVRHIDXGI.cpp` in Debug).
+- Libraries linked through `#pragma comment`: NVRHI (`RendererNVRHI.cpp`), `dxgi` (`RendererNVRHIDXGI.cpp`), `d3d12` (`RendererNVRHID3D12.cpp`), `d3d11` (`RendererNVRHID3D11.cpp`), `d3dcompiler` (`ShaderCompilerNVRHI.cpp`), `dxguid` (`ShaderCompilerNVRHI.cpp`, and `RendererNVRHIDXGI.cpp` in Debug). DXC (`dxcompiler.dll`, `dxil.dll`) isn't linked: `ShaderCompilerNVRHI` loads it at runtime from the directory of the Synesthesia3D DLL.
 - Run with the working directory set to `Data/`. Output goes to `Bin/x64/<Config>/GITechDemo/`.
 - `Profile` = optimized build with profile markers (`ENABLE_PROFILE_MARKERS`) and no debug layers. Use it for PIX/RenderDoc captures and timings.
   `Debug` = D3D12 debug layer + GPU-based validation + NVRHI validation layer (slow: ~100 ms/frame at 1440p, ~40 s first frame). On D3D11: D3D11 debug layer + NVRHI validation layer, with no GPU-based validation (~30 ms/frame, no first frame stall).
@@ -85,7 +85,8 @@ It is written so that a new session (human or AI) can pick up the work without r
 | `RendererNVRHIDXGI.*` | Shared base of the DXGI backends (D3D11/D3D12). DXGI factory, adapter selection (high-performance GPU), swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device removal detection and device recreation (`IsDeviceLost()`, `RecreateDevice()`), and device caps (primary display modes, pixel formats). The API-specific parts are hooks: device creation, back buffer handles, GPU drain, frame pacing and format support. |
 | `RendererNVRHID3D12.*` | D3D12 hooks: device (highest feature level from 12_1 down to 11_0; debug layer, GPU-based validation, info queue), queues, back buffer handles, frame pacing (fence events per back buffer), GPU drain, format support, GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
 | `RendererNVRHID3D11.*` | D3D11 hooks: device (feature level 11_1 or 11_0; debug layer, info queue; multithread protected immediate context), back buffer handle (buffer 0 only), frame pacing (`IDXGIDevice1::SetMaximumFrameLatency(3)`), GPU drain (`ClearState()` + `Flush()`), format support, GPU timestamp queries (`GPUTimestampQueriesD3D11`). `SupportsConcurrentCommandLists()` returns false (see Threading). |
-| `ShaderProgramNVRHI.*` | Runtime FXC compilation, D3D11 shader reflection, SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers (sizes rounded up to 256 bytes). Keeps the bytecode, so its GPU objects can be recreated without recompiling (`CreateDeviceObjects()`/`ReleaseDeviceObjects()`). |
+| `ShaderCompilerNVRHI.*` | Runtime shader compilation and the matching reflection interfaces. FXC for DXBC (D3D11); DXC for DXIL (D3D12), from the vendored `dxcompiler.dll`, loaded at runtime. Thread safe. |
+| `ShaderProgramNVRHI.*` | Compilation through `ShaderCompilerNVRHI` (format from `RendererNVRHI::GetShaderBytecodeFormat()`), shader reflection (one walker for the D3D11 and D3D12 reflection interfaces), SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers (sizes rounded up to 256 bytes). Keeps the bytecode, so its GPU objects can be recreated without recompiling (`CreateDeviceObjects()`/`ReleaseDeviceObjects()`). |
 | `TextureNVRHI.*` | Texture creation/upload, typeless resources for sRGB/depth views, mip-dirty tracking for render targets, cached mip generation framebuffers/binding sets. |
 | `RenderTargetNVRHI.*` | Render target stack integration; framebuffers created lazily, linear + sRGB variants, rebuilt when the attachments' GPU resources change. |
 | `VertexFormatNVRHI.*` | Input layouts per (vertex format, vertex shader), with dummy elements for shader inputs not provided by the vertex format. |
@@ -96,7 +97,10 @@ It is written so that a new session (human or AI) can pick up the work without r
 | `MappingsNVRHI.*` | Format/enum mapping tables, sRGB format variants. |
 
 Key design points (details in the history sections):
-- **Shaders:** compiled with FXC (`D3DCompileFromFile`) to `vs_5_0`/`ps_5_0` (D3D12 moves to DXC in step 3 of the Vulkan plan).
+- **Shaders:** compiled at runtime by `ShaderCompilerNVRHI`, concurrently on the resource loading threads.
+  - D3D11 uses FXC: `vs_5_0`/`ps_5_0` DXBC.
+  - D3D12 uses DXC: `vs_6_0`/`ps_6_0` DXIL, signed by `dxil.dll`. Device creation fails if Shader Model 6.0 isn't supported.
+  - Debug/Profile builds embed debug information for PIX/RenderDoc (DXC `-Zi -Qembed_debug`, FXC `D3DCOMPILE_DEBUG`).
   - The engine has no shader abstraction layer. Shaders must use SM4+ syntax on NVRHI, and can identify their target through the defines `HLSL`, `VERTEX`/`PIXEL`, `DEBUG` (Debug/Profile), `NVRHI` and `NVRHI_D3D11`/`NVRHI_D3D12` (`RendererNVRHI::GetShaderTargetDefine()`).
   - **`D3D9` must not be defined**: the D3D9 backend defines it, and shaders use it to select D3D9 code such as the half-pixel offset fix-up.
   - GITechDemo's shaders work on every backend through the client's own texture sampling layer in `Data/shaders/Common.hlsli`: `Sampler2D` etc. and `SampleTexture()`/`SampleTextureLevel()`. They compile with FXC SM3/SM5 and DXC DXIL/SPIR-V (`Tools/ShaderCheck/check.ps1`).
@@ -122,6 +126,11 @@ Key design points (details in the history sections):
   - Logs display mode changes of the primary display (e.g. exclusive fullscreen mode switches).
   - If the app doesn't exit within `TimeoutSeconds` after being closed, logs the main thread's call stack and terminates it.
   - Note: `PrintWindow` blocks while the app's main thread is busy (e.g. the first Debug frames, where GPU-based validation makes pipeline creation take ~40 s), which delays the following harness actions.
+  - The app is started with `_NO_DEBUG_HEAP=1`.
+    - Processes started under a debugger otherwise use the Windows debug heap, which serializes allocations across threads. Concurrent DXC compilations were ~30× slower with it: 4.6 s instead of 0.2 s for all shaders.
+    - Visual Studio disables the debug heap by default too.
+    - Use the same variable when timing a run under a custom debugger.
+  - Window size changes are sometimes logged out of order (with a later timestamp). Use the earliest `window` line as the load time.
   - Continues past debug-layer breaks (exception `0x87A`) and breakpoints.
   - Logs and dismisses CRT assert dialogs.
   - Logs symbolized call stacks and the faulting module on exceptions.
@@ -165,7 +174,14 @@ Key design points (details in the history sections):
   - `D3D12Core.dll` under the adapter probing in `SelectAdapter()`;
   - `ole32.dll`.
 
-  On D3D11, it reports 3 `ole32.dll` allocations inside `D3D11CreateDevice()` (adapter probing and device creation). The count varies from run to run. VLD then hits a first-chance access violation inside `vld_x64.dll` itself. None of this is in our code, and the process exits normally. D3D9 runs reported no leaks at the console session. Over Remote Desktop they report 6 `ole32.dll` allocations under `LoadLibraryExW()`, the same with and without the shader changes of "Shaders compile with DXC: client texture sampling layer, real 1D textures".
+  On D3D11, it reports 3 `ole32.dll` allocations inside `D3D11CreateDevice()` (adapter probing and device creation). The count varies from run to run. VLD then hits a first-chance access violation inside `vld_x64.dll` itself.
+
+  Since D3D12 uses DXC:
+  - D3D12 Debug runs hit the same access violation on exit, before VLD prints its leak count.
+  - VLD logs a few "New allocation at already allocated address" messages while the first frames create their pipelines. That's the D3D12 runtime processing DXIL; pausing VLD around pipeline creation didn't help.
+  - DXC itself is excluded from leak detection, see "D3D12 compiles shaders with DXC (DXIL)".
+
+  None of this is in our code, and the process exits normally. D3D9 runs reported no leaks at the console session. Over Remote Desktop they report 6 `ole32.dll` allocations under `LoadLibraryExW()`, the same with and without the shader changes of "Shaders compile with DXC: client texture sampling layer, real 1D textures".
 
 ### Performance notes (for later; no optimization work planned yet)
 
@@ -176,6 +192,11 @@ Key design points (details in the history sections):
     - In the later D3D11/D3D12 comparison it measured 0.64 ms (D3D11) and 0.68 ms (D3D12), so re-measure on the original frame first.
     - The difference may have come from the view, or from the constant buffer sizes, which have since been rounded up to 256 bytes. Candidates to check in PIX: texture formats and sampling of the RSM inputs, sampler state (filtering, mips), and constant buffer layout/size of the repacked SM3 constants.
   - Shadow Map for Directional Light is faster on NVRHI (0.21 vs 1.02 ms on D3D9).
+- **D3D12 with DXC vs FXC shaders** (same frame, Profile, 1440p): the per-pass GPU times are within ~2% (SSR 2.10 vs 2.14 ms, SSAO, Depth of Field, Directional Light Volume), **except Indirect Light: 1.01 ms with DXC vs 0.83 ms with FXC**.
+  - The RSM shaders read the kernel straight from the constant buffer (no local array copy in the DXIL).
+  - The code generation is the same with and without `-Zi`.
+  - So it's down to DXC's code generation vs FXC's, to be looked at with the other Indirect Light notes above.
+- **Load time** (harness, Profile, until the window is shown): D3D12 3.7 s with DXC, D3D11 2.7 s with FXC. Debug D3D12: 2.3 s. Under the Windows debug heap, concurrent DXC compilations were ~30× slower, see "Verification tooling".
 
 ---
 
@@ -1080,3 +1101,103 @@ Second step of the Vulkan backend plan (see "Current state"). Visual output is u
   - D3D11 (with a resize) and D3D12 (with a resize): no debug layer, GPU-based validation or NVRHI validation messages.
   - D3D9 (`-api d3d9`): D3DX compiles the shaders at runtime, and the frame renders correctly (screen grab over Remote Desktop).
   - VLD reported the known `ole32.dll` leaks (D3D11: 3, D3D12: 1, D3D9: 6). D3D9 reports the same 6 with HEAD's shaders, so they're environmental (Remote Desktop session), see "Known limitations".
+
+---
+
+## D3D12 compiles shaders with DXC (DXIL)
+
+```
+Compile D3D12 shaders with DXC (DXIL), keep FXC for D3D11
+
+Step 3 of the Vulkan plan: the shaders now go through the compiler that
+Vulkan will use (DXC), on a backend that PIX can debug. D3D11 needs
+DXBC, so it keeps FXC.
+
+A new ShaderCompilerNVRHI module compiles shaders with FXC (DXBC) or
+with the vendored DXC (DXIL SM 6.0, loaded from the Synesthesia3D DLL's
+directory), for both the client's shader programs and the renderer's
+internal shaders. The backends choose the format through
+RendererNVRHI::GetShaderBytecodeFormat(). Shader reflection uses one
+walker for the D3D11 and D3D12 reflection interfaces. D3D12 device
+creation now checks for Shader Model 6.0 support.
+
+Visual Leak Detector is paused while DXC runs: it misattributes DXC's
+allocations, and tracking them made Debug loading take ~45 s longer.
+Two static shader constants are now written as plain constant
+expressions, because their DXC-generated initialization functions made
+the D3D12 debug layer print debug information errors to the console.
+
+The debug harness starts the app with _NO_DEBUG_HEAP=1: under the
+Windows debug heap, concurrent DXC compilations were ~30 times slower.
+```
+
+Third step of the Vulkan backend plan (see "Current state").
+
+### Engine changes (`Code/Synesthesia3D/NVRHI`)
+
+- **New `ShaderCompilerNVRHI.{h,cpp}`** (in `Synesthesia3D.vcxitems`), which compiles a `ShaderCompileDesc` (format, stage, entry point, file or source string, defines) into a `ShaderCompileResult` (bytecode, DXIL reflection data, messages).
+  - **DXBC:** FXC, through `D3DCompileFromFile()`/`D3DCompile()` (moved here from `ShaderProgramNVRHI`/`RendererNVRHI`), with the same flags as before.
+  - **DXIL:** DXC, through `IDxcCompiler3`, with `vs_6_0`/`ps_6_0` and the default include handler (includes are relative to the source file).
+    - Flags: Debug `-Od`, Profile/Release `-O3`. Debug and Profile also get `-Zi -Qembed_debug`, so that PIX shows the source.
+    - Reflection comes from `DXC_OUT_REFLECTION` and `IDxcUtils::CreateReflection()`.
+  - **Loading `dxcompiler.dll`:** loaded on first use, by full path from the directory of the Synesthesia3D DLL (where the post-build step copies it), so that another `dxcompiler.dll` on the search path can't be used instead. `dxil.dll` (DXIL signing) is loaded from the same directory right after.
+  - **Reflection:** `ReflectDXBC()`/`ReflectDXIL()` create the `ID3D11ShaderReflection`/`ID3D12ShaderReflection` interface and pass it to a callback, so that no DXC object outlives the VLD pause (see below).
+  - **Threading:** compilation runs concurrently on the resource loading threads. Each DXC compilation creates its own `IDxcUtils`/`IDxcCompiler3`, since DXC objects aren't thread safe. Reusing them per thread made no measurable difference.
+- **`ShaderProgramNVRHI`:**
+  - `Compile()` fills a `ShaderCompileDesc` with the defines it used before, and takes the format from `RendererNVRHI::GetShaderBytecodeFormat()`.
+  - `Reflect()` uses `ReflectD3D<Traits>()`, the previous reflection code as a template over `ReflectionD3D11`/`ReflectionD3D12` traits (the two interfaces only differ in their type names). `GetTypeSizeSM5()`, `BuildRepackTable()` and `GetInputType()` are templates too.
+- **`RendererNVRHI`:**
+  - new pure virtual `GetShaderBytecodeFormat()`: `DXBC` in `RendererNVRHID3D11`, `DXIL` in `RendererNVRHID3D12`;
+  - `CompileInternalShader()` (mip generation shaders) uses `ShaderCompilerNVRHI` with the same format, so a D3D12 pipeline never mixes DXBC and DXIL.
+- **`RendererNVRHID3D12::CreateDevice()`** checks `D3D12_FEATURE_SHADER_MODEL` for 6.0, and fails device creation otherwise.
+
+### Visual Leak Detector and DXC (Debug builds)
+
+- **The symptoms**, while tracking DXC's allocations:
+  - VLD logged hundreds of "New allocation at already allocated address" messages and reported DXC's lifetime allocations as leaks.
+  - It crashed on exit.
+  - It made Debug loading take ~47 s instead of ~2 s, the window showing at 47.7 s.
+- `VLDDisableModule()` on `dxcompiler.dll`/`dxil.dll` had no effect.
+- **The fix:** `ShaderCompilerNVRHI` pauses VLD on the current thread (`VLDDisable()`/`VLDRestore()`, `DXCLeakDetectionPause`) for the whole lifetime of the DXC objects of a compilation or reflection.
+- **What's left on D3D12 Debug**, all in the D3D12 runtime and VLD, see "Known limitations":
+  - a few "already allocated" messages during the first frames' pipeline creation (pausing VLD around `createGraphicsPipeline()` didn't help);
+  - VLD's known first-chance access violation on exit.
+
+### Debug-only console output from the D3D12 debug layer
+
+- **The output:** Debug D3D12 runs printed LLVM debug information verifier messages to the console (stderr): "!dbg attachment points at wrong subprogram for function".
+- **Where it comes from:**
+  - `dxc.exe` with the same flags doesn't print them, and its output does contain the debug information.
+  - The D3D12 runtime/debug layer prints them while processing the DXIL (more of them with GPU-based validation, but some without it too).
+- **The cause:** all of them were about the initialization functions that DXC generates for two `static const` variables whose initializers aren't constant expressions:
+  - `PostProcessingUtils::LumaCoef = REC601LumaCoef` (reads another variable);
+  - `CSM::CascadesPerRow = ceil(sqrt(CascadeCount))` (function calls).
+- **The fix (client shader change, D3D9-compatible):**
+  - `LumaCoef` now repeats the REC.601 values;
+  - `CascadesPerRow` is set to 2 directly (owner change), since `CascadeCount` is hardcoded to 4 anyway.
+
+  A comment in `PostProcessingUtils.hlsli` explains why. stderr is now empty on Debug D3D12, and the D3D9 SM3 output of all 58 entry points is identical to before.
+
+### Debug harness
+
+- **`DebugHarness.cs`** starts the app with `_NO_DEBUG_HEAP=1`.
+  - Under the Windows debug heap, which Windows uses for processes started under a debugger, concurrent DXC compilations took ~30× longer.
+  - Measured in Profile on D3D12, 58 entry points on 24 loading threads, from the first to the last compilation:
+
+    | | Concurrent | Serialized with a mutex |
+    |---|---|---|
+    | Debug heap | 4.6 s (window at 9.4 s) | 2.4 s |
+    | `_NO_DEBUG_HEAP=1` | **0.2 s** (window at 3.0 s) | 1.0 s |
+
+  - Visual Studio disables the debug heap by default as well, so only the harness was affected. That's why DXC isn't serialized.
+- **`README.md`** documents this, and the out-of-order window size lines (use the earliest one).
+
+### Testing
+
+- Debug, Profile and Release x64 build. ShaderCheck: all four targets compile all 58 entry points without warnings.
+- **Profile, D3D12:** frame identical to the FXC version (screenshot time shifted by the longer load time to get the same camera position), no errors.
+  - GPU times are within ~2% per pass, except Indirect Light (1.01 vs 0.83 ms), see "Performance notes".
+  - Window shown after 3.7 s.
+- **Profile, D3D11** (still FXC, through the new module): no errors, window shown after 2.7 s.
+- **Debug, D3D12 and D3D11** (with resizes): no debug layer, GPU-based validation or NVRHI validation messages. Window shown after 2.3 s (D3D12) and 1.7 s (D3D11).
+- Not tested: a PIX capture of the DXIL shaders (source view through the embedded debug information).

@@ -33,7 +33,7 @@ namespace CSM
     // directly in the shader, instead of from the
     // application (so that they are known at compile time)
     // NB: Also, we don't want to waste ALU calculating them
-    static const int CascadesPerRow = ceil(sqrt(CascadeCount)); // Number of cascades per row
+    static const int CascadesPerRow = 2; // Number of cascades per row i.e. ceil(sqrt(CascadeCount))
     static const float CascadeNormSize = 1.f / CascadesPerRow;    // Normalized size of a cascade, i.e. 1.f / CascadesPerRow
 #endif
 }

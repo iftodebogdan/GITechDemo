@@ -35,6 +35,7 @@
 #include <nvrhi/nvrhi.h>
 
 #include "Renderer.h"
+#include "ShaderCompilerNVRHI.h"
 
 namespace Synesthesia3D
 {
@@ -164,6 +165,8 @@ namespace Synesthesia3D
 
         // The define which identifies the graphics API when compiling shaders (e.g. "NVRHI_D3D12"), see ShaderProgramNVRHI
         virtual const char* const GetShaderTargetDefine() const PURE_VIRTUAL;
+        // The shader bytecode format of the graphics API (which also selects the compiler, see ShaderCompilerNVRHI)
+        virtual const ShaderBytecodeFormat GetShaderBytecodeFormat() const PURE_VIRTUAL;
 
         // Compiles HLSL source code (used for internal shaders)
         nvrhi::ShaderHandle CompileInternalShader(const char* const source, const char* const entryPoint, const nvrhi::ShaderType type, const char* const debugName);

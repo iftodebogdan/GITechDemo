@@ -30,13 +30,15 @@
 #include <nvrhi/nvrhi.h>
 
 #include "ShaderProgram.h"
+#include "ShaderCompilerNVRHI.h"
 
 namespace Synesthesia3D
 {
     /**
      * @brief   Shader programs for the NVRHI backend.
      *
-     * @details Shaders are compiled with FXC for Shader Model 5. The engine doesn't provide a shader abstraction layer:
+     * @details Shaders are compiled with FXC for Shader Model 5.0 on D3D11 and with DXC for Shader Model 6.0 on D3D12
+     *          (see @ref ShaderCompilerNVRHI and @ref RendererNVRHI::GetShaderBytecodeFormat()). The engine doesn't provide a shader abstraction layer:
      *          shaders must be written in Shader Model 4+ syntax (separate textures and samplers), and can identify the
      *          target they're compiled for through these defines:
      *          - HLSL, and VERTEX or PIXEL (depending on the shader stage);
@@ -160,7 +162,7 @@ namespace Synesthesia3D
         void SetBool(const unsigned int registerIndex, const bool* const data, const unsigned int registerCount) override;
         void SetTexture(const unsigned int registerIndex, const Texture* const tex) override;
 
-        const bool Reflect(const void* const bytecode, const size_t bytecodeSize);
+        const bool Reflect(const ShaderBytecodeFormat format, const ShaderCompileResult& result);
         void ReleaseShader();
 
         nvrhi::ShaderHandle                 m_pShader;
