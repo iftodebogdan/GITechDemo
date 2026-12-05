@@ -164,6 +164,9 @@ bool GITechDemo::Init(void* hWnd)
          0.f,            0.f,           0.f,            1.f
     );
 
+    // Set initial light direction
+    RenderConfig::DirectionalLight::LightDir = Vec3f(0.f, -1.f, 0.f);
+
     // Setup Gainput
     if (m_pInputManager)
     {
@@ -577,10 +580,10 @@ void GITechDemo::Update(const float fDeltaTime)
         float noiseX = PerlinNoise.Get(time, 0);
         float noiseZ = PerlinNoise.Get(0, time);
         RenderConfig::DirectionalLight::LightDir[0] = noiseX;
-        RenderConfig::DirectionalLight::LightDir[2] = noiseZ;
+		RenderConfig::DirectionalLight::LightDir[2] = noiseZ;
+		RenderConfig::DirectionalLight::LightDir[1] = -1.f;
 	}
-	RenderConfig::DirectionalLight::LightDir[1] = -1.f;
-    gmtl::normalize(RenderConfig::DirectionalLight::LightDir);
+	gmtl::normalize(RenderConfig::DirectionalLight::LightDir);
 
     HLSL::BRDFParams->LightDir = RenderConfig::DirectionalLight::LightDir;
 
