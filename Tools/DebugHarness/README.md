@@ -22,7 +22,7 @@ Runs GITechDemo under a minimal Win32 debugger written in C# (compiled on the fl
 
 `PrintWindow` (used for screenshots) blocks while the app's main thread is busy, e.g. during the first Debug frames, where GPU-based validation makes pipeline creation slow. That delays the harness actions scheduled after it.
 
-The app must have been built for the given configuration (x64). Outputs go to `Output\log_<Tag>.txt` and `Output\shot_<Tag>.png`; `Output\` is ignored by git.
+The app must have been built for the given configuration (x64). Outputs go to `Output\log_<Tag>.txt`, `Output\shot_<Tag>.png` (PrintWindow) and `Output\shot_<Tag>_screen.png` (GDI screen grab); `Output\` is ignored by git. The screen grab only shows the desktop wallpaper at the machine's console session, but it does capture the window over Remote Desktop, including D3D9 windows.
 
 Screenshots use `PrintWindow` with `PW_RENDERFULLCONTENT`, which only works for flip-model swap chains (the NVRHI backends). D3D9 windows come out blank.
 

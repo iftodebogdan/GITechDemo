@@ -22,14 +22,14 @@ It is written so that a new session (human or AI) can pick up the work without r
 
 - **Goal:** run the unmodified GITechDemo client (`Code/AppMain/GITechDemo`, render passes and `Data/shaders`) on `API_NVRHI_D3D12` and `API_NVRHI_D3D11` (both working), with frames matching the D3D9 backend at comparable performance. D3D9 debugging tools no longer work, which is the main motivation. Long term, the client code and shaders become a teaching exercise ("reimplement the client").
 - **Entry point:** `GITechDemo::Init()` in `Code/AppMain/GITechDemo/GITechDemo.cpp`. The backend is selected with the `-api <name>` command line argument (`null`, `d3d9`, `d3d9on12`, `nvrhi_d3d11`, `nvrhi_d3d12`, `nvrhi_vulkan`), default `nvrhi_d3d12`. Use `-api d3d9` to compare against the reference backend (D3D9 must keep working). With the harness, pass it as `run.ps1 -AppArgs "-api d3d9"`.
-- **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far the only `Base/` changes are in `ResourceData.h`: enabling `ENABLE_NVRHI_D3D11`, and an `API_MAX` value at the end of `Synesthesia3D::API` (requested by the owner).
+- **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far the only `Base/` changes made for the port are in `ResourceData.h`: enabling `ENABLE_NVRHI_D3D11`, and an `API_MAX` value at the end of `Synesthesia3D::API` (requested by the owner).
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
 - **Client/shader changes** are kept to a minimum and must stay D3D9-compatible. They are listed explicitly in each section.
 - **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (done, including real-TDR recovery tests on D3D11 and D3D12). Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
-- **D3D11 backend plan** (agreed with the owner), in three commits:
-  1. A shared DXGI base class (`RendererNVRHIDXGI`), as a pure refactor (done).
-  2. A `-api <name>` command-line switch covering every `Synesthesia3D::API` value (done). Keep the name ↔ enum mapping reusable: runtime backend switching may come later.
-  3. The D3D11 backend itself (done, see the last history section).
+- **D3D11 backend** (done, in three commits):
+  1. A shared DXGI base class (`RendererNVRHIDXGI`), as a pure refactor.
+  2. A `-api <name>` command-line switch covering every `Synesthesia3D::API` value. Keep the name ↔ enum mapping reusable: runtime backend switching may come later.
+  3. The D3D11 backend itself.
   - **Real TDR testing** uses `dxcap -forcetdr`.
     - It resets every GPU application on the machine, so **ask the owner right before each run**.
     - It needs administrator rights: launch it with `Start-Process C:\Windows\System32\dxcap.exe -ArgumentList '-forcetdr' -Verb RunAs -Wait`. The owner then confirms a UAC prompt.
@@ -42,11 +42,11 @@ It is written so that a new session (human or AI) can pick up the work without r
 
 - `Code/Solutions/GITechDemo.sln`; solution platforms are `Windows_x64` / `Windows_x86`, configurations `Debug`, `Profile`, `Release`.
   Command line: `MSBuild.exe Code\Solutions\GITechDemo.sln /m /p:Configuration=Debug /p:Platform=Windows_x64`.
-- Synesthesia3D is a DLL. NVRHI files are listed in `Code/Synesthesia3D/Synesthesia3D.vcxitems`. Warnings are treated as errors.
+- Synesthesia3D is a DLL. The API-agnostic NVRHI files are listed in `Code/Synesthesia3D/Synesthesia3D.vcxitems`. The Windows-only ones (`RendererNVRHIDXGI`, `RendererNVRHID3D11`, `RendererNVRHID3D12`) are in `Code/Synesthesia3D/Synesthesia3D_win.vcxproj` (+ `.filters`), like the D3D9 backend. Warnings are treated as errors.
 - NVRHI is only enabled on x64 (`ENABLE_NVRHI*` in `Base/ResourceData.h`).
-- Libraries linked through `#pragma comment`: NVRHI (`RendererNVRHI.cpp`), `dxgi` (`RendererNVRHIDXGI.cpp`), `d3d12` (`RendererNVRHID3D12.cpp`), `d3d11` (`RendererNVRHID3D11.cpp`), `d3dcompiler` and `dxguid` (`ShaderProgramNVRHI.cpp`, `RendererNVRHI.cpp`).
+- Libraries linked through `#pragma comment`: NVRHI (`RendererNVRHI.cpp`), `dxgi` (`RendererNVRHIDXGI.cpp`), `d3d12` (`RendererNVRHID3D12.cpp`), `d3d11` (`RendererNVRHID3D11.cpp`), `d3dcompiler` (`RendererNVRHI.cpp`, `ShaderProgramNVRHI.cpp`), `dxguid` (`ShaderProgramNVRHI.cpp`, and `RendererNVRHIDXGI.cpp` in Debug).
 - Run with the working directory set to `Data/`. Output goes to `Bin/x64/<Config>/GITechDemo/`.
-- `Profile` = optimized build with profile markers (`ENABLE_PROFILE_MARKERS`) and no D3D12 debug layer. Use it for PIX captures.
+- `Profile` = optimized build with profile markers (`ENABLE_PROFILE_MARKERS`) and no debug layers. Use it for PIX/RenderDoc captures and timings.
   `Debug` = D3D12 debug layer + GPU-based validation + NVRHI validation layer (slow: ~100 ms/frame at 1440p, ~40 s first frame). On D3D11: D3D11 debug layer + NVRHI validation layer, with no GPU-based validation (~30 ms/frame, no first frame stall).
 
 ### Backend architecture (Code/Synesthesia3D/NVRHI)
@@ -82,7 +82,7 @@ Key design points (details in the history sections):
 
 - **Debug harness** in `Tools/DebugHarness/` (part of the repo; usage in its `README.md`). Its `Output/` folder is git-ignored. It's a Win32 debug-API "debugger" written in C# (`DebugHarness.cs`), driven by `run.ps1`:
   `Tools\DebugHarness\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-TimeoutSeconds 30] [-Tag name] [-AppArgs "-api nvrhi_d3d11"]`
-  - Logs `OutputDebugString` output (D3D12 debug layer, NVRHI validation, `S3D_DBGPRINT`) to `Tools/DebugHarness/Output/log_<Tag>.txt`.
+  - Logs `OutputDebugString` output (D3D11/D3D12/DXGI debug layers, NVRHI validation, `S3D_DBGPRINT`) to `Tools/DebugHarness/Output/log_<Tag>.txt`.
   - Logs window size changes. The client shows/maximizes its window once loading is done, which makes it a rough load time indicator.
   - Logs display mode changes of the primary display (e.g. exclusive fullscreen mode switches).
   - If the app doesn't exit within `TimeoutSeconds` after being closed, logs the main thread's call stack and terminates it.
@@ -90,7 +90,9 @@ Key design points (details in the history sections):
   - Continues past debug-layer breaks (exception `0x87A`) and breakpoints.
   - Logs and dismisses CRT assert dialogs.
   - Logs symbolized call stacks and the faulting module on exceptions.
-  - Can resize the window, take a screenshot (`PrintWindow` with `PW_RENDERFULLCONTENT`; works for the NVRHI flip-model swap chains (D3D11 and D3D12) only, D3D9 windows come out blank) and close the app.
+  - Can resize the window, take a screenshot and close the app.
+    - Screenshots: `Output/shot_<Tag>.png` uses `PrintWindow` with `PW_RENDERFULLCONTENT`. It works for the NVRHI flip-model swap chains (D3D11 and D3D12) only; D3D9 windows come out blank.
+    - `Output/shot_<Tag>_screen.png` is a GDI screen grab (`CopyFromScreen`), see below.
 - **RenderDoc** is installed (`C:\Program Files\RenderDoc`, `renderdoccmd.exe`). PIX can't capture D3D11, so use RenderDoc for D3D11; it also works for D3D12. Not used yet.
 - **PIX** (D3D12 only; installed: `C:\Program Files\Microsoft PIX\2603.25\pixtool.exe`). Workflow:
   - Capture: `pixtool launch <exe> --working-directory=<repo>\Data take-capture --open save-capture cap.wpix save-event-list events.csv`.
@@ -98,7 +100,10 @@ Key design points (details in the history sections):
   - Find draws: `Tools\DebugHarness\events.ps1 -Csv events.csv -Marker "<pass name>"` lists the draws under a profile marker, with their global IDs.
   - Dump render targets: `pixtool open-capture cap.wpix save-resource out.png --global-id=<ID> [--rtv=N]`. Use `.dds` for raw float data. The `--marker` option is rejected by this PIX version.
   - Scan for NaN/Inf: `Add-Type -Path Tools\DebugHarness\DdsScan.cs; [DdsScan]::Scan("rt.dds", <channels>)` (16 bit float DDS).
-- GDI screen grabs (`CopyFromScreen`) only show the desktop wallpaper in this environment, so **D3D9 reference images can't be captured automatically**. Visual comparison against D3D9 has to be done by the owner.
+- **GDI screen grabs** (`CopyFromScreen`, the harness's `_screen.png`):
+  - At the machine's console session they only show the desktop wallpaper, so D3D9 reference images can't be captured automatically there.
+  - Over Remote Desktop (the owner sometimes works that way; check with `query session`), they do capture the window contents, including D3D9.
+  - Final visual comparisons against D3D9 are still done by the owner.
 
 ### Known limitations / TODO
 
@@ -178,7 +183,9 @@ Findings from reading Base/, D3D9/ and the client before writing code:
   - blend factors are shared between colour and alpha;
   - render target contents persist across frames (temporal passes).
 - **Vertex inputs:** most full-screen vertex shaders declare a `TEXCOORD0` input that the full-screen triangle's vertex format doesn't provide. D3D12 requires every shader input to be present in the input layout.
-- **Half-pixel offset:** handled in HLSL by `PatchVSOutputPositionForHalfPixelOffset()` (`Data/shaders/Utils.hlsli`), active only when `D3D9` is defined. The exception is the UI, which baked the offset into its C++ projection matrix.
+- **Half-pixel offset:** handled in HLSL by `PatchVSOutputPositionForHalfPixelOffset()` (`Data/shaders/Utils.hlsli`), active only when `D3D9` is defined (`ShaderProgramD3D9` defines it; `ShaderProgramNVRHI` doesn't; the `#define D3D9` in `Common.hlsli` is for IntelliSense only).
+  - At the baseline, the UI was the exception: it baked the offset into its C++ projection matrix.
+  - This commit moved it into the shader like the other passes (see "Client/shader changes" below).
 
 ### Changes per file
 
@@ -712,7 +719,7 @@ command line arguments to the app.
   - It's exposed as `GITechDemo::GetAPICommandLineName()` / `FindAPIByCommandLineName()`, for reuse by a future runtime backend switch.
   - `Init()` reads `-api <name>` (case-insensitive) and replaces the hardcoded `Renderer::CreateInstance(API_NVRHI_D3D12)` and its commented-out alternatives. The default stays `nvrhi_d3d12`.
   - An unknown name logs a warning listing the valid names (`OutputDebugString`, prefixed with `[GITechDemo]`) and uses the default.
-  - A backend that's disabled in `ResourceData.h` is detected after creation: `Renderer::CreateInstance()` creates a `RendererNULL`, whose `GetAPI()` is `API_NULL`. That logs a warning, destroys the instance and creates the default backend instead. This currently applies to `nvrhi_vulkan`, `d3d9on12` (`ENABLE_D3D9_ON_12 (0)`) and, until the next commit, `nvrhi_d3d11`. `null` itself stays selectable.
+  - A backend that's disabled in `ResourceData.h` is detected after creation: `Renderer::CreateInstance()` creates a `RendererNULL`, whose `GetAPI()` is `API_NULL`. That logs a warning, destroys the instance and creates the default backend instead. At the time of this commit, this applied to `nvrhi_vulkan`, `d3d9on12` (`ENABLE_D3D9_ON_12 (0)`) and, until the next commit, `nvrhi_d3d11`. `null` itself stays selectable.
   - `GITechDemo.h` now includes `ResourceData.h`, for `Synesthesia3D::API`.
 
 ### Debug harness
@@ -825,3 +832,45 @@ It derives from `RendererNVRHIDXGI` and implements its hooks.
 - D3D11 exclusive fullscreen;
 - a RenderDoc capture.
 - The owner should also check visual parity with D3D12/D3D9.
+
+---
+
+## Port log corrections
+
+```
+Correct stale information in the NVRHI port log
+
+Fix statements in the port log and the debug harness README which no
+longer matched the code: where the Windows-only backend files are
+listed, which files link which libraries, the half-pixel offset notes,
+and what the harness's screen grabs can capture.
+
+Also stop referring to commit hashes in the log: sections are titled
+with a description of their work, and refer to each other by title.
+```
+
+Documentation only.
+
+- **Log conventions** (owner's request): section titles no longer start with a commit hash, and the last section is no longer titled "This commit". The section header levels already separate the sections, and each commit's log changes can be seen with a diff.
+  - Cross-references between sections use section titles instead of hashes.
+  - The maintenance guide at the top describes the new conventions.
+  - The git history was rewritten (`git filter-branch`), so that every commit's version of the log follows the same conventions; all commits after the baseline got new hashes. Messages, authors and dates are unchanged, and the commits are signed as before.
+
+Checked against the code:
+
+- **"Current state":**
+  - The project-file note: the DXGI/D3D11/D3D12 files are in `Synesthesia3D_win.vcxproj`, not `Synesthesia3D.vcxitems`.
+  - Which files link `d3dcompiler`/`dxguid`.
+  - "no debug layers" in Profile, for both APIs.
+  - The harness logs all D3D11/D3D12/DXGI debug layer output.
+  - The D3D11 plan list is now the list of the three commits that implemented it.
+  - The `Base/` note is limited to changes made for the port.
+- **Screenshots:**
+  - The harness's second output, `shot_<Tag>_screen.png`, is documented (here and in `Tools/DebugHarness/README.md`).
+  - GDI grabs only show the wallpaper at the console session, but capture window contents (D3D9 included) over Remote Desktop.
+- **Half-pixel offset** ("Implement NVRHI D3D12 backend (first pass)" investigation summary): the note said the UI bakes the offset into its projection matrix. That was the baseline state, which that commit changed. It's now worded as such, with where the `D3D9` define comes from: `ShaderProgramD3D9` defines it, NVRHI doesn't, and `Common.hlsli`'s `#define D3D9` is IntelliSense-only.
+- In "Command line backend selection", "this currently applies to" now reads "at the time of this commit".
+- **Verified unchanged:**
+  - no TODOs in `Code/Synesthesia3D/NVRHI`;
+  - `CopyColorBuffer()` asserts, alpha test warns, `VAT_SHORT*` and W-buffering assert;
+  - the half-pixel mechanics (the UI uses L/T = 0 in `UIPass.cpp`, and `UI.hlsl` calls `PatchVSOutputPositionForHalfPixelOffset()`).
