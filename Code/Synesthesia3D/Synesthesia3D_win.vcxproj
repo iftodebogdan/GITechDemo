@@ -295,6 +295,8 @@ DEL /F /Q "$(OutDir)\vld_$(PlatformTarget).dll"</Command>
     </Link>
     <PostBuildEvent>
       <Command>xcopy /y /d "$(ProjectDir)External\NVRHI\bin\$(PlatformTarget)\$(Configuration)\*.*" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)External\DXC\bin\$(PlatformTarget)\*.dll" "$(OutDir)"
+xcopy /y /d /i "$(ProjectDir)External\VulkanValidation\bin\$(PlatformTarget)\*.*" "$(OutDir)VulkanLayers\"
 xcopy /y /d "$(ProjectDir)External\RenderDoc\bin\$(PlatformTarget)\*.*" "$(OutDir)"
 xcopy /y /d "$(ProjectDir)External\vld\bin\$(PlatformTarget)\*.*" "$(OutDir)"</Command>
     </PostBuildEvent>
@@ -307,12 +309,15 @@ xcopy /y /d "$(ProjectDir)External\vld\bin\$(PlatformTarget)\*.*" "$(OutDir)"</C
     <CustomBuildStep />
     <CustomBuildStep>
       <Command>DEL /F /Q "$(OutDir)\NVRHI_$(PlatformTarget)_$(Configuration).*"
+DEL /F /Q "$(OutDir)\dxcompiler.dll"
+DEL /F /Q "$(OutDir)\dxil.dll"
+IF EXIST "$(OutDir)\VulkanLayers" RMDIR /S /Q "$(OutDir)\VulkanLayers"
 DEL /F /Q "$(OutDir)\renderdoc.dll"
 DEL /F /Q "$(OutDir)\dbghelp.dll"
 DEL /F /Q "$(OutDir)\Microsoft.DTfW.DHL.manifest"
 DEL /F /Q "$(OutDir)\vld_$(PlatformTarget).dll"</Command>
       <Message>Deleting DLL dependencies</Message>
-      <Outputs>$(OutDir)\NVRHI_(PlatformTarget)_$Configuration).dll;$(OutDir)\renderdoc.dll;$(OutDir)\dbghelp.dll;$(OutDir)\Microsoft.DTfW.DHL.manifest;$(OutDir)\vld_$(PlatformTarget).dll;%(Outputs)</Outputs>
+      <Outputs>$(OutDir)\NVRHI_(PlatformTarget)_$Configuration).dll;$(OutDir)\dxcompiler.dll;$(OutDir)\dxil.dll;$(OutDir)\VulkanLayers\VkLayer_khronos_validation.dll;$(OutDir)\renderdoc.dll;$(OutDir)\dbghelp.dll;$(OutDir)\Microsoft.DTfW.DHL.manifest;$(OutDir)\vld_$(PlatformTarget).dll;%(Outputs)</Outputs>
     </CustomBuildStep>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -412,13 +417,16 @@ DEL /F /Q "$(OutDir)\vld_$(PlatformTarget).dll"</Command>
     <PostBuildEvent />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>xcopy /y /d "$(ProjectDir)External\NVRHI\bin\$(PlatformTarget)\$(Configuration)\*.*" "$(OutDir)"</Command>
+      <Command>xcopy /y /d "$(ProjectDir)External\NVRHI\bin\$(PlatformTarget)\$(Configuration)\*.*" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)External\DXC\bin\$(PlatformTarget)\*.dll" "$(OutDir)"</Command>
       <Message>Copy DLL dependencies</Message>
     </PostBuildEvent>
     <CustomBuildStep>
-      <Command>DEL /F /Q "$(OutDir)\NVRHI_$(PlatformTarget)_$(Configuration).*"</Command>
+      <Command>DEL /F /Q "$(OutDir)\NVRHI_$(PlatformTarget)_$(Configuration).*"
+DEL /F /Q "$(OutDir)\dxcompiler.dll"
+DEL /F /Q "$(OutDir)\dxil.dll"</Command>
       <Message>Deleting DLL dependencies</Message>
-      <Outputs>$(OutDir)\NVRHI_(PlatformTarget)_$Configuration).dll</Outputs>
+      <Outputs>$(OutDir)\NVRHI_(PlatformTarget)_$Configuration).dll;$(OutDir)\dxcompiler.dll;$(OutDir)\dxil.dll</Outputs>
     </CustomBuildStep>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Profile|x64'">
@@ -452,14 +460,17 @@ DEL /F /Q "$(OutDir)\vld_$(PlatformTarget).dll"</Command>
     <CustomBuildStep />
     <PostBuildEvent>
       <Command>xcopy /y /d "$(ProjectDir)External\NVRHI\bin\$(PlatformTarget)\$(Configuration)\*.*" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)External\DXC\bin\$(PlatformTarget)\*.dll" "$(OutDir)"
 xcopy /y /d "$(ProjectDir)External\RenderDoc\bin\$(PlatformTarget)\*.*" "$(OutDir)"</Command>
       <Message>Copy DLL dependencies</Message>
     </PostBuildEvent>
     <CustomBuildStep>
       <Command>DEL /F /Q "$(OutDir)\NVRHI_$(PlatformTarget)_$(Configuration).*"
+DEL /F /Q "$(OutDir)\dxcompiler.dll"
+DEL /F /Q "$(OutDir)\dxil.dll"
 DEL /F /Q "$(OutDir)\renderdoc.dll"</Command>
       <Message>Deleting DLL dependencies</Message>
-      <Outputs>$(OutDir)\NVRHI_(PlatformTarget)_$Configuration).dll;$(OutDir)\renderdoc.dll</Outputs>
+      <Outputs>$(OutDir)\NVRHI_(PlatformTarget)_$Configuration).dll;$(OutDir)\dxcompiler.dll;$(OutDir)\dxil.dll;$(OutDir)\renderdoc.dll</Outputs>
     </CustomBuildStep>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

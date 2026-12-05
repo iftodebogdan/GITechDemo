@@ -25,7 +25,32 @@ It is written so that a new session (human or AI) can pick up the work without r
 - **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far the only `Base/` changes made for the port are in `ResourceData.h`: enabling `ENABLE_NVRHI_D3D11`, and an `API_MAX` value at the end of `Synesthesia3D::API` (requested by the owner).
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
 - **Client/shader changes** are kept to a minimum and must stay D3D9-compatible. They are listed explicitly in each section.
-- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (done, including real-TDR recovery tests on D3D11 and D3D12). Vulkan would require shader source edits (see below). The owner prefers focused iterations over large unrelated changes at once.
+- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (done, including real-TDR recovery tests on D3D11 and D3D12) > **NVRHI Vulkan backend (in progress, see "Vulkan backend plan" below)**. The owner prefers focused iterations over large unrelated changes at once, and **reviews every step before it is committed**: finish a step, report, and wait for the go-ahead.
+- **Vulkan backend plan** (agreed with the owner; one commit per step):
+  1. Vendor DXC (with SPIR-V code generation), the Khronos validation layer and SPIRV-Reflect under `External/`, so that a GitHub checkout needs no Vulkan SDK. **Done**, see "Vendor DXC, the Vulkan validation layer and SPIRV-Reflect".
+  2. Shaders that DXC can compile, still D3D9-compatible.
+     - **The engine provides no shader abstraction layer.** It compiles what it's given and only identifies the target through defines: `HLSL`, `VERTEX`/`PIXEL`, `DEBUG`, `D3D9` or `NVRHI`, plus new `NVRHI_D3D11`/`NVRHI_D3D12`/`NVRHI_VULKAN`. DXC also predefines `__spirv__`.
+     - GITechDemo brings its own compatibility layer in `Data/shaders/Common.hlsli`:
+       - wrapper types `Sampler1D/2D/3D/Cube`: `typedef`s of `samplerXD` under `D3D9`, otherwise `struct { TextureXD Texture; SamplerState Sampler; }`;
+       - overloaded `SampleTexture()`/`SampleTextureLevel()`;
+       - all `tex*D` calls and `sampler2D` helper parameters migrated to these.
+     - Also:
+       - the 7 holder structs with `static const` members (shared with C++) become namespaces;
+       - braces around a `case` in `UI.hlsl`;
+       - explicit array sizes for the RSM kernel copies.
+     - The backend drops `/Gec`, matches the reflected `Name.Texture`/`Name.Sampler`, and creates real `Texture1D`s (no more W×1 2D textures, nor the `sampler1D` preprocessing hack).
+  3. DXC (DXIL SM 6.0) for D3D12, through `dxcompiler.dll`. FXC stays only for D3D11, which needs DXBC, and for the D3D9 backend (SM3). Make the reflection backend-neutral, with D3D11/D3D12 reflection sharing one walker.
+  4. The SPIR-V compile path and SPIRV-Reflect reflection:
+     - `-fvk-use-dx-layout`, so the SM5 repack tables stay valid;
+     - PS resources in descriptor set 1, via `-auto-binding-space 1`;
+     - binding slots taken from reflection, with NVRHI's Vulkan binding offsets set to 0. DXC numbers implicit bindings sequentially and ignores `-fvk-*-shift` for them.
+  5. `RendererNVRHIVulkan`:
+     - instance/device (Vulkan 1.2, timeline semaphores), swap chain, frame pacing, resize;
+     - vertex attributes ordered by shader input location;
+     - a queue lock (`VkQueue` isn't thread-safe);
+     - a `D24S8` fallback, sRGB swap chain views, timestamps, and device-lost recovery.
+
+     Borderless windowed only.
 - **D3D11 backend** (done, in three commits):
   1. A shared DXGI base class (`RendererNVRHIDXGI`), as a pure refactor.
   2. A `-api <name>` command-line switch covering every `Synesthesia3D::API` value. Keep the name ↔ enum mapping reusable: runtime backend switching may come later.
@@ -44,6 +69,9 @@ It is written so that a new session (human or AI) can pick up the work without r
   Command line: `MSBuild.exe Code\Solutions\GITechDemo.sln /m /p:Configuration=Debug /p:Platform=Windows_x64`.
 - Synesthesia3D is a DLL. The API-agnostic NVRHI files are listed in `Code/Synesthesia3D/Synesthesia3D.vcxitems`. The Windows-only ones (`RendererNVRHIDXGI`, `RendererNVRHID3D11`, `RendererNVRHID3D12`) are in `Code/Synesthesia3D/Synesthesia3D_win.vcxproj` (+ `.filters`), like the D3D9 backend. Warnings are treated as errors.
 - NVRHI is only enabled on x64 (`ENABLE_NVRHI*` in `Base/ResourceData.h`).
+- Third-party dependencies are vendored in `Code/Synesthesia3D/External/`, each with its license and (for the ones added during the port) a README with version and source: NVRHI (prebuilt), `DXC`, `VulkanValidation`, `SPIRV-Reflect`, RenderDoc, VLD, D3D9/D3D9On12 headers, gmtl, lz4.
+  - The Synesthesia3D post-build step copies the DLLs to the output folder. All x64 configurations get `dxcompiler.dll` and `dxil.dll`; Debug x64 also gets the validation layer in `VulkanLayers/`.
+  - The Vulkan loader (`vulkan-1.dll`) comes with the GPU driver. NVRHI loads it dynamically, so no Vulkan SDK is needed to build or run.
 - Libraries linked through `#pragma comment`: NVRHI (`RendererNVRHI.cpp`), `dxgi` (`RendererNVRHIDXGI.cpp`), `d3d12` (`RendererNVRHID3D12.cpp`), `d3d11` (`RendererNVRHID3D11.cpp`), `d3dcompiler` (`RendererNVRHI.cpp`, `ShaderProgramNVRHI.cpp`), `dxguid` (`ShaderProgramNVRHI.cpp`, and `RendererNVRHIDXGI.cpp` in Debug).
 - Run with the working directory set to `Data/`. Output goes to `Bin/x64/<Config>/GITechDemo/`.
 - `Profile` = optimized build with profile markers (`ENABLE_PROFILE_MARKERS`) and no debug layers. Use it for PIX/RenderDoc captures and timings.
@@ -874,3 +902,82 @@ Checked against the code:
   - no TODOs in `Code/Synesthesia3D/NVRHI`;
   - `CopyColorBuffer()` asserts, alpha test warns, `VAT_SHORT*` and W-buffering assert;
   - the half-pixel mechanics (the UI uses L/T = 0 in `UIPass.cpp`, and `UI.hlsl` calls `PatchVSOutputPositionForHalfPixelOffset()`).
+
+---
+
+## Vendor DXC, the Vulkan validation layer and SPIRV-Reflect
+
+```
+Vendor DXC, the Vulkan validation layer and SPIRV-Reflect
+
+The NVRHI Vulkan backend needs a shader compiler that emits SPIR-V, a
+validation layer for Debug builds and SPIR-V reflection. Vendor all
+three under Code/Synesthesia3D/External, so that a checkout of the
+repository builds and runs without the Vulkan SDK:
+
+- DXC v1.9.2609 (dxcompiler.dll, dxil.dll, dxc.exe, headers). It will
+  also replace FXC for D3D12. The Windows SDK's DXC can't be used: it's
+  built without SPIR-V code generation.
+- VK_LAYER_KHRONOS_validation, from Khronos' nightly Windows build of
+  2026-12-05 (the only Windows binaries they publish).
+- SPIRV-Reflect, tag vulkan-sdk-1.4.363.0, as source.
+
+The Synesthesia3D post-build step copies the DXC DLLs to the output
+folder in every x64 configuration, and the validation layer to
+VulkanLayers/ in Debug x64. Nothing uses them yet.
+```
+
+First step of the Vulkan backend plan (see "Current state"). Nothing loads or compiles the new files yet; the following steps start using them.
+
+### Vendored files
+
+Each folder has a `README.md` (version, source URL, contents, how it's deployed) and the upstream license files. All files are unmodified upstream copies, x64 only like NVRHI (~47 MB in total).
+
+| Folder | Contents | License |
+|---|---|---|
+| `External/DXC` | `bin/x64/{dxcompiler,dxil}.dll`, `bin/x64/dxc.exe` (for command-line shader checks), `inc/` (`dxcapi.h`, `d3d12shader.h`, ...) | NCSA (LLVM) + MIT; `dxil.dll` is Microsoft-licensed distributable code with distribution requirements (`LICENSE-MS.txt`) |
+| `External/VulkanValidation` | `bin/x64/VkLayer_khronos_validation.{dll,json}` | Apache 2.0 |
+| `External/SPIRV-Reflect` | `spirv_reflect.{c,h}`, `include/spirv/unified1/spirv.h` | Apache 2.0 |
+
+Not vendored:
+- The Vulkan loader. `vulkan-1.dll` is installed with every Vulkan-capable driver. The prebuilt NVRHI DLL doesn't import it: `dumpbin /dependents` lists only `d3d12.dll` and the CRT, so the loader is loaded dynamically and no import library is needed.
+- The Vulkan headers. `vulkan.hpp` included, they're already in `External/NVRHI/thirdparty/Vulkan-Headers` (`VK_HEADER_VERSION` 328).
+- `dxv.exe`, the DXC import libraries (DXC will be loaded with `LoadLibrary`), and arm64/x86 binaries.
+
+### Build changes (`Synesthesia3D_win.vcxproj`)
+
+- The post-build step copies `External/DXC/bin/x64/*.dll` to the output folder (Debug, Profile, Release x64).
+- In Debug x64 it also copies the validation layer to `<output>/VulkanLayers/`. That's a separate folder because the loader treats every `.json` in a layer path as a manifest. The Vulkan backend will point `VK_ADD_LAYER_PATH` at it.
+- The clean step deletes these files again.
+
+### Findings for the next steps
+
+These came from a prototype on a scratch copy of `Data/shaders`, outside the repo.
+
+- **DXC errors on the current shaders:**
+  - ~1090 from `sampler1D/2D/3D/CUBE`;
+  - 150 from non-integral or non-constant `static const` struct members (`float3`/`float` constants, `ceil(sqrt(...))`) in headers that are also included from C++;
+  - 1 from a `case` label in `UI.hlsl` that jumps past a variable initialization;
+  - 1 from `const float3 kernel[] = RSMCommonParams.KernelApplyPass;` in `RSMCommon.hlsli`, an unsized array copy that DXC turns into an out-of-bounds access.
+- **With the fixes planned for step 2**, all 58 entry points compile with DXC DXIL SM 6.0 (HLSL 2018 and 2021), DXC SPIR-V (`-fspv-target-env=vulkan1.2 -fvk-use-dx-layout`), FXC SM5 without `/Gec`, and FXC SM3 with the D3D9 defines.
+- **Resource structs:**
+  - A global `struct { Texture2D Texture; SamplerState Sampler; } Name;` is accepted by all of them and is flattened into `Name.Texture`/`Name.Sampler` in reflection (FXC SM5, DXIL and SPIR-V alike).
+  - A `static const` struct initialized from separate texture/sampler globals is rejected by DXC ("local resource not guaranteed to map to unique global resource").
+- **The planned client wrapper works with FXC SM3:**
+  - functions can be overloaded on `sampler1D`/`sampler2D`/`sampler3D`/`samplerCUBE`;
+  - `typedef sampler2D Sampler2D;` works;
+  - the name `Sampler2D` isn't mistaken for a keyword by FXC SM5 or DXC.
+- **SPIR-V bindings:**
+  - Without explicit `register()`s, DXC numbers bindings sequentially within the set (including unused declared resources) and ignores `-fvk-{t,s,b,u}-shift`.
+  - `-fvk-auto-shift-bindings` doesn't help: in a test, the cbuffer and the flattened texture member got their shifts but the flattened sampler member didn't.
+  - `-auto-binding-space N` does move all resources to descriptor set N.
+  - Hence the plan to take binding slots from SPIRV-Reflect, with NVRHI's Vulkan binding offsets set to 0.
+- **NVRHI Vulkan facts:**
+  - the viewport is flipped with a negative height (`vulkan-graphics.cpp`), so no `-fvk-invert-y` is needed;
+  - typeless textures get `eMutableFormat`, so sRGB views and sampled depth will work;
+  - queues use timeline semaphores (Vulkan 1.2).
+
+### Testing
+
+- Debug, Profile and Release x64 build. The DLLs (and, in Debug, `VulkanLayers/`) are in the output folders.
+- Runtime behaviour is unchanged: nothing loads the new files yet.
