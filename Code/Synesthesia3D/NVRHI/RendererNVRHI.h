@@ -162,6 +162,9 @@ namespace Synesthesia3D
         // Generates the mip chain of a render target from its first mip
         void GenerateMips(TextureNVRHI* const texture);
 
+        // The define which identifies the graphics API when compiling shaders (e.g. "NVRHI_D3D12"), see ShaderProgramNVRHI
+        virtual const char* const GetShaderTargetDefine() const PURE_VIRTUAL;
+
         // Compiles HLSL source code (used for internal shaders)
         nvrhi::ShaderHandle CompileInternalShader(const char* const source, const char* const entryPoint, const nvrhi::ShaderType type, const char* const debugName);
 

@@ -615,7 +615,7 @@ void RendererNVRHIDXGI::CheckDeviceCaps()
 
     // Verify supported texture formats
     const unsigned int arrTextureTypeMap[] = {
-        FS_TEXTURE2D,   // TT_1D (created as 2D textures, see TextureTypeNVRHI)
+        FS_TEXTURE1D,   // TT_1D
         FS_TEXTURE2D,   // TT_2D,
         FS_TEXTURE3D,   // TT_3D,
         FS_TEXTURECUBE, // TT_CUBE

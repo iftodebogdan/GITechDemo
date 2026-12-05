@@ -36,18 +36,29 @@ namespace Synesthesia3D
     /**
      * @brief   Shader programs for the NVRHI backend.
      *
-     * @details Shaders are written in D3D9-style HLSL (Shader Model 3 syntax) and are compiled with FXC, targeting
-     *          Shader Model 5 in backwards compatibility mode. Constants are declared as structs inside cbuffers,
-     *          and the CPU side copies of those structs use the Shader Model 3 register layout (i.e. each scalar,
-     *          vector and matrix column is padded to a 16 byte register). Shader Model 5 uses tighter packing rules,
-     *          so constants are repacked from the SM3 layout to the SM5 layout when they are committed.
+     * @details Shaders are compiled with FXC for Shader Model 5. The engine doesn't provide a shader abstraction layer:
+     *          shaders must be written in Shader Model 4+ syntax (separate textures and samplers), and can identify the
+     *          target they're compiled for through these defines:
+     *          - HLSL, and VERTEX or PIXEL (depending on the shader stage);
+     *          - DEBUG (Debug and Profile builds);
+     *          - NVRHI, and the graphics API: NVRHI_D3D11 or NVRHI_D3D12 (see @ref RendererNVRHI::GetShaderTargetDefine()).
+     *          D3D9 is never defined (the D3D9 backend defines it instead of NVRHI).
+     *
+     *          Constants are declared as structs inside cbuffers, and the CPU side copies of those structs use the
+     *          Shader Model 3 register layout (i.e. each scalar, vector and matrix column is padded to a 16 byte
+     *          register). Shader Model 5 uses tighter packing rules, so constants are repacked from the SM3 layout
+     *          to the SM5 layout when they are committed.
      *
      *          Mapping to the base interface:
      *          - each cbuffer variable (e.g. 'FrameParams') is exposed as an IT_STRUCT/RT_FLOAT4 constant, whose
      *            register index is the index of the constant in the program's reflection table;
-     *          - each sampler is exposed as an IT_SAMPLER* constant, whose register index is its s# slot (which matches
-     *            the sampler register that D3D9 would assign), so that @ref Texture::Enable() and @ref SamplerState
-     *            work the same way as on D3D9. The corresponding t# slot (which FXC assigns independently) is tracked internally.
+     *          - the base interface binds a texture and its sampler state together (D3D9 style). Textures and samplers
+     *            are paired by name: a texture named 'Name.Texture' and a sampler named 'Name.Sampler' (which is what
+     *            the compiler names the members of a global 'struct { Texture2D Texture; SamplerState Sampler; } Name;')
+     *            are exposed as a single IT_SAMPLER* constant called 'Name', whose register index is the s# slot, so
+     *            that @ref Texture::Enable() and @ref SamplerState work the same way as on D3D9. The corresponding t#
+     *            slot (assigned independently by the compiler) is tracked internally. Textures without a matching
+     *            sampler, and vice versa, aren't supported.
      */
     class ShaderProgramNVRHI : public ShaderProgram
     {
@@ -149,7 +160,7 @@ namespace Synesthesia3D
         void SetBool(const unsigned int registerIndex, const bool* const data, const unsigned int registerCount) override;
         void SetTexture(const unsigned int registerIndex, const Texture* const tex) override;
 
-        const bool Reflect(const void* const bytecode, const size_t bytecodeSize, const std::string& preprocessedSource);
+        const bool Reflect(const void* const bytecode, const size_t bytecodeSize);
         void ReleaseShader();
 
         nvrhi::ShaderHandle                 m_pShader;

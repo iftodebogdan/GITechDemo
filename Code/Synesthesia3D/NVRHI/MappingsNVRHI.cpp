@@ -76,11 +76,9 @@ namespace Synesthesia3D
         return PF_NONE;
     }
 
-    // NB: 1D textures are created as 2D textures with a height of 1, because FXC's backwards compatibility mode
-    // (required to compile the SM3-style shaders) converts sampler1D declarations to Texture2D resources.
     const nvrhi::TextureDimension TextureTypeNVRHI[TT_MAX] =
     {
-        nvrhi::TextureDimension::Texture2D,     // TT_1D
+        nvrhi::TextureDimension::Texture1D,     // TT_1D
         nvrhi::TextureDimension::Texture2D,     // TT_2D
         nvrhi::TextureDimension::Texture3D,     // TT_3D
         nvrhi::TextureDimension::TextureCube,   // TT_CUBE

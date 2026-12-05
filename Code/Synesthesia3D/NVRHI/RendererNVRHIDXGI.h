@@ -68,12 +68,13 @@ namespace Synesthesia3D
         // Format support flags (see QueryFormatSupport())
         enum FormatSupport : unsigned int
         {
-            FS_TEXTURE2D        = 1 << 0,
-            FS_TEXTURE3D        = 1 << 1,
-            FS_TEXTURECUBE      = 1 << 2,
-            FS_SHADER_SAMPLE    = 1 << 3,
-            FS_RENDER_TARGET    = 1 << 4,
-            FS_DEPTH_STENCIL    = 1 << 5
+            FS_TEXTURE1D        = 1 << 0,
+            FS_TEXTURE2D        = 1 << 1,
+            FS_TEXTURE3D        = 1 << 2,
+            FS_TEXTURECUBE      = 1 << 3,
+            FS_SHADER_SAMPLE    = 1 << 4,
+            FS_RENDER_TARGET    = 1 << 5,
+            FS_DEPTH_STENCIL    = 1 << 6
         };
 
         ////////////////////////////////////////

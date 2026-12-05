@@ -27,9 +27,6 @@ using namespace Synesthesia3D;
 
 #if ENABLE_NVRHI
 
-#include <fstream>
-#include <iterator>
-
 #include <d3dcompiler.h>
 #pragma comment(lib, "d3dcompiler.lib")
 #pragma comment(lib, "dxguid.lib")
@@ -202,33 +199,18 @@ namespace
         }
     }
 
-    const bool IsIdentifierChar(const char c)
+    // Textures and samplers are paired by name, see the ShaderProgramNVRHI class documentation
+    const char* const TextureNameSuffix = ".Texture";
+    const char* const SamplerNameSuffix = ".Sampler";
+
+    // Returns the name without the given suffix, or an empty string if the name doesn't end with it
+    const std::string StripSuffix(const std::string& name, const char* const suffix)
     {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
-    }
+        const size_t suffixLen = strlen(suffix);
+        if (name.size() <= suffixLen || name.compare(name.size() - suffixLen, suffixLen, suffix) != 0)
+            return std::string();
 
-    // Searches the (preprocessed) source code for a declaration such as "sampler1D Name"
-    const bool IsDeclaredAs(const std::string& source, const char* const type, const std::string& name)
-    {
-        const size_t typeLen = strlen(type);
-        for (size_t pos = source.find(type); pos != std::string::npos; pos = source.find(type, pos + typeLen))
-        {
-            if (pos > 0 && IsIdentifierChar(source[pos - 1]))
-                continue;
-
-            size_t namePos = pos + typeLen;
-            if (namePos >= source.size() || IsIdentifierChar(source[namePos]))
-                continue;
-
-            while (namePos < source.size() && isspace((unsigned char)source[namePos]))
-                namePos++;
-
-            if (source.compare(namePos, name.size(), name) == 0 &&
-                (namePos + name.size() >= source.size() || !IsIdentifierChar(source[namePos + name.size()])))
-                return true;
-        }
-
-        return false;
+        return name.substr(0, name.size() - suffixLen);
     }
 
     void ConvertDimension(const D3D_SRV_DIMENSION dim, InputType& inputType, nvrhi::TextureDimension& texDim)
@@ -321,19 +303,19 @@ const bool ShaderProgramNVRHI::Compile(const char* filePath, const char* entryPo
 #if defined(_DEBUG) || defined(_PROFILE)
     macros.push_back({ "DEBUG", "" });
 #endif
+    // The defines which identify the target (see the class documentation). NB: 'D3D9' must NOT be defined:
+    // shaders use it to select D3D9 specific code, e.g. the half-pixel offset correction.
     macros.push_back({ "HLSL", "" });
     macros.push_back({ "NVRHI", "" });
-    // NB: do NOT define 'D3D9', it enables the half-pixel offset correction.
+    macros.push_back({ RendererNVRHI::GetInstance()->GetShaderTargetDefine(), "" });
     macros.push_back({ nullptr, nullptr });
 
-    // Shaders are written in SM3 syntax (e.g. sampler2D, tex2D) so enable backwards compatibility.
-    UINT flags = D3DCOMPILE_ENABLE_BACKWARDS_COMPATIBILITY;
 #if defined(_DEBUG)
-    flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
+    const UINT flags = D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
 #elif defined(_PROFILE)
-    flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_OPTIMIZATION_LEVEL3;
+    const UINT flags = D3DCOMPILE_DEBUG | D3DCOMPILE_OPTIMIZATION_LEVEL3;
 #else
-    flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
+    const UINT flags = D3DCOMPILE_OPTIMIZATION_LEVEL3;
 #endif
 
     const std::wstring wFilePath(filePath, filePath + strlen(filePath));
@@ -364,22 +346,7 @@ const bool ShaderProgramNVRHI::Compile(const char* filePath, const char* entryPo
     m_szCompiledEntryPoint = szEntryPoint;
     m_arrBytecode.assign((const unsigned char*)pCode->GetBufferPointer(), (const unsigned char*)pCode->GetBufferPointer() + pCode->GetBufferSize());
 
-    // The preprocessed source code is used to recover information lost in the
-    // conversion from SM3 to SM5 syntax (see Reflect())
-    std::string preprocessedSource;
-    {
-        std::ifstream file(filePath, std::ios::binary);
-        const std::string source((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-
-        ComPtr<ID3DBlob> pText;
-        ComPtr<ID3DBlob> pPreprocessErrors;
-        if (SUCCEEDED(D3DPreprocess(source.data(), source.size(), filePath, macros.data(), D3D_COMPILE_STANDARD_FILE_INCLUDE, &pText, &pPreprocessErrors)) && pText)
-            preprocessedSource.assign((const char*)pText->GetBufferPointer(), pText->GetBufferSize());
-        else
-            assert(false);
-    }
-
-    if (!Reflect(pCode->GetBufferPointer(), pCode->GetBufferSize(), preprocessedSource))
+    if (!Reflect(pCode->GetBufferPointer(), pCode->GetBufferSize()))
     {
         assert(false);
         return false;
@@ -392,7 +359,7 @@ const bool ShaderProgramNVRHI::Compile(const char* filePath, const char* entryPo
     return ShaderProgram::Compile(filePath, entryPoint);
 }
 
-const bool ShaderProgramNVRHI::Reflect(const void* const bytecode, const size_t bytecodeSize, const std::string& preprocessedSource)
+const bool ShaderProgramNVRHI::Reflect(const void* const bytecode, const size_t bytecodeSize)
 {
     ComPtr<ID3D11ShaderReflection> pReflection;
     HRESULT hr = D3DReflect(bytecode, bytecodeSize, IID_ID3D11ShaderReflection, (void**)&pReflection);
@@ -469,7 +436,8 @@ const bool ShaderProgramNVRHI::Reflect(const void* const bytecode, const size_t 
         case D3D_SIT_SAMPLER:
         {
             Sampler smp;
-            smp.szName = bindDesc.Name;
+            smp.szName = StripSuffix(bindDesc.Name, SamplerNameSuffix);
+            assert(!smp.szName.empty()); // Samplers must be named 'Name.Sampler', see the class documentation
             smp.nSamplerSlot = bindDesc.BindPoint;
             smp.nTextureSlot = ~0u;
             smp.eInputType = IT_SAMPLER;
@@ -484,32 +452,24 @@ const bool ShaderProgramNVRHI::Reflect(const void* const bytecode, const size_t 
         }
     }
 
-    // Match each sampler with its corresponding texture (with /Gec, FXC splits
-    // each SM3 sampler into a sampler and a texture with the same name)
+    // Pair each sampler ('Name.Sampler') with its texture ('Name.Texture')
     for (Sampler& smp : m_arrSamplers)
     {
         for (const D3D11_SHADER_INPUT_BIND_DESC& tex : arrTextures)
         {
-            if (smp.szName == tex.Name)
+            if (smp.szName == StripSuffix(tex.Name, TextureNameSuffix))
             {
                 smp.nTextureSlot = tex.BindPoint;
                 ConvertDimension(tex.Dimension, smp.eInputType, smp.eDimension);
-
-                // FXC's backwards compatibility mode converts sampler1D to Texture2D, so recover the declared
-                // type from the source code (1D textures are also created as 2D textures, see TextureTypeNVRHI)
-                if (smp.eInputType == IT_SAMPLER2D && IsDeclaredAs(preprocessedSource, "sampler1D", smp.szName))
-                    smp.eInputType = IT_SAMPLER1D;
-
                 break;
             }
         }
 
-        assert(smp.nTextureSlot != ~0u);
+        assert(smp.nTextureSlot != ~0u); // Sampler without a texture
         assert(smp.nSamplerSlot < MAX_NUM_PSAMPLERS);
     }
 
-    // A texture without a matching sampler would mean that the shader uses the
-    // separate texture/sampler syntax, which is not supported by the base interface
+    // Textures without a sampler can't be bound through the base interface (which binds textures to sampler slots)
     assert(arrTextures.size() == m_arrSamplers.size());
 
     // Input signature (used to build input layouts)

@@ -82,28 +82,28 @@ struct PSOut
 void psmain(VSOut input, out PSOut output)
 {
     // Sample the diffuse texture
-    float4 diffuseColor = tex2D(GBufferGeneration_Diffuse, input.TexCoord);
+    float4 diffuseColor = SampleTexture(GBufferGeneration_Diffuse, input.TexCoord);
 
     // Early alpha-test
     ALPHA_TEST(diffuseColor.a, 0.5f);
 
     // Sample the specular texture, if present
     if(GBufferGenerationParams.HasSpecMap)
-        diffuseColor.a = tex2D(GBufferGeneration_Spec, input.TexCoord).r;
+        diffuseColor.a = SampleTexture(GBufferGeneration_Spec, input.TexCoord).r;
     else
         diffuseColor.a = GBufferGenerationParams.SpecIntensity;
 
     // Sample the normal map, if present
     float3 normalMap = float3(0.f, 0.f, 0.f);
     if(GBufferGenerationParams.HasNormalMap)
-        normalMap = tex2D(GBufferGeneration_Normal, input.TexCoord).rgb * 2.f - 1.f;
+        normalMap = SampleTexture(GBufferGeneration_Normal, input.TexCoord).rgb * 2.f - 1.f;
     const float3 normal = input.Normal + normalMap.x * input.Tangent + normalMap.y * input.Binormal;
 
     // Sample the material type (metallic/dielectric) texture
-    float matType = tex2D(GBufferGeneration_MatType, input.TexCoord).r;
+    float matType = SampleTexture(GBufferGeneration_MatType, input.TexCoord).r;
 
     // Sample the roughness texture
-    float roughness = tex2D(GBufferGeneration_Roughness, input.TexCoord).r;
+    float roughness = SampleTexture(GBufferGeneration_Roughness, input.TexCoord).r;
 
     // Final values
     output.Diffuse = diffuseColor;

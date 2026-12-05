@@ -204,6 +204,8 @@ void TextureNVRHI::Bind()
     if (debugName.empty())
         debugName = IsRenderTarget() ? "RenderTarget" : (IsDepthStencil() ? "DepthStencil" : "Texture");
 
+    assert(GetTextureType() != TT_1D || (GetHeight() == 1 && GetDepth() == 1));
+
     nvrhi::TextureDesc textureDesc;
     textureDesc.setWidth(GetWidth())
         .setHeight(GetHeight())

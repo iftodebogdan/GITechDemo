@@ -31,7 +31,7 @@ TEXTURE_2D_RESOURCE(RSMCommon_RSMNormalBuffer); // RSM normal data
 TEXTURE_2D_RESOURCE(RSMCommon_RSMDepthBuffer);  // RSM depth data
 TEXTURE_2D_RESOURCE(RSMCommon_NormalBuffer);    // G-Buffer view-space normals
 
-struct RSM
+namespace RSM
 {
     // This kernel is based on a Poisson Disk kernel.
     // The samples' coordinates are "pushed" towards the exterior of
@@ -44,7 +44,7 @@ struct RSM
     static const unsigned int PassCount = 4; // The number of passes
     static const unsigned int SamplesPerPass = 16; // The number of samples from the RSM in each pass
     static const unsigned int SampleCount = PassCount * SamplesPerPass; // Total number of samples
-};
+}
 
 CBUFFER_RESOURCE(RSMCommon,
     // The kernel for sampling the RSM
@@ -88,7 +88,7 @@ void ApplyRSM(const float2 texCoord, const float depth, out float4 colorOut)
     // Perspective w-divide
     const float3 RSMViewSpacePos = RSMViewSpacePosW.xyz / RSMViewSpacePosW.w;
     // Sample normal for currently shaded pixel and transform to RSM view space
-    const float3 RSMViewSpaceNormal = mul((float3x3)RSMCommonParams.ViewToRSMViewMat, DecodeNormal(tex2D(RSMCommon_NormalBuffer, texCoord)));
+    const float3 RSMViewSpaceNormal = mul((float3x3)RSMCommonParams.ViewToRSMViewMat, DecodeNormal(SampleTextureLevel(RSMCommon_NormalBuffer, texCoord, 0.f)));
     // Transform point to RSM NDC space
     const float3 RSMProjSpacePos = mul(RSMCommonParams.RSMProjMat, float4(RSMViewSpacePos, 1.f)).xyz;
     // Calculate texture coordinates for the currently shaded pixel in the RSM texture
@@ -98,10 +98,10 @@ void ApplyRSM(const float2 texCoord, const float depth, out float4 colorOut)
     // and accumulate light contribution from each VPL
 #if RSM_APPLY_PASS
     const unsigned int endIdx = RSM::SamplesPerPass;
-    const float3 kernel[] = RSMCommonParams.KernelApplyPass;
+    const float3 kernel[RSM::SamplesPerPass] = RSMCommonParams.KernelApplyPass;
 #elif RSM_UPSCALE_PASS
     const unsigned int endIdx = RSM::SampleCount;
-    const float3 kernel[] = RSMCommonParams.KernelUpscalePass;
+    const float3 kernel[RSM::SampleCount] = RSMCommonParams.KernelUpscalePass;
 #else
     #error Either RSM_APPLY_PASS or RSM_UPSCALE_PASS must be defined!
 #endif
@@ -116,14 +116,14 @@ void ApplyRSM(const float2 texCoord, const float depth, out float4 colorOut)
         // Add a bias to the texture coordinate calculated above
         const float2 RSMSampleTexCoord = RSMTexCoord + kernel[i].xy * RSMCommonParams.KernelScale;
         // The radiant flux for the current sample
-        const float4 RSMSampleFlux = tex2D(RSMCommon_RSMFluxBuffer, RSMSampleTexCoord) * kernel[i].z;
+        const float4 RSMSampleFlux = SampleTextureLevel(RSMCommon_RSMFluxBuffer, RSMSampleTexCoord, 0.f) * kernel[i].z;
         // The normal for the current sample
-        const float3 RSMSampleNormal = DecodeNormal(tex2D(RSMCommon_RSMNormalBuffer, RSMSampleTexCoord));
+        const float3 RSMSampleNormal = DecodeNormal(SampleTextureLevel(RSMCommon_RSMNormalBuffer, RSMSampleTexCoord, 0.f));
         // Sample coordinates in RSM NDC space
         const float4 RSMSampleProjSpacePos =
             float4(
                 RSMSampleTexCoord * float2(2.f, -2.f) - float2(1.f, -1.f),
-                tex2D(RSMCommon_RSMDepthBuffer, RSMSampleTexCoord).r, 1.f
+                SampleTextureLevel(RSMCommon_RSMDepthBuffer, RSMSampleTexCoord, 0.f).r, 1.f
                 );
         // Sample coordinates in RSM view space
         const float3 RSMSamplePos = mul(RSMCommonParams.RSMInvProjMat, RSMSampleProjSpacePos).xyz;

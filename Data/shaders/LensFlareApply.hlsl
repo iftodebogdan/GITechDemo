@@ -56,7 +56,6 @@ void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut ou
 
 // Pixel shader ///////////////////////////////////////////////////
 #ifdef PIXEL
-#undef tex2D // PostProcessingUtils.hlsli defines tex2D as tex2Dlod, since we typically don't use mip-mapped textures in post processing passes
 
 void psmain(VSOut input, out float4 color : SV_TARGET)
 {
@@ -66,13 +65,13 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     //////////////////////////////////////////////////////////////////////////////
 
     // Sample lens flare features
-    color  = float4(tex2D(LensFlareApply_Features, input.TexCoord).rgb, 0.f);
+    color  = float4(SampleTexture(LensFlareApply_Features, input.TexCoord).rgb, 0.f);
     
     // Sample dirt texture
-    const float3 dirt = tex2D(LensFlareApply_Dirt, input.TexCoord).rgb * LensFlareApplyParams.DirtIntensity;
+    const float3 dirt = SampleTexture(LensFlareApply_Dirt, input.TexCoord).rgb * LensFlareApplyParams.DirtIntensity;
 
     // Sample star burst texture
-    const float3 starBurst = tex2D(LensFlareApply_StarBurst, mul(LensFlareApplyParams.StarBurstMat, float3(input.TexCoord, 1.f)).xy).rgb * LensFlareApplyParams.StarBurstIntensity;
+    const float3 starBurst = SampleTexture(LensFlareApply_StarBurst, mul(LensFlareApplyParams.StarBurstMat, float3(input.TexCoord, 1.f)).xy).rgb * LensFlareApplyParams.StarBurstIntensity;
 
     // Modulate features by dirt and star burst textures
     color.rgb *= dirt + starBurst;

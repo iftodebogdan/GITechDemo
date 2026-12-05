@@ -69,7 +69,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
         if (DownsampleParams.DownsampleFactor == 4)
             sampleDepth = GetDownsampledDepth(Downsample_Source, input.TexCoord, DownsampleParams.TexSize.zw).r;
         else
-            sampleDepth = tex2D(Downsample_Source, input.TexCoord).r;
+            sampleDepth = SampleTextureLevel(Downsample_Source, input.TexCoord, 0.f).r;
         
         if (DownsampleParams.ReconstructDepth)
             color = ReconstructDepth(sampleDepth);
@@ -85,7 +85,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
             color = Downsample2x2(Downsample_Source, input.TexCoord, DownsampleParams.TexSize.zw);
 
         if (DownsampleParams.DownsampleFactor == 1)
-            color = tex2D(Downsample_Source, input.TexCoord);
+            color = SampleTextureLevel(Downsample_Source, input.TexCoord, 0.f);
 
         if (DownsampleParams.ApplyBrightnessFilter)
         {

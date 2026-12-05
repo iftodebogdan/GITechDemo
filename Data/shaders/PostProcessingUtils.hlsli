@@ -26,7 +26,7 @@
 
 TEXTURE_2D_RESOURCE(PostProcessing_DitherMap);   // PostProcessingUtils::InterleavedGridSize x PostProcessingUtils::InterleavedGridSize texture containing sample offsets
 
-struct PostProcessingUtils
+namespace PostProcessingUtils
 {
     // These must match dither map (Bayer matrix) texture dimensions
     static const unsigned int InterleavedGridSize = 8;
@@ -45,7 +45,7 @@ struct PostProcessingUtils
     static const float InterleavedGridSizeRcp = 0.125f;
     static const float InterleavedGridSizeSqrRcp = 0.015625f;
 #endif
-};
+}
 
 CBUFFER_RESOURCE(PostProcessing,
     GPU_float ZNear;
@@ -55,12 +55,12 @@ CBUFFER_RESOURCE(PostProcessing,
 
 #ifdef HLSL
 //////////////////////////////////////////////////////////
-// Hardcoded mip level when sampling from textures to   //
-// prevent the GPU from calculating ddx(), ddy() for    //
+// Post-processing passes sample their textures with a  //
+// hardcoded mip level, SampleTextureLevel(..., 0.f),   //
+// to prevent the GPU from calculating ddx(), ddy() for //
 // every sample (post-processing effects work with      //
 // textures with 1 mip level)                           //
 //////////////////////////////////////////////////////////
-#define tex2D(tex, tc) tex2Dlod(tex, float4((tc).xy, 0.f, 0.f))
 
 
 
@@ -83,7 +83,7 @@ float ReconstructDepth(float hyperbolicDepth)
 // dstTexelSize is 1.f / destination render target resolution           //
 //////////////////////////////////////////////////////////////////////////
 #define DEPTH_DOWNSAMPLE_FUNC(x, y) (max(x, y))
-const float GetDownsampledDepth(const sampler2D texDepthBuffer, const float2 texCoord, const float2 dstTexelSize)
+const float GetDownsampledDepth(const Sampler2D texDepthBuffer, const float2 texCoord, const float2 dstTexelSize)
 {
     const float2 sampleOffset[] =
     {
@@ -96,12 +96,12 @@ const float GetDownsampledDepth(const sampler2D texDepthBuffer, const float2 tex
     return
         DEPTH_DOWNSAMPLE_FUNC(
             DEPTH_DOWNSAMPLE_FUNC(
-                tex2D(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[0]).r,
-                tex2D(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[1]).r
+                SampleTextureLevel(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[0], 0.f).r,
+                SampleTextureLevel(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[1], 0.f).r
                 ),
             DEPTH_DOWNSAMPLE_FUNC(
-                tex2D(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[2]).r,
-                tex2D(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[3]).r
+                SampleTextureLevel(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[2], 0.f).r,
+                SampleTextureLevel(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[3], 0.f).r
                 )
             );
 }
@@ -111,7 +111,7 @@ const float GetDownsampledDepth(const sampler2D texDepthBuffer, const float2 tex
 // in the kernel = [0-1-2-2-3] format over 5 passes                                                                     //
 // https://software.intel.com/en-us/blogs/2014/07/15/an-investigation-of-fast-real-time-gpu-based-image-blur-algorithms //
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-float4 KawaseBlur(const sampler2D texSource, const float2 texelSize, const float2 texCoord, const int kernel)
+float4 KawaseBlur(const Sampler2D texSource, const float2 texelSize, const float2 texCoord, const int kernel)
 {
     float4 color = float4(0.f, 0.f, 0.f, 0.f);
 
@@ -124,7 +124,7 @@ float4 KawaseBlur(const sampler2D texSource, const float2 texelSize, const float
 
             UNROLL for (int x = -1; x <= 1; x += 2)
                 UNROLL for (int y = -1; y <= 1; y += 2)
-                    color += tex2D(texSource, sampleCenter + 0.5f * texelSize * float2(x, y));
+                    color += SampleTextureLevel(texSource, sampleCenter + 0.5f * texelSize * float2(x, y), 0.f);
         }
     }
 
@@ -137,24 +137,24 @@ float4 KawaseBlur(const sampler2D texSource, const float2 texelSize, const float
 //////////////////////////
 // Downsampling helpers //
 //////////////////////////
-float4 Downsample4x4(sampler2D tex, float2 texCoord, float2 texelSize)
+float4 Downsample4x4(Sampler2D tex, float2 texCoord, float2 texelSize)
 {
     float4 color = float4(0.f, 0.f, 0.f, 0.f);
 
     UNROLL for (float i = -1.5f; i <= 1.5f; i += 1.f)
         UNROLL for (float j = -1.5f; j <= 1.5f; j += 1.f)
-        color += tex2D(tex, texCoord + texelSize * float2(i, j));
+        color += SampleTextureLevel(tex, texCoord + texelSize * float2(i, j), 0.f);
 
     return color * 0.0625f;
 }
 
-float4 Downsample2x2(sampler2D tex, float2 texCoord, float2 texelSize)
+float4 Downsample2x2(Sampler2D tex, float2 texCoord, float2 texelSize)
 {
     float4 color = float4(0.f, 0.f, 0.f, 0.f);
 
     UNROLL for (float i = -0.5f; i <= 0.5f; i += 1.f)
         UNROLL for (float j = -0.5f; j <= 0.5f; j += 1.f)
-            color += tex2D(tex, texCoord + texelSize * float2(i, j));
+            color += SampleTextureLevel(tex, texCoord + texelSize * float2(i, j), 0.f);
 
     return color * 0.25f;
 }
@@ -167,12 +167,12 @@ float4 Downsample2x2(sampler2D tex, float2 texCoord, float2 texelSize)
 /////////////////////////////////////////////////////
 float GetDitherAmount(float2 texCoord, float2 texSize)
 {
-    return tex2D(PostProcessing_DitherMap, texCoord * texSize * PostProcessingUtils::InterleavedGridSizeRcp).r * (255.f / (PostProcessingUtils::InterleavedGridSizeSqr - 1));
+    return SampleTextureLevel(PostProcessing_DitherMap, texCoord * texSize * PostProcessingUtils::InterleavedGridSizeRcp, 0.f).r * (255.f / (PostProcessingUtils::InterleavedGridSizeSqr - 1));
 }
 
 float GetDitherAmount(float2 texelIdx)
 {
-    return tex2D(PostProcessing_DitherMap, texelIdx * PostProcessingUtils::InterleavedGridSizeRcp).r * (255.f / (PostProcessingUtils::InterleavedGridSizeSqr - 1));
+    return SampleTextureLevel(PostProcessing_DitherMap, texelIdx * PostProcessingUtils::InterleavedGridSizeRcp, 0.f).r * (255.f / (PostProcessingUtils::InterleavedGridSizeSqr - 1));
 }
 
 #endif // HLSL

@@ -26,10 +26,10 @@ TEXTURE_2D_RESOURCE(BokehDoF_Source);       // Source texture to be blurred
 TEXTURE_2D_RESOURCE(BokehDoF_DepthBuffer);  // Source depth buffer
 TEXTURE_2D_RESOURCE(BokehDoF_TargetFocus);  // Used for autofocus
 
-struct BokehDofUtils
+namespace BokehDofUtils
 {
     static const unsigned int ApertureBladeCount = 6;
-};
+}
 
 CBUFFER_RESOURCE(BokehDoF,
     GPU_float4 TexSize; // xy: size, in texels, of source image; zw: normalized size of a texel
@@ -126,7 +126,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     ApplyLensDistortion(input.TexCoord);
 
     // Initial sample
-    const float4 centerSample = tex2D(BokehDoF_Source, input.TexCoord);
+    const float4 centerSample = SampleTextureLevel(BokehDoF_Source, input.TexCoord, 0.f);
     float dofBlurFactor = centerSample.a * 2.f - 1.f;
     float3 accumSamples = centerSample.rgb;
     float weightTotal = 1.f;
@@ -140,7 +140,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
         for (unsigned int i = 0; i < BokehDofUtils::ApertureBladeCount; i++)
         {
             // Retrieve sample color and CoC value
-            const float4 sampleSrc = tex2D(BokehDoF_Source, input.TexCoord + kernelOffset[i] * float2(BokehDoFParams.AnamorphicBokeh ? 1.f / 2.4f : 1.f, 1.f) * BokehDoFParams.ApertureSize * dofBlurFactor * float2(aspectRatioScale, 1.f));
+            const float4 sampleSrc = SampleTextureLevel(BokehDoF_Source, input.TexCoord + kernelOffset[i] * float2(BokehDoFParams.AnamorphicBokeh ? 1.f / 2.4f : 1.f, 1.f) * BokehDoFParams.ApertureSize * dofBlurFactor * float2(aspectRatioScale, 1.f), 0.f);
             const float sampleDofBlurFactor = sampleSrc.a * 2.f - 1.f;
 
             // Calculate sample weight
@@ -158,10 +158,10 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     else
     {
         // Calculate the scene depth in world space coordinates
-        const float linearDepth = tex2D(BokehDoF_DepthBuffer, input.TexCoord).r;
+        const float linearDepth = SampleTextureLevel(BokehDoF_DepthBuffer, input.TexCoord, 0.f).r;
 
         // Calculate focal plane
-        const float focalPoint = BokehDoFParams.Autofocus ? tex2D(BokehDoF_TargetFocus, float2(0.5f, 0.5f)).r : BokehDoFParams.FocalDepth;
+        const float focalPoint = BokehDoFParams.Autofocus ? SampleTextureLevel(BokehDoF_TargetFocus, float2(0.5f, 0.5f), 0.f).r : BokehDoFParams.FocalDepth;
 
         // Calculate DoF blur factor
         const float focalPointMm  = focalPoint  * 1000.f; // Focal point in mm
@@ -182,9 +182,9 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
             const float chromaShiftFactor = smoothstep(0.f, 1.f, distance(input.TexCoord, float2(0.5f, 0.5f)) * 1.414213562f);
 
             // Apply chromatic aberration effect
-            accumSamples.r = tex2D(BokehDoF_Source, input.TexCoord + chromaShiftFactor * float2(0.f, 1.f)       * BokehDoFParams.TexSize.zw * BokehDoFParams.ChromaShiftAmount * dofBlurFactor).r;
-            accumSamples.g = tex2D(BokehDoF_Source, input.TexCoord + chromaShiftFactor * float2(-0.866f, -0.5f) * BokehDoFParams.TexSize.zw * BokehDoFParams.ChromaShiftAmount * dofBlurFactor).g;
-            accumSamples.b = tex2D(BokehDoF_Source, input.TexCoord + chromaShiftFactor * float2(0.866f, -0.5f)  * BokehDoFParams.TexSize.zw * BokehDoFParams.ChromaShiftAmount * dofBlurFactor).b;
+            accumSamples.r = SampleTextureLevel(BokehDoF_Source, input.TexCoord + chromaShiftFactor * float2(0.f, 1.f)       * BokehDoFParams.TexSize.zw * BokehDoFParams.ChromaShiftAmount * dofBlurFactor, 0.f).r;
+            accumSamples.g = SampleTextureLevel(BokehDoF_Source, input.TexCoord + chromaShiftFactor * float2(-0.866f, -0.5f) * BokehDoFParams.TexSize.zw * BokehDoFParams.ChromaShiftAmount * dofBlurFactor, 0.f).g;
+            accumSamples.b = SampleTextureLevel(BokehDoF_Source, input.TexCoord + chromaShiftFactor * float2(0.866f, -0.5f)  * BokehDoFParams.TexSize.zw * BokehDoFParams.ChromaShiftAmount * dofBlurFactor, 0.f).b;
         }
 
         // Apply vignetting

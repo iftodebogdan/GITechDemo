@@ -68,7 +68,7 @@ float AOCalc(const float2 texCoord, const float2 offset, const float3 position, 
 {
     const float2 sampleTexCoord     = texCoord + offset;
     const float2 sampleScreenPos    = sampleTexCoord * float2(2.f, -2.f) - float2(1.f, -1.f);
-    const float sampleDepth         = tex2D(SSAO_DepthBuffer, sampleTexCoord).r;
+    const float sampleDepth         = SampleTextureLevel(SSAO_DepthBuffer, sampleTexCoord, 0.f).r;
     const float4 sampleProjPosition = float4(sampleScreenPos, sampleDepth, 1.f);
     const float4 samplePositionPreW = mul(FrameParams.InvProjMat, sampleProjPosition);
     const float3 samplePosition     = samplePositionPreW.xyz / samplePositionPreW.w;
@@ -90,13 +90,13 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
         float2( 0.f,    -1.f)
     };
 
-    const float depth = tex2D(SSAO_DepthBuffer, input.TexCoord).r;
+    const float depth = SampleTextureLevel(SSAO_DepthBuffer, input.TexCoord, 0.f).r;
     DEPTH_KILL(depth, 1.f);
 
     const float4 projPosition = float4(input.ScreenPos, depth, 1.f);
     const float4 positionPreW = mul(FrameParams.InvProjMat, projPosition);
     const float3 position = positionPreW.xyz / positionPreW.w;
-    const float3 normal = DecodeNormal(tex2D(SSAO_NormalBuffer, input.TexCoord));
+    const float3 normal = DecodeNormal(SampleTextureLevel(SSAO_NormalBuffer, input.TexCoord, 0.f));
     //const float2 f2Rand = float2(GenerateRandomNumber(input.f2TexCoord.xy), GenerateRandomNumber(input.f2TexCoord.yx));
 
     float AO = 0.0f;

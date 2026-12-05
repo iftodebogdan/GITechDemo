@@ -76,22 +76,22 @@ void vsmain(float4 position : POSITION, out VSOut output)
 void psmain(VSOut input, out float4 color : SV_TARGET)
 {
     // Sample the depth buffer
-    const float depth = tex2D(DirectionalLight_DepthBuffer, input.TexCoord).r;
+    const float depth = SampleTextureLevel(DirectionalLight_DepthBuffer, input.TexCoord, 0.f).r;
 
     // Early depth check, so that we don't shade
     // the far plane (where the sky will be drawn)
     DEPTH_KILL(depth, 1.f);
 
     // Sample the diffuse buffer
-    const float4 diffuseColor = tex2D(DirectionalLight_DiffuseBuffer, input.TexCoord);
+    const float4 diffuseColor = SampleTextureLevel(DirectionalLight_DiffuseBuffer, input.TexCoord, 0.f);
 
     // Sample the normal buffer
-    const float3 normal = DecodeNormal(tex2D(DirectionalLight_NormalBuffer, input.TexCoord));
+    const float3 normal = DecodeNormal(SampleTextureLevel(DirectionalLight_NormalBuffer, input.TexCoord, 0.f));
 
     // Sample the material buffer
     // R = material type (metallic/dielectric)
     // G = roughness
-    const float2 material = tex2D(DirectionalLight_MaterialBuffer, input.TexCoord).rg;
+    const float2 material = SampleTextureLevel(DirectionalLight_MaterialBuffer, input.TexCoord, 0.f).rg;
 
     //////////////////////////////////////////////////////////////////////////////////////////
     // Cascaded Shadow Maps                                                                 //
@@ -127,7 +127,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     }
 #else
     float percentLit = PCF_SAMPLE(DirectionalLight_ShadowMap, DirectionalLightParams.OneOverShadowMapSize, cascadeTexCoord.xy, cascadeTexCoord.z);
-    //float percentLit = tex2D(DirectionalLight_ShadowMap, cascadeTexCoord.xy).r >= cascadeTexCoord.z;
+    //float percentLit = SampleTextureLevel(DirectionalLight_ShadowMap, cascadeTexCoord.xy, 0.f).r >= cascadeTexCoord.z;
 #endif
     
     // If required, blend between cascade seams
@@ -223,7 +223,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
                 }
             #else
                 const float percentLitLQ = PCF_SAMPLE(DirectionalLight_ShadowMap, DirectionalLightParams.OneOverShadowMapSize, cascadeLQTexCoord.xy, cascadeLQTexCoord.z);
-                //float percentLitLQ = tex2D(DirectionalLightParams.ShadowMap, cascadeLQTexCoord.xy).r > cascadeLQTexCoord.z;
+                //float percentLitLQ = SampleTextureLevel(DirectionalLight_ShadowMap, cascadeLQTexCoord.xy, 0.f).r > cascadeLQTexCoord.z;
             #endif
 
                 // This causes some issues with lower quality cascades where there might be some light bleeding

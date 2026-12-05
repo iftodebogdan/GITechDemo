@@ -368,6 +368,7 @@ const unsigned int RendererNVRHID3D11::QueryFormatSupport(const DXGI_FORMAT form
         return 0;
 
     unsigned int flags = 0;
+    if (support & D3D11_FORMAT_SUPPORT_TEXTURE1D)       flags |= FS_TEXTURE1D;
     if (support & D3D11_FORMAT_SUPPORT_TEXTURE2D)       flags |= FS_TEXTURE2D;
     if (support & D3D11_FORMAT_SUPPORT_TEXTURE3D)       flags |= FS_TEXTURE3D;
     if (support & D3D11_FORMAT_SUPPORT_TEXTURECUBE)     flags |= FS_TEXTURECUBE;

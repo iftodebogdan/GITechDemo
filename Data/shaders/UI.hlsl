@@ -62,30 +62,32 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     switch (UIParams.TextureSwitch)
     {
     case 1:
-        color = tex1Dlod(UI_Texture1D, float4(input.TexCoord.x, 0, 0, UIParams.MipLevel)) * input.Color; break;
+        color = SampleTextureLevel(UI_Texture1D, input.TexCoord.x, UIParams.MipLevel) * input.Color; break;
     case 2:
-        color = tex2Dlod(UI_Texture2D, float4(input.TexCoord, 0, UIParams.MipLevel)) * input.Color; break;
+        color = SampleTextureLevel(UI_Texture2D, input.TexCoord, UIParams.MipLevel) * input.Color; break;
     case 3:
-        color = tex3Dlod(UI_Texture3D, float4(input.TexCoord, UIParams.DepthSlice, UIParams.MipLevel)) * input.Color; break;
+        color = SampleTextureLevel(UI_Texture3D, float3(input.TexCoord, UIParams.DepthSlice), UIParams.MipLevel) * input.Color; break;
     case 4:
+    {
         const float2 cubeUV = input.TexCoord * 2.f - 1.f;
         switch (UIParams.FaceIdx)
         {
         default:
         case 0:
-            color = texCUBElod(UI_TextureCube, float4(-1.f, cubeUV.yx * float2(-1.f, 1.f), UIParams.MipLevel)) * input.Color; break;
+            color = SampleTextureLevel(UI_TextureCube, float3(-1.f, cubeUV.yx * float2(-1.f, 1.f)), UIParams.MipLevel) * input.Color; break;
         case 1:
-            color = texCUBElod(UI_TextureCube, float4(cubeUV.x, 1.f, cubeUV.y, UIParams.MipLevel)) * input.Color; break;
+            color = SampleTextureLevel(UI_TextureCube, float3(cubeUV.x, 1.f, cubeUV.y), UIParams.MipLevel) * input.Color; break;
         case 2:
-            color = texCUBElod(UI_TextureCube, float4(cubeUV.x, -1.f, -cubeUV.y, UIParams.MipLevel)) * input.Color; break;
+            color = SampleTextureLevel(UI_TextureCube, float3(cubeUV.x, -1.f, -cubeUV.y), UIParams.MipLevel) * input.Color; break;
         case 3:
-            color = texCUBElod(UI_TextureCube, float4(cubeUV * float2(1.f, -1.f), 1.f, UIParams.MipLevel)) * input.Color; break;
+            color = SampleTextureLevel(UI_TextureCube, float3(cubeUV * float2(1.f, -1.f), 1.f), UIParams.MipLevel) * input.Color; break;
         case 4:
-            color = texCUBElod(UI_TextureCube, float4(1.f, -cubeUV.yx, UIParams.MipLevel)) * input.Color; break;
+            color = SampleTextureLevel(UI_TextureCube, float3(1.f, -cubeUV.yx), UIParams.MipLevel) * input.Color; break;
         case 5:
-            color = texCUBElod(UI_TextureCube, float4(-cubeUV, -1.f, UIParams.MipLevel)) * input.Color; break;
+            color = SampleTextureLevel(UI_TextureCube, float3(-cubeUV, -1.f), UIParams.MipLevel) * input.Color; break;
         };
         break;
+    }
     default:
         color = input.Color; break;
     };

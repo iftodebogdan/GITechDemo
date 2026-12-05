@@ -57,7 +57,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     const float3 sunDir = normalize(-BRDFParams.LightDir);
     const float sunDot  = dot(normalize(input.TexCoord), sunDir);
 
-    color  = texCUBE(Skybox_SkyCube, input.TexCoord);
+    color  = SampleTexture(Skybox_SkyCube, input.TexCoord);
     color += pow(max(0.f, sunDot), SkyboxParams.SunRadius) * SkyboxParams.SunBrightness;
 }
 #endif // PIXEL

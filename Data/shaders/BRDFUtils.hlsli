@@ -29,7 +29,7 @@ TEXTURE_CUBE_RESOURCE(BRDF_IrradianceMap);   // Irradiance map for Cook-Torrance
 TEXTURE_CUBE_RESOURCE(BRDF_EnvMap);          // Environment map for Cook-Torrance BRDF
 
 // BRDF model
-struct BRDF
+namespace BRDF
 {
     static const unsigned int BlinnPhong = 0;
     static const unsigned int CookTorranceGGX = 1;
@@ -39,7 +39,7 @@ struct BRDF
     static const unsigned int BRDFModelCount = 5;
 
     static const unsigned int EnvMapMipCount = 9; // Mip count for texture bound to texEnvMap
-};
+}
 
 CBUFFER_RESOURCE(BRDF,
     GPU_float DiffuseFactor;     // Scale value for diffuse light
@@ -212,10 +212,10 @@ float3 CookTorrance(const float3 materialColor, const float materialType, const 
     const float3 specularColor = distrib * geom * fresnel / (4.f * NdotL * NdotV);
 
     // Handled in ScreenSpaceReflection.hlsl as well, so be careful not to apply them both
-    const float3 envAlbedo = texCUBElod(BRDF_EnvMap, float4(mul((float3x3)BRDFParams.InvViewMat, reflect(viewVec, normal)), ComputeMipFromRoughness(roughness, BRDF::EnvMapMipCount))).rgb;
+    const float3 envAlbedo = SampleTextureLevel(BRDF_EnvMap, mul((float3x3)BRDFParams.InvViewMat, reflect(viewVec, normal)), ComputeMipFromRoughness(roughness, BRDF::EnvMapMipCount)).rgb;
     const float3 envFresnel = FresnelRoughnessTerm(specularAlbedo, roughness, normal, viewVec);
 
-    const float3 irradiance = texCUBE(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
+    const float3 irradiance = SampleTexture(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
 
     // Final color
     return NdotL * (diffuseColor * (1.f - specularColor) + specularColor) * BRDFParams.DiffuseFactor * percentLit +
@@ -267,7 +267,7 @@ float3 AshikhminShirley(const float3 materialColor, const float materialType, co
     const float Ps = PsNum / PsDen;
 
     // Ambient term
-    const float3 irradiance = texCUBE(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
+    const float3 irradiance = SampleTexture(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
 
     // Final value
     return (diffuseAlbedo * Pd * (1.f - specularAlbedo) + specularAlbedo * Ps * fresnel) * BRDFParams.DiffuseFactor * percentLit + diffuseAlbedo * irradiance * BRDFParams.IrradianceFactor;
@@ -297,7 +297,7 @@ float3 Ward(const float3 materialColor, const float materialType, const float ro
     const float Ps = PsNum / PsDen;
 
     // Ambient term
-    const float3 irradiance = texCUBE(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
+    const float3 irradiance = SampleTexture(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
 
     // Final value
     return NdotL * (diffuseAlbedo + specularAlbedo * Ps) * BRDFParams.DiffuseFactor * percentLit + diffuseAlbedo * irradiance * BRDFParams.IrradianceFactor;

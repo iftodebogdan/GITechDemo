@@ -78,22 +78,22 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
 {
     float2 hitTexelCoord; float3 hitPoint; color = 0;
 
-    const float depth = tex2D(ScreenSpaceReflection_LinDepthBuffer, input.TexCoord).r;
+    const float depth = SampleTextureLevel(ScreenSpaceReflection_LinDepthBuffer, input.TexCoord, 0.f).r;
     DEPTH_KILL(depth, PostProcessingParams.ZFar * 0.999f);
 
-    const float3    materialColor   = tex2D(ScreenSpaceReflection_DiffuseBuffer, input.TexCoord).rgb;
-    const float2    material        = tex2D(ScreenSpaceReflection_MaterialBuffer, input.TexCoord).rg;
+    const float3    materialColor   = SampleTextureLevel(ScreenSpaceReflection_DiffuseBuffer, input.TexCoord, 0.f).rgb;
+    const float2    material        = SampleTextureLevel(ScreenSpaceReflection_MaterialBuffer, input.TexCoord, 0.f).rg;
     const float     materialType    = material.r;
     const float     roughness       = material.g;
 
     const float3 viewDir           = normalize(input.ViewVec);
-    const float3 normal            = DecodeNormal(tex2D(ScreenSpaceReflection_NormalBuffer, input.TexCoord));
+    const float3 normal            = DecodeNormal(SampleTextureLevel(ScreenSpaceReflection_NormalBuffer, input.TexCoord, 0.f));
     const float3 rayStartPosVS     = input.ViewVec * depth + normal * max(0.01f * depth, 0.001f);
     const float3 reflectedRayDir   = reflect(viewDir, normal);
     const float ditherAmount       = ScreenSpaceReflectionParams.UseDither ? GetDitherAmount(input.TexCoord, ScreenSpaceReflectionParams.TexSize.xy) : 0.f;
 
     // Sample the environment map
-    float3 envAlbedo = texCUBElod(BRDF_EnvMap, float4(mul((float3x3)BRDFParams.InvViewMat, reflectedRayDir), ComputeMipFromRoughness(roughness, BRDF::EnvMapMipCount))).rgb * BRDFParams.ReflectionFactor;
+    float3 envAlbedo = SampleTextureLevel(BRDF_EnvMap, mul((float3x3)BRDFParams.InvViewMat, reflectedRayDir), ComputeMipFromRoughness(roughness, BRDF::EnvMapMipCount)).rgb * BRDFParams.ReflectionFactor;
 
     if (CastSSRRay(rayStartPosVS, reflectedRayDir, ditherAmount, hitTexelCoord, hitPoint))
     {
@@ -102,7 +102,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
         const float distanceFadeFactor = 1.f - normalizedDistance * normalizedDistance;
         const float2 hitTexCoord = float2(hitTexelCoord * ScreenSpaceReflectionParams.TexSize.zw);
         const float screenEdgeFactor = saturate((0.5f - max(abs(0.5f - hitTexCoord.x), abs(0.5f - hitTexCoord.y))) * 10.f);
-        const float3 SSRColor = tex2Dlod(ScreenSpaceReflection_HDRSceneTexture, float4(hitTexCoord, 0.f, ComputeMipFromRoughness(roughness, ScreenSpaceReflectionParams.TexMipCount))).rgb;
+        const float3 SSRColor = SampleTextureLevel(ScreenSpaceReflection_HDRSceneTexture, hitTexCoord, ComputeMipFromRoughness(roughness, ScreenSpaceReflectionParams.TexMipCount)).rgb;
 
         // Mix reflection with environment map sample
         envAlbedo = lerp(
@@ -259,7 +259,7 @@ bool CastSSRRay(float3 rayOrigin, float3 rayDir, float jitterAmount, out float2 
             swap(rayZMin, rayZMax);
 
         // Camera-space z of the background
-        sceneZMax = tex2D(ScreenSpaceReflection_LinDepthBuffer, hitTexelCoord * ScreenSpaceReflectionParams.TexSize.zw).r;
+        sceneZMax = SampleTextureLevel(ScreenSpaceReflection_LinDepthBuffer, hitTexelCoord * ScreenSpaceReflectionParams.TexSize.zw, 0.f).r;
     }
 
     Q.xy += dQ.xy * stepCount;

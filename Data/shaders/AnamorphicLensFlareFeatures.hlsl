@@ -73,7 +73,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
         const float2 sampleTexCoord = input.TexCoord + offset;
 
         // Sample the texture and give it a bluish tint
-        float3 sampleColor = tex2D(AnamorphicLensFlareFeatures_Source, sampleTexCoord).rgb;
+        float3 sampleColor = SampleTextureLevel(AnamorphicLensFlareFeatures_Source, sampleTexCoord, 0.f).rgb;
         sampleColor.b += sampleColor.r + sampleColor.g;
 
         color.rgb += weight[abs(i)] * sampleColor * AnamorphicLensFlareFeaturesParams.AnamorphicIntensity;

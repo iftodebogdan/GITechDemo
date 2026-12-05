@@ -66,7 +66,7 @@ struct PSOut
 void psmain(VSOut input, out PSOut output)
 {
     // Sample the diffuse texture
-    const float4 diffuseColor = tex2D(RSMCapture_Diffuse, input.TexCoord);
+    const float4 diffuseColor = SampleTexture(RSMCapture_Diffuse, input.TexCoord);
     output.Flux = diffuseColor;
 
     // Vertex normal will suffice

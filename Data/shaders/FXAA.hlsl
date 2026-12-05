@@ -750,9 +750,9 @@ API PORTING
 /*--------------------------------------------------------------------------*/
 #if (FXAA_HLSL_3 == 1) || (FXAA_360 == 1) || (FXAA_PS3 == 1)
 #define FxaaInt2 float2
-#define FxaaTex sampler2D
-#define FxaaTexTop(t, p) tex2Dlod(t, float4(p, 0.0, 0.0))
-#define FxaaTexOff(t, p, o, r) tex2Dlod(t, float4(p + (o * r), 0, 0))
+#define FxaaTex Sampler2D
+#define FxaaTexTop(t, p) SampleTextureLevel(t, p, 0.f)
+#define FxaaTexOff(t, p, o, r) SampleTextureLevel(t, p + (o * r), 0.f)
 #endif
 /*--------------------------------------------------------------------------*/
 #if (FXAA_HLSL_4 == 1)
@@ -2206,11 +2206,11 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
         };
 
         // Fetch the reference depth
-        const float refDepth = tex2D(FXAA_DepthBuffer, input.TexCoord + sampleOffset[0] * FXAAParams.TextureSize.zw).r;
+        const float refDepth = SampleTextureLevel(FXAA_DepthBuffer, input.TexCoord + sampleOffset[0] * FXAAParams.TextureSize.zw, 0.f).r;
 
         UNROLL for (int i = 1; i < 7; i++)
         {
-            const float sampleDepth = tex2D(FXAA_DepthBuffer, input.TexCoord + sampleOffset[i] * FXAAParams.TextureSize.zw).r;
+            const float sampleDepth = SampleTextureLevel(FXAA_DepthBuffer, input.TexCoord + sampleOffset[i] * FXAAParams.TextureSize.zw, 0.f).r;
 
             // Calculate the difference to the reference depth value
             const float currentDepthDiff = abs(sampleDepth - refDepth);
@@ -2241,7 +2241,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
             fxaa360ConstDir             // FxaaFloat4 fxaaConsole360ConstDir
         );
     else
-        color = tex2D(FXAA_SourceTexture, input.TexCoord);
+        color = SampleTextureLevel(FXAA_SourceTexture, input.TexCoord, 0.f);
 
     if (FXAAParams.DebugEdgeDetection && FXAAParams.UseEdgeDetection && isEdge)
         color += float4(1.f, 0.f, 0.f, 0.f);

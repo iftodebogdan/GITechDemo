@@ -28,7 +28,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 - **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (done, including real-TDR recovery tests on D3D11 and D3D12) > **NVRHI Vulkan backend (in progress, see "Vulkan backend plan" below)**. The owner prefers focused iterations over large unrelated changes at once, and **reviews every step before it is committed**: finish a step, report, and wait for the go-ahead.
 - **Vulkan backend plan** (agreed with the owner; one commit per step):
   1. Vendor DXC (with SPIR-V code generation), the Khronos validation layer and SPIRV-Reflect under `External/`, so that a GitHub checkout needs no Vulkan SDK. **Done**, see "Vendor DXC, the Vulkan validation layer and SPIRV-Reflect".
-  2. Shaders that DXC can compile, still D3D9-compatible.
+  2. Shaders that DXC can compile, still D3D9-compatible. **Done**, see "Shaders compile with DXC: client texture sampling layer, real 1D textures".
      - **The engine provides no shader abstraction layer.** It compiles what it's given and only identifies the target through defines: `HLSL`, `VERTEX`/`PIXEL`, `DEBUG`, `D3D9` or `NVRHI`, plus new `NVRHI_D3D11`/`NVRHI_D3D12`/`NVRHI_VULKAN`. DXC also predefines `__spirv__`.
      - GITechDemo brings its own compatibility layer in `Data/shaders/Common.hlsli`:
        - wrapper types `Sampler1D/2D/3D/Cube`: `typedef`s of `samplerXD` under `D3D9`, otherwise `struct { TextureXD Texture; SamplerState Sampler; }`;
@@ -96,9 +96,16 @@ It is written so that a new session (human or AI) can pick up the work without r
 | `MappingsNVRHI.*` | Format/enum mapping tables, sRGB format variants. |
 
 Key design points (details in the history sections):
-- **Shaders:** D3D9-style HLSL (`sampler2D`, `tex2D`, ...) is compiled with FXC (`D3DCompileFromFile`) to `vs_5_0`/`ps_5_0` with `D3DCOMPILE_ENABLE_BACKWARDS_COMPATIBILITY`. Defines are `HLSL`, `VERTEX`/`PIXEL`, `DEBUG` (Debug/Profile) and `NVRHI`; **`D3D9` must not be defined** (it enables the half-pixel offset fix-up). DXC can't compile these shaders without source edits, hence Vulkan requires shader changes.
+- **Shaders:** compiled with FXC (`D3DCompileFromFile`) to `vs_5_0`/`ps_5_0` (D3D12 moves to DXC in step 3 of the Vulkan plan).
+  - The engine has no shader abstraction layer. Shaders must use SM4+ syntax on NVRHI, and can identify their target through the defines `HLSL`, `VERTEX`/`PIXEL`, `DEBUG` (Debug/Profile), `NVRHI` and `NVRHI_D3D11`/`NVRHI_D3D12` (`RendererNVRHI::GetShaderTargetDefine()`).
+  - **`D3D9` must not be defined**: the D3D9 backend defines it, and shaders use it to select D3D9 code such as the half-pixel offset fix-up.
+  - GITechDemo's shaders work on every backend through the client's own texture sampling layer in `Data/shaders/Common.hlsli`: `Sampler2D` etc. and `SampleTexture()`/`SampleTextureLevel()`. They compile with FXC SM3/SM5 and DXC DXIL/SPIR-V (`Tools/ShaderCheck/check.ps1`).
 - **Constants:** each `cbuffer XResourceTable { XConstantTable XParams; }` variable is reported to the base API as one `IT_STRUCT`/`RT_FLOAT4` constant sized like the SM3 register image (every scalar/vector/matrix column = one 16 byte register, which is the layout the client's C++ structs use). `SetFloat()` repacks it into the SM5 layout using a table built from reflection, converting float→int/uint/bool where the HLSL type requires it. The register index of such a constant is an opaque handle (index in the program's reflection table).
-- **Samplers:** with `/Gec`, FXC splits each `samplerXD` into a sampler (`s#`) and a texture (`t#`) with independent numbering. The `s#` numbering matches the D3D9 sampler registers, so the base API sees `s#` as the register index (used by `Texture::Enable()` and `SamplerState`), and the backend maps `s#` to `t#` internally.
+- **Samplers:** the base API binds a texture together with its sampler state (D3D9 style).
+  - The backend pairs a texture named `Name.Texture` (`t#`) with a sampler named `Name.Sampler` (`s#`). That's how the compilers name the members of a global `struct { Texture2D Texture; SamplerState Sampler; } Name;`.
+  - The pair is reported as one `IT_SAMPLER*` constant `Name`, whose register index is the `s#` slot (used by `Texture::Enable()` and `SamplerState`); `t#` is tracked internally.
+  - Unpaired textures or samplers assert.
+  - 1D textures are real `Texture1D`s.
 - **Draw:** state is resolved at `DrawVertexBuffer()` time: input layout (VF + VS) → binding sets per stage (VS layout, PS layout) → pipeline (keyed on shaders, input layout, framebuffer formats, render state hash) → `GraphicsState` → draw.
 - **GPU timings:** native timestamp queries (NVRHI timer queries only give durations, but the UI also needs start/end times). Same units as D3D9: start/end in µs relative to the first timestamp, duration in ms. Results become available a few frames later (a ring of 4 frame slots × 512 timestamps). D3D11 brackets each frame slot with a `TIMESTAMP_DISJOINT` query (`GPUTimestampQueriesNVRHI::BeginFrame()`), which provides that frame's frequency; frames reported as disjoint are discarded.
 - **Threading:** resources are loaded on all worker threads (as with D3D9). Uploads from non-render threads go through a mutex-protected upload command list (`ExecuteCommands`); NVRHI's D3D12 descriptor heaps are internally synchronized. Everything else (caches, draw state) is only touched by the render thread.
@@ -121,6 +128,11 @@ Key design points (details in the history sections):
   - Can resize the window, take a screenshot and close the app.
     - Screenshots: `Output/shot_<Tag>.png` uses `PrintWindow` with `PW_RENDERFULLCONTENT`. It works for the NVRHI flip-model swap chains (D3D11 and D3D12) only; D3D9 windows come out blank.
     - `Output/shot_<Tag>_screen.png` is a GDI screen grab (`CopyFromScreen`), see below.
+- **Shader compile check:** `Tools\ShaderCheck\check.ps1 [-Targets d3d9,nvrhi_d3d11,nvrhi_d3d12,nvrhi_vulkan] [-Filter "*.hlsl"] [-DebugDefine] [-AsmDir <dir>]`.
+  - It compiles every entry point (`vsmain`/`psmain` of each `Data/shaders/*.hlsl`) with each backend's compiler and defines: FXC SM3 for D3D9, FXC SM5 for D3D11, DXC DXIL for D3D12, DXC SPIR-V for Vulkan. FXC comes from the Windows SDK; DXC is the vendored one.
+  - It reports errors and warnings; the exit code is the number of failures.
+  - `-AsmDir` writes the disassembly, e.g. to diff a shader refactoring before/after (D3D9's SM3 output is the most useful to diff, since its register layout is stable).
+  - Separately, the GITechDemo project compiles all shaders for SM3 at build time (custom build steps in `Code/AppMain/GITechDemo.vcxitems`, with the DirectX SDK's `fxc.exe` from `External/D3D9`). So D3D9 compile errors also break the build.
 - **RenderDoc** is installed (`C:\Program Files\RenderDoc`, `renderdoccmd.exe`). PIX can't capture D3D11, so use RenderDoc for D3D11; it also works for D3D12. Not used yet.
 - **PIX** (D3D12 only; installed: `C:\Program Files\Microsoft PIX\2603.25\pixtool.exe`). Workflow:
   - Capture: `pixtool launch <exe> --working-directory=<repo>\Data take-capture --open save-capture cap.wpix save-event-list events.csv`.
@@ -153,7 +165,7 @@ Key design points (details in the history sections):
   - `D3D12Core.dll` under the adapter probing in `SelectAdapter()`;
   - `ole32.dll`.
 
-  On D3D11, it reports 3 `ole32.dll` allocations inside `D3D11CreateDevice()` (adapter probing and device creation). The count varies from run to run. VLD then hits a first-chance access violation inside `vld_x64.dll` itself. None of this is in our code, and the process exits normally. D3D9 runs report no leaks.
+  On D3D11, it reports 3 `ole32.dll` allocations inside `D3D11CreateDevice()` (adapter probing and device creation). The count varies from run to run. VLD then hits a first-chance access violation inside `vld_x64.dll` itself. None of this is in our code, and the process exits normally. D3D9 runs reported no leaks at the console session. Over Remote Desktop they report 6 `ole32.dll` allocations under `LoadLibraryExW()`, the same with and without the shader changes of "Shaders compile with DXC: client texture sampling layer, real 1D textures".
 
 ### Performance notes (for later; no optimization work planned yet)
 
@@ -981,3 +993,90 @@ These came from a prototype on a scratch copy of `Data/shaders`, outside the rep
 
 - Debug, Profile and Release x64 build. The DLLs (and, in Debug, `VulkanLayers/`) are in the output folders.
 - Runtime behaviour is unchanged: nothing loads the new files yet.
+
+---
+
+## Shaders compile with DXC: client texture sampling layer, real 1D textures
+
+```
+Make the shaders compile with DXC, and use real 1D textures
+
+DXC (needed for SPIR-V) doesn't support the D3D9-style samplerXD/tex*D
+syntax that the NVRHI backend compiled with FXC's backwards
+compatibility mode.
+
+The engine doesn't provide a shader abstraction layer: it identifies
+the target through defines (D3D9 or NVRHI, and now NVRHI_D3D11/
+NVRHI_D3D12) and expects shaders to use the target's syntax. GITechDemo
+brings its own layer in Common.hlsli: Sampler1D/2D/3D/Cube wrap a
+samplerXD on D3D9 and a texture + sampler state struct elsewhere, and
+SampleTexture()/SampleTextureLevel() sample them. All texture sampling
+is migrated to it. Also turn the constant holder structs shared with
+C++ into namespaces, add braces around a case in UI.hlsl and give the
+RSM kernel copies explicit sizes, which DXC requires.
+
+The NVRHI backend no longer compiles with /Gec. It pairs textures and
+samplers by their Name.Texture/Name.Sampler names, and creates 1D
+textures as real Texture1Ds instead of Wx1 2D textures.
+
+All 58 entry points now compile with FXC SM3/SM5 and DXC DXIL/SPIR-V
+(new Tools/ShaderCheck/check.ps1). The D3D9 SM3 output is unchanged
+apart from register allocation.
+```
+
+Second step of the Vulkan backend plan (see "Current state"). Visual output is unchanged on all backends.
+
+### Engine changes (`Code/Synesthesia3D/NVRHI`)
+
+- **`ShaderProgramNVRHI`:**
+  - FXC no longer uses `D3DCOMPILE_ENABLE_BACKWARDS_COMPATIBILITY`: shaders must use SM4+ syntax.
+  - New define with the graphics API, `NVRHI_D3D11` or `NVRHI_D3D12`, from the new `RendererNVRHI::GetShaderTargetDefine()` (implemented by `RendererNVRHID3D11`/`D3D12`).
+  - The class documentation lists the defines and the sampler naming convention. The engine provides no shader abstraction layer (owner decision): clients preprocess their shaders, or branch on the defines.
+  - Reflection pairs a texture `Name.Texture` with a sampler `Name.Sampler`, which is how FXC/DXC name the members of a global `struct { TextureXD Texture; SamplerState Sampler; } Name;`. The pair is reported as one `IT_SAMPLER*` constant `Name` with the `s#` slot as its register index, as before. Textures or samplers that don't follow the convention assert.
+  - Removed the `D3DPreprocess()` pass and `IsDeclaredAs()`. They recovered `sampler1D` declarations, which `/Gec` reported as `Texture2D`.
+- **Real 1D textures:**
+  - `TextureTypeNVRHI[TT_1D]` is now `TextureDimension::Texture1D` (`MappingsNVRHI.cpp`). The 1D dummy texture follows automatically.
+  - New `FS_TEXTURE1D` format support flag, queried from `D3D11_FORMAT_SUPPORT_TEXTURE1D` / `D3D12_FORMAT_SUPPORT1_TEXTURE1D` for the TT_1D entries of the device caps.
+  - `TextureNVRHI` asserts that 1D textures have a height and depth of 1.
+
+### Client changes (D3D9-compatible)
+
+- **`Data/shaders/Common.hlsli`: texture sampling layer**, documented in a comment block there.
+  - Under `D3D9`, `Sampler1D/2D/3D/Cube` are `typedef`s of `sampler1D/2D/3D/CUBE`. Elsewhere they're `struct { Texture1D/2D/3D/Cube Texture; SamplerState Sampler; }`.
+  - `SampleTexture(s, coord)` and `SampleTextureLevel(s, coord, mip)` are overloaded on these types. They map to `tex*D()`/`tex*Dlod()` on D3D9, and to `Sample()`/`SampleLevel()` elsewhere.
+  - Coordinates are `float` (1D), `float2` (2D) or `float3` (3D/Cube), instead of the `tex*Dlod()` `float4` packing.
+  - `TEXTURE_*_RESOURCE()` declares the wrapper types. They stay the dual-language declaration macros: `AppResources.h` redefines them for C++.
+- **Call sites:**
+  - All 122 `tex*D[lod]()` calls now use the wrappers (converted with a script that parses the arguments). The `sampler2D` parameters of the helper functions are now `Sampler2D` (`Utils.hlsli` PCF functions, `PostProcessingUtils.hlsli`, `AnamorphicLensFlareBlur.hlsl`, `SphericalLensFlareFeatures.hlsl`).
+  - `FXAA.hlsl` (third-party) only had its `FXAA_HLSL_3` `FxaaTex`/`FxaaTexTop`/`FxaaTexOff` macros redirected to the wrappers. Its inactive paths (360, PS3, GLSL) are untouched.
+  - **`PostProcessingUtils.hlsli` used to `#define tex2D(tex, tc) tex2Dlod(tex, float4((tc).xy, 0.f, 0.f))`**, so every `tex2D()` after it (in the including file, and in headers included later) sampled mip 0. `LensFlareApply.hlsl` `#undef`s it for its pixel shader. The macro and the `#undef` are gone; the affected calls are now explicit `SampleTextureLevel(..., 0.f)`:
+    - `.hlsl` files including `PostProcessingUtils.hlsli` (except `LensFlareApply.hlsl`'s pixel shader);
+    - `RSMCommon.hlsli`;
+    - `PostProcessingUtils.hlsli` itself;
+    - the PCF functions in `Utils.hlsli`. Their only users, `DirectionalLight.hlsl` and `DirectionalLightVolume.hlsl`, include `PostProcessingUtils.hlsli` before `Utils.hlsli`.
+
+    All other calls use `SampleTexture()`. `tex2Dlod()`/`tex3D()`/`texCUBE()` etc. were never affected by the macro. A comment in `PostProcessingUtils.hlsli` describes the convention now.
+  - FXAA's macros pass the mip as `0.f`. With the untyped literals `0.0`/`0` passed to the overloaded `SampleTextureLevel()`, FXC SM5 crashed ("internal error: compilation aborted unexpectedly").
+- **DXC fixes:**
+  - The constant holder structs `BRDF`, `BilateralBlurUtils`, `BokehDofUtils`, `CSM`, `PostProcessingUtils`, `RSM` and `Utils` are now namespaces. They're shared with C++ (`HLSL::Utils::PoissonDiskSampleCount` etc. compile unchanged), and DXC rejects non-integral or non-constant in-class initializers of static members.
+  - Braces around `case 4:` in `UI.hlsl`, where a jump to a case label bypassed a variable initialization.
+  - `RSMCommon.hlsli` copies the kernel arrays with explicit sizes. DXC turned `const float3 kernel[] = ...;` into an out-of-bounds access.
+  - Commented-out sampling code and comments mentioning `tex*D()` were updated too.
+- **`Code/AppMain/GITechDemo.vcxitems`:** the build-time SM3 compile of every shader (custom build steps with the DirectX SDK's `fxc.exe`) now passes `/D D3D9`, like `ShaderProgramD3D9`. Without it, the shaders take the non-D3D9 branch of the layer, which SM3 can't compile.
+
+### Tooling
+
+- New `Tools/ShaderCheck/check.ps1`, see "Verification tooling".
+
+### Testing
+
+- **ShaderCheck:** all 58 entry points compile without warnings for `d3d9` (FXC SM3), `nvrhi_d3d11` (FXC SM5), `nvrhi_d3d12` (DXC DXIL SM 6.0) and `nvrhi_vulkan` (DXC SPIR-V). Before the change: 58/30/0/0.
+- **D3D9 shader output:** ShaderCheck's SM3 disassembly (`-AsmDir`), before and after.
+  - 50 of 58 entry points are identical.
+  - The other 8 have the same texture instructions (`texld`/`texldl` per sample, i.e. the same mip selection everywhere). Their constants are numbered in a different order (ASCIIEffect, Downsample, RSMUpscale, ...). MotionBlur has one extra `mov` that copies the input texture coordinate before the loop.
+- **Build:** Debug, Profile and Release x64, including the build-time SM3 compile with the DirectX SDK's FXC.
+- **Profile harness**, D3D12 and D3D11 (with baseline runs of HEAD's shaders on the same binaries, from a temporary `Data` folder): same image quality. The camera position differs because the screenshot is taken at a fixed time on a timed camera path. No errors in the logs.
+- **Debug harness:**
+  - D3D11 (with a resize) and D3D12 (with a resize): no debug layer, GPU-based validation or NVRHI validation messages.
+  - D3D9 (`-api d3d9`): D3DX compiles the shaders at runtime, and the frame renders correctly (screen grab over Remote Desktop).
+  - VLD reported the known `ole32.dll` leaks (D3D11: 3, D3D12: 1, D3D9: 6). D3D9 reports the same 6 with HEAD's shaders, so they're environmental (Remote Desktop session), see "Known limitations".

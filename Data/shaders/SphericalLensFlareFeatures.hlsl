@@ -66,9 +66,9 @@ void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut ou
 
 // Pixel shader ///////////////////////////////////////////////////
 #ifdef PIXEL
-// Replacement for tex2D() which adds a
+// Replacement for SampleTexture() which adds a
 // chromatic aberration effect to texture samples
-float4 FetchChromaShiftedTextureSample(sampler2D tex, float2 texCoord)
+float4 FetchChromaShiftedTextureSample(Sampler2D tex, float2 texCoord)
 {
     if (SphericalLensFlareFeaturesParams.ChromaShift)
     {
@@ -78,13 +78,13 @@ float4 FetchChromaShiftedTextureSample(sampler2D tex, float2 texCoord)
             SphericalLensFlareFeaturesParams.TexSize.z * SphericalLensFlareFeaturesParams.ShiftFactor);
         const float2 dir = normalize(float2(0.5f, 0.5f) - texCoord);
         return float4(
-            tex2D(tex, texCoord + dir * shiftAmount.r).r,
-            tex2D(tex, texCoord + dir * shiftAmount.g).g,
-            tex2D(tex, texCoord + dir * shiftAmount.b).b,
+            SampleTextureLevel(tex, texCoord + dir * shiftAmount.r, 0.f).r,
+            SampleTextureLevel(tex, texCoord + dir * shiftAmount.g, 0.f).g,
+            SampleTextureLevel(tex, texCoord + dir * shiftAmount.b, 0.f).b,
             1.f);
     }
     else
-        return tex2D(tex, texCoord);
+        return SampleTextureLevel(tex, texCoord, 0.f);
 }
 
 void psmain(VSOut input, out float4 color : SV_TARGET)
@@ -112,7 +112,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     }
 
     // Adjust ghosts' color using a LUT
-    color.rgb *= tex1D(SphericalLensFlareFeatures_GhostColorLUT, length(float2(0.5f, 0.5f) - input.FlippedTexCoord) / length(float2(0.5f, 0.5f))).rgb;
+    color.rgb *= SampleTexture(SphericalLensFlareFeatures_GhostColorLUT, length(float2(0.5f, 0.5f) - input.FlippedTexCoord) / length(float2(0.5f, 0.5f))).rgb;
 
     // Generate halo feature
     const float2 haloVec = normalize(ghostVec) * SphericalLensFlareFeaturesParams.HaloSize;

@@ -57,7 +57,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
 
     // Early depth test so that we don't shade
     // at the far plane (where the sky is drawn)
-    const float depth = tex2D(RSMApply_DepthBuffer, input.TexCoord).r;
+    const float depth = SampleTextureLevel(RSMApply_DepthBuffer, input.TexCoord, 0.f).r;
     DEPTH_KILL(depth, 1.f);
 
     ApplyRSM(input.TexCoord, depth, color);

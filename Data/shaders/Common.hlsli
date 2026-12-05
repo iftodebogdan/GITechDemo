@@ -221,10 +221,68 @@ typedef double4x2 GPU_double4x2;
 typedef double4x3 GPU_double4x3;
 typedef double4x4 GPU_double4x4;
 
-#define TEXTURE_1D_RESOURCE(textureName) sampler1D textureName
-#define TEXTURE_2D_RESOURCE(textureName) sampler2D textureName
-#define TEXTURE_3D_RESOURCE(textureName) sampler3D textureName
-#define TEXTURE_CUBE_RESOURCE(textureName) samplerCUBE textureName
+//////////////////////////////////////////////////////////////////////////////////////////////
+// Texture sampling compatibility layer.                                                    //
+//                                                                                          //
+// The shaders are compiled for different targets: Shader Model 3 for D3D9 (where a        //
+// sampler is a texture and its sampling state combined, e.g. sampler2D + tex2D()), and    //
+// Shader Model 5/6 for NVRHI (D3D11, D3D12, Vulkan), where textures and sampler states are //
+// separate objects (e.g. Texture2D + SamplerState + Texture2D.Sample()). Synesthesia3D     //
+// only tells the shaders which target they're compiled for (D3D9 or NVRHI, see             //
+// ShaderProgramD3D9/ShaderProgramNVRHI), so this layer hides the difference:               //
+// - Sampler1D, Sampler2D, Sampler3D and SamplerCube are a texture and its sampler state;   //
+// - SampleTexture(sampler, coord) samples it with automatic mip selection;                 //
+// - SampleTextureLevel(sampler, coord, mip) samples the given mip level.                   //
+// Coordinates are a float for 1D textures, float2 for 2D textures, float3 for 3D and cube  //
+// textures. Textures are declared with the TEXTURE_*_RESOURCE() macros below, which also   //
+// declare the corresponding shader constant handles on the C++ side (see AppResources.h). //
+//                                                                                          //
+// On NVRHI, Synesthesia3D pairs the texture and sampler state of each sampler by name      //
+// (a struct 'Name' with 'Texture' and 'Sampler' members). Shaders that only need to run on //
+// one of the targets can also use that target's syntax directly.                          //
+//////////////////////////////////////////////////////////////////////////////////////////////
+#if defined(D3D9)
+
+typedef sampler1D   Sampler1D;
+typedef sampler2D   Sampler2D;
+typedef sampler3D   Sampler3D;
+typedef samplerCUBE SamplerCube;
+
+float4 SampleTexture(const Sampler1D s, const float coord)    { return tex1D(s, coord); }
+float4 SampleTexture(const Sampler2D s, const float2 coord)   { return tex2D(s, coord); }
+float4 SampleTexture(const Sampler3D s, const float3 coord)   { return tex3D(s, coord); }
+float4 SampleTexture(const SamplerCube s, const float3 coord) { return texCUBE(s, coord); }
+
+float4 SampleTextureLevel(const Sampler1D s, const float coord, const float mip)    { return tex1Dlod(s, float4(coord, 0.f, 0.f, mip)); }
+float4 SampleTextureLevel(const Sampler2D s, const float2 coord, const float mip)   { return tex2Dlod(s, float4(coord, 0.f, mip)); }
+float4 SampleTextureLevel(const Sampler3D s, const float3 coord, const float mip)   { return tex3Dlod(s, float4(coord, mip)); }
+float4 SampleTextureLevel(const SamplerCube s, const float3 coord, const float mip) { return texCUBElod(s, float4(coord, mip)); }
+
+#else // D3D9
+
+struct Sampler1D   { Texture1D   Texture; SamplerState Sampler; };
+struct Sampler2D   { Texture2D   Texture; SamplerState Sampler; };
+struct Sampler3D   { Texture3D   Texture; SamplerState Sampler; };
+struct SamplerCube { TextureCube Texture; SamplerState Sampler; };
+
+float4 SampleTexture(const Sampler1D s, const float coord)    { return s.Texture.Sample(s.Sampler, coord); }
+float4 SampleTexture(const Sampler2D s, const float2 coord)   { return s.Texture.Sample(s.Sampler, coord); }
+float4 SampleTexture(const Sampler3D s, const float3 coord)   { return s.Texture.Sample(s.Sampler, coord); }
+float4 SampleTexture(const SamplerCube s, const float3 coord) { return s.Texture.Sample(s.Sampler, coord); }
+
+float4 SampleTextureLevel(const Sampler1D s, const float coord, const float mip)    { return s.Texture.SampleLevel(s.Sampler, coord, mip); }
+float4 SampleTextureLevel(const Sampler2D s, const float2 coord, const float mip)   { return s.Texture.SampleLevel(s.Sampler, coord, mip); }
+float4 SampleTextureLevel(const Sampler3D s, const float3 coord, const float mip)   { return s.Texture.SampleLevel(s.Sampler, coord, mip); }
+float4 SampleTextureLevel(const SamplerCube s, const float3 coord, const float mip) { return s.Texture.SampleLevel(s.Sampler, coord, mip); }
+
+#endif // D3D9
+
+#define TEXTURE_1D_RESOURCE(textureName) Sampler1D textureName
+#define TEXTURE_2D_RESOURCE(textureName) Sampler2D textureName
+#define TEXTURE_3D_RESOURCE(textureName) Sampler3D textureName
+#define TEXTURE_CUBE_RESOURCE(textureName) SamplerCube textureName
+//////////////////////////////////////////////////////////////////////////////////////////////
+
 #define CBUFFER_RESOURCE(CBUFFER_NAME, CBUFFER_BODY) \
 struct CBUFFER_NAME##ConstantTable \
 { \
