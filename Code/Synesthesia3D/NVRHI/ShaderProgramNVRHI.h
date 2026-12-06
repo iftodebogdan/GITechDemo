@@ -16,7 +16,8 @@ namespace Synesthesia3D
      * @brief   Shader programs for the NVRHI backend.
      *
      * @details Shaders are compiled with FXC for Shader Model 5.0 on D3D11 and with DXC for Shader Model 6.0 on D3D12
-     *          (see @ref ShaderCompilerNVRHI and @ref RendererNVRHI::GetShaderBytecodeFormat()). The engine doesn't provide a shader abstraction layer:
+     *          (DXIL) and Vulkan (SPIR-V), see @ref ShaderCompilerNVRHI and @ref RendererNVRHI::GetShaderBytecodeFormat().
+     *          The engine doesn't provide a shader abstraction layer:
      *          shaders must be written in Shader Model 4+ syntax (separate textures and samplers), and can identify the
      *          target they're compiled for through these defines:
      *          - HLSL, and VERTEX or PIXEL (depending on the shader stage);
@@ -35,9 +36,9 @@ namespace Synesthesia3D
      *          - the base interface binds a texture and its sampler state together (D3D9 style). Textures and samplers
      *            are paired by name: a texture named 'Name.Texture' and a sampler named 'Name.Sampler' (which is what
      *            the compiler names the members of a global 'struct { Texture2D Texture; SamplerState Sampler; } Name;')
-     *            are exposed as a single IT_SAMPLER* constant called 'Name', whose register index is the s# slot, so
-     *            that @ref Texture::Enable() and @ref SamplerState work the same way as on D3D9. The corresponding t#
-     *            slot (assigned independently by the compiler) is tracked internally. Textures without a matching
+     *            are exposed as a single IT_SAMPLER* constant called 'Name', whose register index is the sampler's index
+     *            (the s# slot on D3D), so that @ref Texture::Enable() and @ref SamplerState work the same way as on D3D9.
+     *            The binding slots of the texture and sampler are tracked internally. Textures without a matching
      *            sampler, and vice versa, aren't supported.
      */
     class ShaderProgramNVRHI : public ShaderProgram
@@ -63,7 +64,7 @@ namespace Synesthesia3D
         struct ConstantBuffer
         {
             std::string                 szName;
-            unsigned int                nSlot;              // b#
+            unsigned int                nSlot;              // Binding slot: b# (D3D) or binding number (SPIR-V)
             unsigned int                nSizeBytes;         // Size of the SM5 cbuffer, rounded up to 256 bytes
             std::vector<unsigned char>  arrData;            // CPU copy of the SM5 cbuffer contents
             nvrhi::BufferHandle         pBuffer;            // Volatile constant buffer
@@ -88,8 +89,11 @@ namespace Synesthesia3D
         {
             std::string             szName;
             InputType               eInputType;
-            unsigned int            nSamplerSlot;   // s#
-            unsigned int            nTextureSlot;   // t#
+            // Index in the base interface's texture/sampler state slots (< MAX_NUM_PSAMPLERS): the s# register (D3D),
+            // or the index of the sampler in binding order (SPIR-V, where binding numbers are shared by all resources)
+            unsigned int            nSamplerIndex;
+            unsigned int            nSamplerSlot;   // Binding slot of the sampler: s# (D3D) or binding number (SPIR-V)
+            unsigned int            nTextureSlot;   // Binding slot of the texture: t# (D3D) or binding number (SPIR-V)
             nvrhi::TextureDimension eDimension;
         };
 
@@ -99,6 +103,7 @@ namespace Synesthesia3D
             unsigned int    nSemanticIndex;
             unsigned int    nComponentCount;
             unsigned int    nComponentType; // D3D_REGISTER_COMPONENT_TYPE
+            unsigned int    nLocation;      // Input location (SPIR-V; Vulkan matches vertex attributes by location), or ~0u (D3D)
         };
 
         nvrhi::IShader* const GetShaderNVRHI() const { return m_pShader; }

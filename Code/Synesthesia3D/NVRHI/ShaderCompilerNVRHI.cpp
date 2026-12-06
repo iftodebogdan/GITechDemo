@@ -8,6 +8,7 @@ using namespace Synesthesia3D;
 #include <d3dcompiler.h>
 #include <d3d12shader.h>
 #include <DXC/inc/dxcapi.h>
+#include <SPIRV-Reflect/spirv_reflect.h>
 #pragma comment(lib, "d3dcompiler.lib")
 #pragma comment(lib, "dxguid.lib")
 
@@ -200,10 +201,24 @@ namespace
     #else
         args.push_back(L"-O3");
     #endif
+
+        if (desc.eFormat == ShaderBytecodeFormat::SPIRV)
+        {
+            args.push_back(L"-spirv");
+            args.push_back(L"-fspv-target-env=vulkan1.2");
+            // Constant buffers keep the D3D packing rules, so that the offsets are the same as in DXBC/DXIL
+            args.push_back(L"-fvk-use-dx-layout");
+            // Descriptor set per stage: 0 for vertex shaders, 1 for pixel shaders (see ShaderProgramNVRHI)
+            args.push_back(L"-auto-binding-space");
+            args.push_back(desc.eStage == nvrhi::ShaderType::Vertex ? L"0" : L"1");
+        }
+
     #if defined(_DEBUG) || defined(_PROFILE)
-        // Embedded debug information (shader source in PIX)
+        // Debug information (shader source in PIX/RenderDoc). For SPIR-V, -Zi emits OpSource/OpLine instructions.
+        // NB: the richer -fspv-debug=vulkan-with-source fails to legalize the shaders' texture/sampler structs.
         args.push_back(L"-Zi");
-        args.push_back(L"-Qembed_debug");
+        if (desc.eFormat == ShaderBytecodeFormat::DXIL)
+            args.push_back(L"-Qembed_debug");
     #endif
 
         std::vector<LPCWSTR> argPtrs;
@@ -256,6 +271,7 @@ const bool ShaderCompilerNVRHI::Compile(const ShaderCompileDesc& desc, ShaderCom
     case ShaderBytecodeFormat::DXBC:
         return CompileFXC(desc, result);
     case ShaderBytecodeFormat::DXIL:
+    case ShaderBytecodeFormat::SPIRV:
         return CompileDXC(desc, result);
     default:
         assert(false);
@@ -286,6 +302,17 @@ const bool ShaderCompilerNVRHI::ReflectDXIL(const ShaderCompileResult& result, c
         return false;
 
     return reflect(reflection);
+}
+
+const bool ShaderCompilerNVRHI::ReflectSPIRV(const ShaderCompileResult& result, const std::function<const bool(const SpvReflectShaderModule&)>& reflect)
+{
+    SpvReflectShaderModule module = {};
+    if (spvReflectCreateShaderModule(result.arrBytecode.size(), result.arrBytecode.data(), &module) != SPV_REFLECT_RESULT_SUCCESS)
+        return false;
+
+    const bool reflected = reflect(module);
+    spvReflectDestroyShaderModule(&module);
+    return reflected;
 }
 
 #endif // ENABLE_NVRHI

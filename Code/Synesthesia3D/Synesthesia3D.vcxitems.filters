@@ -28,6 +28,9 @@
     <Filter Include="External\lz4">
       <UniqueIdentifier>{ef12d921-af4d-4365-9387-d076984e6900}</UniqueIdentifier>
     </Filter>
+    <Filter Include="External\SPIRV-Reflect">
+      <UniqueIdentifier>{6f2b8c1e-4d3a-4f5b-9a7e-2c8d1b0e5f43}</UniqueIdentifier>
+    </Filter>
     <Filter Include="NULL">
       <UniqueIdentifier>{f285ad4f-1de6-4ed9-8199-d6a8a696581e}</UniqueIdentifier>
     </Filter>
@@ -89,6 +92,9 @@
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)External\lz4\lz4hc.c">
       <Filter>External\lz4</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)External\SPIRV-Reflect\spirv_reflect.c">
+      <Filter>External\SPIRV-Reflect</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)NULL\IndexBufferNULL.cpp">
       <Filter>NULL</Filter>
@@ -380,6 +386,9 @@
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)External\lz4\lz4opt.h">
       <Filter>External\lz4</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)External\SPIRV-Reflect\spirv_reflect.h">
+      <Filter>External\SPIRV-Reflect</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)NULL\ShaderProgramNULL.h">
       <Filter>NULL</Filter>

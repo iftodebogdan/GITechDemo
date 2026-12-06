@@ -40,10 +40,10 @@ It is written so that a new session (human or AI) can pick up the work without r
        - explicit array sizes for the RSM kernel copies.
      - The backend drops `/Gec`, matches the reflected `Name.Texture`/`Name.Sampler`, and creates real `Texture1D`s (no more W×1 2D textures, nor the `sampler1D` preprocessing hack).
   3. DXC (DXIL SM 6.0) for D3D12, through `dxcompiler.dll`. **Done**, see "D3D12 compiles shaders with DXC (DXIL)". FXC stays only for D3D11, which needs DXBC, and for the D3D9 backend (SM3). Make the reflection backend-neutral, with D3D11/D3D12 reflection sharing one walker.
-  4. The SPIR-V compile path and SPIRV-Reflect reflection:
+  4. The SPIR-V compile path and SPIRV-Reflect reflection. **Done** (verified against the DXBC/DXIL reflection on D3D11/D3D12), see "SPIR-V compilation and reflection".
      - `-fvk-use-dx-layout`, so the SM5 repack tables stay valid;
      - PS resources in descriptor set 1, via `-auto-binding-space 1`;
-     - binding slots taken from reflection, with NVRHI's Vulkan binding offsets set to 0. DXC numbers implicit bindings sequentially and ignores `-fvk-*-shift` for them.
+     - binding slots taken from reflection, with NVRHI's Vulkan binding offsets set to 0. DXC numbers implicit bindings sequentially and ignores `-fvk-*-shift` for them. The Vulkan binding layouts themselves (sets, offsets) are part of step 5.
   5. `RendererNVRHIVulkan`:
      - instance/device (Vulkan 1.2, timeline semaphores), swap chain, frame pacing, resize;
      - vertex attributes ordered by shader input location;
@@ -85,8 +85,8 @@ It is written so that a new session (human or AI) can pick up the work without r
 | `RendererNVRHIDXGI.*` | Shared base of the DXGI backends (D3D11/D3D12). DXGI factory, adapter selection (high-performance GPU), swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device removal detection and device recreation (`IsDeviceLost()`, `RecreateDevice()`), and device caps (primary display modes, pixel formats). The API-specific parts are hooks: device creation, back buffer handles, GPU drain, frame pacing and format support. |
 | `RendererNVRHID3D12.*` | D3D12 hooks: device (highest feature level from 12_1 down to 11_0; debug layer, GPU-based validation, info queue), queues, back buffer handles, frame pacing (fence events per back buffer), GPU drain, format support, GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
 | `RendererNVRHID3D11.*` | D3D11 hooks: device (feature level 11_1 or 11_0; debug layer, info queue; multithread protected immediate context), back buffer handle (buffer 0 only), frame pacing (`IDXGIDevice1::SetMaximumFrameLatency(3)`), GPU drain (`ClearState()` + `Flush()`), format support, GPU timestamp queries (`GPUTimestampQueriesD3D11`). `SupportsConcurrentCommandLists()` returns false (see Threading). |
-| `ShaderCompilerNVRHI.*` | Runtime shader compilation and the matching reflection interfaces. FXC for DXBC (D3D11); DXC for DXIL (D3D12), from the vendored `dxcompiler.dll`, loaded at runtime. Thread safe. |
-| `ShaderProgramNVRHI.*` | Compilation through `ShaderCompilerNVRHI` (format from `RendererNVRHI::GetShaderBytecodeFormat()`), shader reflection (one walker for the D3D11 and D3D12 reflection interfaces), SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers (sizes rounded up to 256 bytes). Keeps the bytecode, so its GPU objects can be recreated without recompiling (`CreateDeviceObjects()`/`ReleaseDeviceObjects()`). |
+| `ShaderCompilerNVRHI.*` | Runtime shader compilation and the matching reflection interfaces. FXC for DXBC (D3D11); DXC for DXIL (D3D12) and SPIR-V (Vulkan), from the vendored `dxcompiler.dll`, loaded at runtime; SPIR-V reflection through SPIRV-Reflect. Thread safe. |
+| `ShaderProgramNVRHI.*` | Compilation through `ShaderCompilerNVRHI` (format from `RendererNVRHI::GetShaderBytecodeFormat()`), shader reflection (one walker for the D3D11 and D3D12 reflection interfaces, a SPIRV-Reflect based one for SPIR-V, and a development check comparing them, `S3D_NVRHI_CHECK_SPIRV_REFLECTION`), SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers (sizes rounded up to 256 bytes). Keeps the bytecode, so its GPU objects can be recreated without recompiling (`CreateDeviceObjects()`/`ReleaseDeviceObjects()`). |
 | `TextureNVRHI.*` | Texture creation/upload, typeless resources for sRGB/depth views, mip-dirty tracking for render targets, cached mip generation framebuffers/binding sets. |
 | `RenderTargetNVRHI.*` | Render target stack integration; framebuffers created lazily, linear + sRGB variants, rebuilt when the attachments' GPU resources change. |
 | `VertexFormatNVRHI.*` | Input layouts per (vertex format, vertex shader), with dummy elements for shader inputs not provided by the vertex format. |
@@ -100,14 +100,17 @@ Key design points (details in the history sections):
 - **Shaders:** compiled at runtime by `ShaderCompilerNVRHI`, concurrently on the resource loading threads.
   - D3D11 uses FXC: `vs_5_0`/`ps_5_0` DXBC.
   - D3D12 uses DXC: `vs_6_0`/`ps_6_0` DXIL, signed by `dxil.dll`. Device creation fails if Shader Model 6.0 isn't supported.
-  - Debug/Profile builds embed debug information for PIX/RenderDoc (DXC `-Zi -Qembed_debug`, FXC `D3DCOMPILE_DEBUG`).
+  - Vulkan (step 5) will use DXC's SPIR-V output: Vulkan 1.2, D3D constant buffer packing (`-fvk-use-dx-layout`), descriptor set 0 for vertex shaders and 1 for pixel shaders.
+  - Debug/Profile builds embed debug information for PIX/RenderDoc (DXC `-Zi -Qembed_debug`, FXC `D3DCOMPILE_DEBUG`). For SPIR-V, `-Zi` emits `OpSource`/`OpLine`.
   - The engine has no shader abstraction layer. Shaders must use SM4+ syntax on NVRHI, and can identify their target through the defines `HLSL`, `VERTEX`/`PIXEL`, `DEBUG` (Debug/Profile), `NVRHI` and `NVRHI_D3D11`/`NVRHI_D3D12` (`RendererNVRHI::GetShaderTargetDefine()`).
   - **`D3D9` must not be defined**: the D3D9 backend defines it, and shaders use it to select D3D9 code such as the half-pixel offset fix-up.
   - GITechDemo's shaders work on every backend through the client's own texture sampling layer in `Data/shaders/Common.hlsli`: `Sampler2D` etc. and `SampleTexture()`/`SampleTextureLevel()`. They compile with FXC SM3/SM5 and DXC DXIL/SPIR-V (`Tools/ShaderCheck/check.ps1`).
 - **Constants:** each `cbuffer XResourceTable { XConstantTable XParams; }` variable is reported to the base API as one `IT_STRUCT`/`RT_FLOAT4` constant sized like the SM3 register image (every scalar/vector/matrix column = one 16 byte register, which is the layout the client's C++ structs use). `SetFloat()` repacks it into the SM5 layout using a table built from reflection, converting float→int/uint/bool where the HLSL type requires it. The register index of such a constant is an opaque handle (index in the program's reflection table).
 - **Samplers:** the base API binds a texture together with its sampler state (D3D9 style).
   - The backend pairs a texture named `Name.Texture` (`t#`) with a sampler named `Name.Sampler` (`s#`). That's how the compilers name the members of a global `struct { Texture2D Texture; SamplerState Sampler; } Name;`.
-  - The pair is reported as one `IT_SAMPLER*` constant `Name`, whose register index is the `s#` slot (used by `Texture::Enable()` and `SamplerState`); `t#` is tracked internally.
+  - The pair is reported as one `IT_SAMPLER*` constant `Name`, whose register index is the sampler's index (`Sampler::nSamplerIndex`, used by `Texture::Enable()` and `SamplerState`). The binding slots of the texture and sampler (`nTextureSlot`, `nSamplerSlot`) are tracked separately.
+    - On D3D, the index is `s#` and the slots are `t#`/`s#`.
+    - In SPIR-V, binding numbers are shared by all resources of a stage and can exceed 16, so the index is the sampler's position in binding order.
   - Unpaired textures or samplers assert.
   - 1D textures are real `Texture1D`s.
 - **Draw:** state is resolved at `DrawVertexBuffer()` time: input layout (VF + VS) → binding sets per stage (VS layout, PS layout) → pipeline (keyed on shaders, input layout, framebuffer formats, render state hash) → `GraphicsState` → draw.
@@ -1228,3 +1231,83 @@ Client shader change (D3D9-compatible), found while verifying the SPIR-V reflect
 
 - ShaderCheck: all 58 entry points compile for all four targets. Debug and Profile x64 build, including the build-time SM3 compile.
 - Debug D3D12 (no validation messages, with the SPIR-V reflection check of the next section enabled: no unused inputs anymore), Profile D3D11 (the frame renders normally, post-processing included), Debug D3D9: no errors.
+
+---
+
+## SPIR-V compilation and reflection
+
+```
+Add SPIR-V shader compilation and reflection
+
+Step 4 of the Vulkan plan: ShaderCompilerNVRHI can compile shaders to
+SPIR-V with DXC (Vulkan 1.2, D3D constant buffer packing, descriptor
+set 0 for vertex and 1 for pixel shaders), and ShaderProgramNVRHI
+reflects them with SPIRV-Reflect into the same tables as the D3D
+reflection: constant buffers and their SM3 repack tables, texture/
+sampler pairs and the vertex shader inputs with their locations.
+
+Samplers now have a separate index for the base interface's 16 texture
+and sampler state slots: SPIR-V binding numbers are shared by all
+resources of a stage, so they can't be used for that like D3D's s#.
+
+A development check (S3D_NVRHI_CHECK_SPIRV_REFLECTION) compiles every
+D3D shader to SPIR-V as well and compares the reflection tables. All 58
+entry points match on D3D11 and D3D12. Nothing uses SPIR-V yet: the
+Vulkan backend is the next step.
+```
+
+Fourth step of the Vulkan backend plan (see "Current state"). There's no Vulkan device yet, so the SPIR-V path was verified against the DXBC/DXIL reflection while running on D3D11/D3D12.
+
+### `ShaderCompilerNVRHI`
+
+- New `ShaderBytecodeFormat::SPIRV`, compiled by DXC with:
+  - `-spirv -fspv-target-env=vulkan1.2`;
+  - `-fvk-use-dx-layout`: constant buffers keep the D3D packing rules, so the offsets (and the client's SM3→SM5 repacking) are the same as in DXBC/DXIL;
+  - `-auto-binding-space 0` for vertex shaders, `1` for pixel shaders, which puts each stage's resources in its own descriptor set, matching the per-stage binding layouts;
+  - in Debug/Profile, `-Zi`, which emits `OpSource`/`OpLine` debug information (no SPIR-V extension needed). `-Qembed_debug` is DXIL only.
+- **Richer SPIR-V debug information isn't possible with the client's texture sampling layer:**
+  - Every `-fspv-debug=` mode other than `line` (`vulkan`, `vulkan-with-source`, `rich`, `rich-with-source`) fails with "failed to legalize SPIR-V: Variable cannot be replaced: invalid instruction" (a `DebugGlobalVariable`).
+  - A minimal repro shows the cause: any global struct containing resources. Vulkan forbids such structs, so DXC splits them into separate variables, but its debug information still refers to the struct. Separate texture/sampler globals work. The bug is in DXC 1.9.2609 and in the latest release, 1.10.2611.
+  - Building the struct from separate globals (`static const Sampler2D n = { n_Texture, n_Sampler };`) doesn't help: it fails Vulkan validation (`VUID-StandaloneSpirv-None-04667`, struct with resources).
+  - So it would take dropping the struct wrappers from `Common.hlsli` (separate globals, helpers taking two parameters).
+  - For now the shaders keep the line-level information. RenderDoc's HLSL-level shader debugging (locals) on Vulkan needs the richer format, but the same shaders can be debugged at the source level on D3D12 with PIX.
+- New `ReflectSPIRV()`, which creates a SPIRV-Reflect shader module for a callback, like `ReflectDXBC()`/`ReflectDXIL()`.
+- SPIRV-Reflect (`External/SPIRV-Reflect/spirv_reflect.c`, vendored in "Vendor DXC, the Vulkan validation layer and SPIRV-Reflect") is now compiled as C in `Synesthesia3D.vcxitems`, without the precompiled header. The vendored file is unmodified (unlike `lz4.c`, which was patched to include `stdafx.h`). It builds without warnings with the project's settings.
+
+### `ShaderProgramNVRHI`
+
+- **`ReflectSPIRV()`**, the SPIR-V counterpart of `ReflectD3D<>()`, fills the same tables.
+  - **Constant buffers:**
+    - the binding number is the slot;
+    - the size is the block size rounded up to 256 bytes;
+    - each block member becomes a constant, with a repack table from `BuildRepackTableSPIRV()`.
+  - **Matrices:** in memory, a matrix is a sequence of vectors 16 bytes apart: its SPIR-V rows if it's decorated `RowMajor`, its SPIR-V columns otherwise. DXC swaps HLSL's rows and columns in SPIR-V, and `column_major` becomes `RowMajor`, so these are the same vectors as in the D3D layout, and each is one SM3 register.
+    - SPIRV-Reflect reports a `MatrixStride` of 0 for arrays of matrices, so 16 is used then. The check found this: `FrameParams.DirectionalLightViewProjMat[]` and `CSMParams.CascadeProjMat[]`.
+  - **Constant metadata** (rows, columns, elements, members) follows the D3D conventions. For a struct, D3D reports one row, and its total number of 32 bit components as the column count.
+  - **Samplers and textures:** `SAMPLER` and `SAMPLED_IMAGE` bindings are paired by name (`Name.Sampler`/`Name.Texture`, the same naming as DXBC/DXIL). The dimension comes from the image type. Each stage's set is asserted.
+  - **Vertex shader inputs:**
+    - DXC names them `in.var.<SEMANTIC>` (e.g. `in.var.TEXCOORD0`), so the semantic and index are parsed from the name. That avoids `-fspv-reflect`, which needs the `SPV_GOOGLE_hlsl_functionality1` extension.
+    - Built-ins (e.g. `SV_VertexID`) are skipped.
+    - The new `InputSignatureElement::nLocation` keeps the location, since Vulkan matches vertex attributes by location (`~0u` on D3D).
+- **`Sampler::nSamplerIndex`** (new): the index into the base interface's texture/sampler state slots (`< MAX_NUM_PSAMPLERS`), separate from the binding slots `nSamplerSlot`/`nTextureSlot`.
+  - On D3D it's `s#`, as before.
+  - SPIR-V binding numbers are shared by all resources of a stage and can exceed 16, so there it's the sampler's position in binding order.
+  - `GetConstantRegisterIndex()` and the renderer's texture, sRGB, mip filter and sampler lookups (`RendererNVRHI.cpp`) use the index. The binding set items use the slots.
+- **Development check, `S3D_NVRHI_CHECK_SPIRV_REFLECTION`** (off by default). When enabled, every DXBC/DXIL shader is compiled to SPIR-V as well, and `CheckSPIRVReflection()` prints with `S3D_DBGPRINT` how the SPIR-V tables compare with the D3D ones.
+  - **What it compares:**
+    - constants by name: type, rows, columns, elements, members, SM3 register count, constant buffer name and size, and every repack entry;
+    - samplers by name: type and dimension;
+    - vertex inputs by semantic: order, component count and type.
+  - **Expected differences, only counted:**
+    - DXBC/DXIL drop unused constant buffers, which SPIR-V keeps at `-Od` (Debug), e.g. the `Utils.hlsli` ones in `DepthPass.hlsl`; harmless, they get bound like the others, and `-O3` removes them too;
+    - SPIR-V drops unused vertex shader inputs, which DXBC/DXIL keep in the signature. The full-screen vertex shaders had such an input, which was removed (see "Unused TEXCOORD input removed from the full-screen vertex shaders"); Vulkan would allow vertex attributes the shader doesn't read anyway.
+
+### Testing
+
+- With the check enabled, Debug runs on D3D12 and D3D11: **all 58 entry points match**.
+  - Expected differences: `DepthPass.hlsl` (vertex and pixel shader) has 3 and 4 unused constant buffers in the Debug SPIR-V. A first run also reported an unused input in 18 vertex shaders, which were fixed in the previous section.
+  - The first run found two real issues: the `MatrixStride` of arrays of matrices, and the struct column count. Both are fixed.
+  - No asserts, no debug layer or NVRHI validation messages.
+- Debug, Profile and Release x64 build (check disabled).
+- Profile D3D12 smoke test: no errors. The D3D renderers are otherwise unaffected: on D3D, the sampler index equals the `s#` slot as before.
+- Not testable yet: running SPIR-V shaders, which needs the Vulkan backend (step 5).

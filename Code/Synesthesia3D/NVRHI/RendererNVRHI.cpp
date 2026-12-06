@@ -710,7 +710,7 @@ nvrhi::IBindingSet* const RendererNVRHI::GetBindingSet(ShaderProgramNVRHI* const
     const nvrhi::FramebufferDesc& fbDesc = framebuffer->getDesc();
     for (const ShaderProgramNVRHI::Sampler& smp : program->GetSamplers())
     {
-        TextureNVRHI* const tex = const_cast<TextureNVRHI*>(m_pBoundTexture[smp.nSamplerSlot]);
+        TextureNVRHI* const tex = const_cast<TextureNVRHI*>(m_pBoundTexture[smp.nSamplerIndex]);
         nvrhi::ITexture* texture = tex ? tex->GetTextureNVRHI() : nullptr;
         nvrhi::Format format = nvrhi::Format::UNKNOWN;
         nvrhi::TextureSubresourceSet subresources = nvrhi::AllSubresources;
@@ -726,7 +726,7 @@ nvrhi::IBindingSet* const RendererNVRHI::GetBindingSet(ShaderProgramNVRHI* const
             if (isBoundAsRenderTarget)
             {
                 S3D_DBGPRINT("Warning: texture \"%s\" (slot %u) is bound as both a render target and a shader resource\n",
-                    texture->getDesc().debugName.c_str(), smp.nSamplerSlot);
+                    texture->getDesc().debugName.c_str(), smp.nSamplerIndex);
                 texture = nullptr;
             }
         }
@@ -736,9 +736,9 @@ nvrhi::IBindingSet* const RendererNVRHI::GetBindingSet(ShaderProgramNVRHI* const
             if (tex->AreMipsDirty())
                 GenerateMips(tex);
 
-            format = tex->GetFormatNVRHI(ssm->GetSRGBEnabled(smp.nSamplerSlot));
+            format = tex->GetFormatNVRHI(ssm->GetSRGBEnabled(smp.nSamplerIndex));
 
-            if (ssm->IsMipFilterNone(smp.nSamplerSlot))
+            if (ssm->IsMipFilterNone(smp.nSamplerIndex))
                 subresources = nvrhi::TextureSubresourceSet(0, 1, 0, nvrhi::TextureSubresourceSet::AllArraySlices);
         }
         else
@@ -746,7 +746,7 @@ nvrhi::IBindingSet* const RendererNVRHI::GetBindingSet(ShaderProgramNVRHI* const
             texture = GetDummyTexture(smp.eDimension);
         }
 
-        nvrhi::ISampler* const sampler = ssm->GetSamplerNVRHI(smp.nSamplerSlot);
+        nvrhi::ISampler* const sampler = ssm->GetSamplerNVRHI(smp.nSamplerIndex);
         assert(sampler);
 
         desc.bindings.push_back(nvrhi::BindingSetItem::Texture_SRV(smp.nTextureSlot, texture, format, subresources));

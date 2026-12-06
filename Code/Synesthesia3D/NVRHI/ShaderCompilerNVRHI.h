@@ -13,6 +13,7 @@
 
 struct ID3D11ShaderReflection;
 struct ID3D12ShaderReflection;
+struct SpvReflectShaderModule;
 
 namespace Synesthesia3D
 {
@@ -21,6 +22,7 @@ namespace Synesthesia3D
     {
         DXBC,   // Shader Model 5.0, compiled with FXC (D3D11)
         DXIL,   // Shader Model 6.0, compiled with DXC (D3D12)
+        SPIRV,  // Shader Model 6.0 HLSL compiled to SPIR-V with DXC (Vulkan)
     };
 
     struct ShaderCompileDesc
@@ -40,7 +42,7 @@ namespace Synesthesia3D
     struct ShaderCompileResult
     {
         std::vector<unsigned char>  arrBytecode;
-        // DXBC: empty (the reflection data is part of the bytecode). DXIL: the reflection data part (DXC_OUT_REFLECTION).
+        // DXIL: the reflection data part (DXC_OUT_REFLECTION). DXBC and SPIR-V: empty (reflected from the bytecode).
         std::vector<unsigned char>  arrReflection;
         std::string                 szMessages;                         // Errors and warnings
     };
@@ -51,6 +53,11 @@ namespace Synesthesia3D
      * @details DXBC is compiled with FXC (d3dcompiler_47.dll, part of Windows). DXIL is compiled with DXC, from
      *          the vendored dxcompiler.dll (Code/Synesthesia3D/External/DXC), which is loaded from the directory of
      *          the Synesthesia3D DLL on first use. DXC signs DXIL through dxil.dll, which must be in the same directory.
+     *
+     *          SPIR-V is compiled for Vulkan 1.2 with the D3D constant buffer layout (-fvk-use-dx-layout), so that
+     *          constant buffer offsets are the same as in DXBC/DXIL. Vertex shader resources go to descriptor set 0,
+     *          pixel shader resources to set 1 (the per-stage binding layouts, see ShaderProgramNVRHI). DXC assigns the
+     *          binding numbers (sequentially within a set), and they're read back with SPIRV-Reflect.
      *
      *          Thread safe: shaders are compiled concurrently on the worker threads which load resources.
      */
@@ -63,6 +70,8 @@ namespace Synesthesia3D
         // which must not keep it. Return false if the interface couldn't be created, or the function's result.
         const bool ReflectDXBC(const ShaderCompileResult& result, const std::function<const bool(ID3D11ShaderReflection* const)>& reflect);
         const bool ReflectDXIL(const ShaderCompileResult& result, const std::function<const bool(ID3D12ShaderReflection* const)>& reflect);
+        // Same for SPIR-V, with a SPIRV-Reflect shader module
+        const bool ReflectSPIRV(const ShaderCompileResult& result, const std::function<const bool(const SpvReflectShaderModule&)>& reflect);
     }
 }
 
