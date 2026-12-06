@@ -1201,3 +1201,30 @@ Third step of the Vulkan backend plan (see "Current state").
 - **Profile, D3D11** (still FXC, through the new module): no errors, window shown after 2.7 s.
 - **Debug, D3D12 and D3D11** (with resizes): no debug layer, GPU-based validation or NVRHI validation messages. Window shown after 2.3 s (D3D12) and 1.7 s (D3D11).
 - Not tested: a PIX capture of the DXIL shaders (source view through the embedded debug information).
+
+---
+
+## Unused TEXCOORD input removed from the full-screen vertex shaders
+
+```
+Remove the unused TEXCOORD input from the full-screen vertex shaders
+
+18 full-screen vertex shaders declared a TEXCOORD input that they never
+read: they compute the texture coordinate from the position. The
+full-screen triangle's vertex format doesn't provide it either, so the
+NVRHI backends fed it from a zero vertex buffer. DXC's SPIR-V output
+drops such unused inputs, which showed up as a difference while
+verifying the SPIR-V reflection.
+```
+
+Client shader change (D3D9-compatible), found while verifying the SPIR-V reflection (see "SPIR-V compilation and reflection"). It's committed separately, before that work.
+
+- **The change:** `float2 texCoord : TEXCOORD` is removed from the `vsmain()` parameters of ASCIIEffect, AnamorphicLensFlareBlur, AnamorphicLensFlareFeatures, BilateralBlur, Bloom, BokehDoF, ColorCopy, Downsample, FXAA, HDRToneMapping, LensFlareApply, LumaAdapt, LumaCapture, MotionBlur, NearestDepthUpscale, SSAO, ScreenSpaceReflection and SphericalLensFlareFeatures.
+- **Not changed:**
+  - `UI.hlsl` reads its `TEXCOORD` input, so it keeps it.
+  - `DepthPass.hlsl` was a candidate for including `Common.hlsli` instead of `Utils.hlsli` (its SPIR-V had 3 unused constant buffers from `Utils.hlsli` in Debug). It keeps `Utils.hlsli`, because it calls `PatchVSOutputPositionForHalfPixelOffset()`. The unused constant buffers are only in `-Od` SPIR-V; `-O3` removes them, like DXBC/DXIL.
+
+### Testing
+
+- ShaderCheck: all 58 entry points compile for all four targets. Debug and Profile x64 build, including the build-time SM3 compile.
+- Debug D3D12 (no validation messages, with the SPIR-V reflection check of the next section enabled: no unused inputs anymore), Profile D3D11 (the frame renders normally, post-processing included), Debug D3D9: no errors.
