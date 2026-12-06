@@ -49,7 +49,12 @@ using namespace Synesthesia3D;
     X(vkDestroySwapchainKHR) \
     X(vkGetSwapchainImagesKHR) \
     X(vkAcquireNextImageKHR) \
-    X(vkQueuePresentKHR)
+    X(vkQueuePresentKHR) \
+    X(vkCreateQueryPool) \
+    X(vkDestroyQueryPool) \
+    X(vkCmdResetQueryPool) \
+    X(vkCmdWriteTimestamp) \
+    X(vkGetQueryPoolResults)
 
 struct RendererNVRHIVulkan::VulkanFunctions
 {
@@ -101,6 +106,140 @@ namespace
         return VK_FALSE;
     }
 }
+
+/**
+ * @brief   GPU timestamp queries implemented with a Vulkan timestamp query pool.
+ *
+ * @details Timestamps are written into the NVRHI command list's native command buffer (which doesn't affect NVRHI's
+ *          state tracking). Each frame slot's queries are reset at the beginning of the frame, when no rendering
+ *          scope is open yet (vkCmdResetQueryPool() isn't allowed in one). vkCmdWriteTimestamp() is allowed inside
+ *          rendering scopes, but vkCmdCopyQueryPoolResults() isn't, and NVRHI ends its scopes lazily, so instead of
+ *          being resolved into a buffer, the results are read on the CPU (vkGetQueryPoolResults()) once an event
+ *          query, set after the frame's submission, reports that the GPU has finished the frame.
+ */
+class RendererNVRHIVulkan::GPUTimestampQueriesVulkan : public GPUTimestampQueriesNVRHI
+{
+public:
+    GPUTimestampQueriesVulkan(const VulkanFunctions& vk, const VkDevice device, nvrhi::IDevice* const nvrhiDevice, const float timestampPeriod)
+        : m_Vk(vk)
+        , m_Device(device)
+        , m_pNvrhiDevice(nvrhiDevice)
+    {
+        VkQueryPoolCreateInfo poolInfo = { VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO };
+        poolInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
+        poolInfo.queryCount = TIMESTAMP_COUNT;
+        if (m_Vk.vkCreateQueryPool(m_Device, &poolInfo, nullptr, &m_QueryPool) != VK_SUCCESS)
+            m_QueryPool = VK_NULL_HANDLE;
+
+        // timestampPeriod is the number of nanoseconds per tick (e.g. 1 on NVIDIA, ~52 on some Intel GPUs)
+        if (timestampPeriod > 0.f)
+            m_nFrequency = (unsigned long long)(1e9 / (double)timestampPeriod + 0.5);
+    }
+
+    ~GPUTimestampQueriesVulkan()
+    {
+        if (m_QueryPool != VK_NULL_HANDLE)
+            m_Vk.vkDestroyQueryPool(m_Device, m_QueryPool, nullptr);
+    }
+
+    const bool IsValid() const { return m_QueryPool != VK_NULL_HANDLE && m_nFrequency != 0; }
+
+    const unsigned int GetFrameSlotCount() const override { return FRAME_SLOT_COUNT; }
+    const unsigned int GetTimestampsPerFrameSlot() const override { return TIMESTAMPS_PER_FRAME_SLOT; }
+
+    void BeginFrame(nvrhi::ICommandList* const commandList, const unsigned int frameSlot) override
+    {
+        assert(frameSlot < FRAME_SLOT_COUNT);
+        const VkCommandBuffer commandBuffer = commandList->getNativeObject(nvrhi::ObjectTypes::VK_CommandBuffer);
+        if (commandBuffer != VK_NULL_HANDLE)
+            m_Vk.vkCmdResetQueryPool(commandBuffer, m_QueryPool, frameSlot * TIMESTAMPS_PER_FRAME_SLOT, TIMESTAMPS_PER_FRAME_SLOT);
+        m_nTimestampCount[frameSlot] = 0;
+    }
+
+    void WriteTimestamp(nvrhi::ICommandList* const commandList, const unsigned int frameSlot, const unsigned int timestamp) override
+    {
+        assert(frameSlot < FRAME_SLOT_COUNT && timestamp < TIMESTAMPS_PER_FRAME_SLOT);
+        // Bottom of pipe: when all previous commands have completed (like D3D12 timestamps and NVRHI's timer queries)
+        const VkCommandBuffer commandBuffer = commandList->getNativeObject(nvrhi::ObjectTypes::VK_CommandBuffer);
+        if (commandBuffer != VK_NULL_HANDLE)
+            m_Vk.vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, m_QueryPool, frameSlot * TIMESTAMPS_PER_FRAME_SLOT + timestamp);
+    }
+
+    void Resolve(nvrhi::ICommandList* const /*commandList*/, const unsigned int frameSlot, const unsigned int timestampCount) override
+    {
+        // Nothing to record: GetTimestamps() reads the results on the CPU
+        assert(frameSlot < FRAME_SLOT_COUNT && timestampCount <= TIMESTAMPS_PER_FRAME_SLOT);
+        m_nTimestampCount[frameSlot] = timestampCount;
+        m_nResolvedFrameSlot = frameSlot;
+    }
+
+    void SignalFrameSubmitted(const unsigned long long frameIndex) override
+    {
+        // The event query completes with the queue's last submission, i.e. the frame's command list (or a later upload)
+        nvrhi::EventQueryHandle& query = m_FrameEventQueries[m_nResolvedFrameSlot];
+        if (query)
+            m_pNvrhiDevice->resetEventQuery(query);
+        else
+            query = m_pNvrhiDevice->createEventQuery();
+        m_pNvrhiDevice->setEventQuery(query, nvrhi::CommandQueue::Graphics);
+        m_nSubmittedFrame[m_nResolvedFrameSlot] = frameIndex;
+    }
+
+    const bool IsFrameComplete(const unsigned long long frameIndex) const override
+    {
+        for (unsigned int slot = 0; slot < FRAME_SLOT_COUNT; slot++)
+            if (m_nSubmittedFrame[slot] == frameIndex && m_FrameEventQueries[slot])
+                return m_pNvrhiDevice->pollEventQuery(m_FrameEventQueries[slot]);
+
+        return false;
+    }
+
+    const unsigned long long* const GetTimestamps(const unsigned int frameSlot) override
+    {
+        assert(frameSlot < FRAME_SLOT_COUNT);
+        const unsigned int first = frameSlot * TIMESTAMPS_PER_FRAME_SLOT;
+        const unsigned int count = m_nTimestampCount[frameSlot];
+        if (count == 0)
+            return &m_arrTimestamps[first];
+
+        // Value and availability pairs: a timestamp may not have been written (a marker which wasn't popped in the
+        // frame it was pushed in, whose result the profiler discards), in which case it's unavailable and reads as 0
+        struct Result { uint64_t value; uint64_t available; };
+        Result results[TIMESTAMPS_PER_FRAME_SLOT];
+        const VkResult result = m_Vk.vkGetQueryPoolResults(m_Device, m_QueryPool, first, count, count * sizeof(Result), results,
+            sizeof(Result), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
+        if (result != VK_SUCCESS && result != VK_NOT_READY)
+            return nullptr; // e.g. VK_ERROR_DEVICE_LOST
+
+        for (unsigned int n = 0; n < count; n++)
+            m_arrTimestamps[first + n] = results[n].available ? results[n].value : 0;
+
+        return &m_arrTimestamps[first];
+    }
+
+    const unsigned long long GetFrequency(const unsigned int /*frameSlot*/) const override
+    {
+        return m_nFrequency;
+    }
+
+private:
+    // More frame slots than frames in flight, so that results are always available before a slot is reused
+    enum { FRAME_SLOT_COUNT = MaxFramesInFlight + 1 };
+    enum { TIMESTAMPS_PER_FRAME_SLOT = 512 };
+    enum { TIMESTAMP_COUNT = FRAME_SLOT_COUNT * TIMESTAMPS_PER_FRAME_SLOT };
+
+    const VulkanFunctions&      m_Vk;
+    const VkDevice              m_Device;
+    nvrhi::IDevice* const       m_pNvrhiDevice;
+    VkQueryPool                 m_QueryPool = VK_NULL_HANDLE;
+    unsigned long long          m_nFrequency = 0;
+
+    unsigned int                m_nTimestampCount[FRAME_SLOT_COUNT] = {};   // Timestamps used by the frame in each slot
+    unsigned int                m_nResolvedFrameSlot = 0;                   // Slot of the last resolved frame
+    nvrhi::EventQueryHandle     m_FrameEventQueries[FRAME_SLOT_COUNT];      // Completion of the frame in each slot
+    unsigned long long          m_nSubmittedFrame[FRAME_SLOT_COUNT] = {};   // Frame index submitted in each slot
+    unsigned long long          m_arrTimestamps[TIMESTAMP_COUNT] = {};      // Results read by GetTimestamps()
+};
 
 RendererNVRHIVulkan::RendererNVRHIVulkan()
     : m_pVk(new VulkanFunctions())
@@ -421,11 +560,32 @@ const bool RendererNVRHIVulkan::CreateDevice()
     m_pDevice = nvrhi::validation::createValidationLayer(m_pDevice);
 #endif
 
+    // GPU timestamps for the profiler. The graphics queue family must support timestamps (timestampValidBits > 0).
+    uint32_t familyCount = 0;
+    m_pVk->vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &familyCount, nullptr);
+    std::vector<VkQueueFamilyProperties> families(familyCount);
+    m_pVk->vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &familyCount, families.data());
+    VkPhysicalDeviceProperties props = {};
+    m_pVk->vkGetPhysicalDeviceProperties(m_PhysicalDevice, &props);
+
+    if (m_nGraphicsQueueFamily < familyCount && families[m_nGraphicsQueueFamily].timestampValidBits > 0)
+    {
+        std::unique_ptr<GPUTimestampQueriesVulkan> timestampQueries(
+            new GPUTimestampQueriesVulkan(*m_pVk, m_Device, m_pDevice, props.limits.timestampPeriod));
+        if (timestampQueries->IsValid())
+            m_pTimestampQueries = std::move(timestampQueries);
+    }
+    if (!m_pTimestampQueries)
+        S3D_DBGPRINT("Warning: GPU timestamp queries are not available, GPU profiling is disabled\n");
+
     return true;
 }
 
 void RendererNVRHIVulkan::DestroyDevice()
 {
+    // The GPU is idle at this point (see DestroySwapChain())
+    m_pTimestampQueries.reset();
+
     m_pDevice = nullptr;
     m_pVulkanDevice = nullptr;
 

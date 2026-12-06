@@ -20,7 +20,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 
 ### Goal and constraints
 
-- **Goal:** run the unmodified GITechDemo client (`Code/AppMain/GITechDemo`, render passes and `Data/shaders`) on `API_NVRHI_D3D12`, `API_NVRHI_D3D11` and `API_NVRHI_VULKAN` (all working; Vulkan without GPU timings and device-lost recovery yet), with frames matching the D3D9 backend at comparable performance. D3D9 debugging tools no longer work, which is the main motivation. Long term, the client code and shaders become a teaching exercise ("reimplement the client").
+- **Goal:** run the unmodified GITechDemo client (`Code/AppMain/GITechDemo`, render passes and `Data/shaders`) on `API_NVRHI_D3D12`, `API_NVRHI_D3D11` and `API_NVRHI_VULKAN` (all working; Vulkan without device-lost recovery yet), with frames matching the D3D9 backend at comparable performance. D3D9 debugging tools no longer work, which is the main motivation. Long term, the client code and shaders become a teaching exercise ("reimplement the client").
 - **Entry point:** `GITechDemo::Init()` in `Code/AppMain/GITechDemo/GITechDemo.cpp`. The backend is selected with the `-api <name>` command line argument (`null`, `d3d9`, `d3d9on12`, `nvrhi_d3d11`, `nvrhi_d3d12`, `nvrhi_vulkan`), default `nvrhi_d3d12`. Use `-api d3d9` to compare against the reference backend (D3D9 must keep working). With the harness, pass it as `run.ps1 -AppArgs "-api d3d9"`.
 - **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far the only `Base/` changes made for the port are in `ResourceData.h`: enabling `ENABLE_NVRHI_D3D11` and `ENABLE_NVRHI_VULKAN`, and an `API_MAX` value at the end of `Synesthesia3D::API` (requested by the owner).
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
@@ -49,7 +49,7 @@ It is written so that a new session (human or AI) can pick up the work without r
        - instance/device (Vulkan 1.3: timeline semaphores, dynamic rendering, scalar block layouts), swap chain with sRGB views, frame pacing, present, resize, vsync;
        - per-stage descriptor sets, vertex attributes by shader input location, a queue lock (Vulkan queues must be externally synchronized);
        - growing volatile constant buffer versions, format caps.
-     - **5b:** GPU timestamps (`GPUTimestampQueriesNVRHI` with a Vulkan query pool).
+     - **5b, GPU timestamps. Done**, see "NVRHI Vulkan backend: GPU timings": `GPUTimestampQueriesNVRHI` with a Vulkan timestamp query pool, read back on the CPU.
      - **5c:** device-lost recovery (`VK_ERROR_DEVICE_LOST`).
      - Not planned yet: a `D24S8` → `D32S8` fallback for GPUs without D24S8 (AMD). It can't be tested on this machine (NVIDIA RTX 3090), and the depth bias conversion assumes 24 bit depth.
 - **D3D11 backend** (done, in three commits):
@@ -86,7 +86,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 | `RendererNVRHIDXGI.*` | Shared base of the DXGI backends (D3D11/D3D12). DXGI factory, adapter selection (high-performance GPU), swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device removal detection and device recreation (`IsDeviceLost()`, `RecreateDevice()`), and device caps (primary display modes, pixel formats). The API-specific parts are hooks: device creation, back buffer handles, GPU drain, frame pacing and format support. |
 | `RendererNVRHID3D12.*` | D3D12 hooks: device (highest feature level from 12_1 down to 11_0; debug layer, GPU-based validation, info queue), queues, back buffer handles, frame pacing (fence events per back buffer), GPU drain, format support, GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
 | `RendererNVRHID3D11.*` | D3D11 hooks: device (feature level 11_1 or 11_0; debug layer, info queue; multithread protected immediate context), back buffer handle (buffer 0 only), frame pacing (`IDXGIDevice1::SetMaximumFrameLatency(3)`), GPU drain (`ClearState()` + `Flush()`), format support, GPU timestamp queries (`GPUTimestampQueriesD3D11`). `SupportsConcurrentCommandLists()` returns false (see Threading). |
-| `RendererNVRHIVulkan.*` | Vulkan backend (on `RendererNVRHI` directly, no DXGI), platform agnostic: loads the Vulkan functions it uses through the loader (X-macro lists in the implementation); instance (validation layer and debug messenger in Debug), surface, physical device (prefers discrete GPUs, needs a queue family that presents to the surface), device (Vulkan 1.3: timeline semaphores, dynamic rendering, scalar block layouts) and NVRHI device; swap chain (RGBA8 or BGRA8, mutable format for sRGB views, FIFO/IMMEDIATE/MAILBOX by vsync), frame pacing (event queries, 3 frames in flight), image acquisition and presentation (semaphores attached to the frame's submission in `OnFrameSubmitting()`), resize/out-of-date recreation, format caps (`vkGetPhysicalDeviceImageFormatProperties`). No GPU timings and no device-lost recovery yet (steps 5b, 5c). |
+| `RendererNVRHIVulkan.*` | Vulkan backend (on `RendererNVRHI` directly, no DXGI), platform agnostic: loads the Vulkan functions it uses through the loader (X-macro lists in the implementation); instance (validation layer and debug messenger in Debug), surface, physical device (prefers discrete GPUs, needs a queue family that presents to the surface), device (Vulkan 1.3: timeline semaphores, dynamic rendering, scalar block layouts) and NVRHI device; swap chain (RGBA8 or BGRA8, mutable format for sRGB views, FIFO/IMMEDIATE/MAILBOX by vsync), frame pacing (event queries, 3 frames in flight), image acquisition and presentation (semaphores attached to the frame's submission in `OnFrameSubmitting()`), resize/out-of-date recreation, format caps (`vkGetPhysicalDeviceImageFormatProperties`). GPU timestamp queries (`GPUTimestampQueriesVulkan`, a query pool read back on the CPU). No device-lost recovery yet (step 5c). |
 | `VulkanPlatformNVRHI.h` | Interface for what Vulkan leaves to the platform, used by `RendererNVRHIVulkan`: loading the Vulkan loader, the validation layer path, the surface extension and surface creation, the window size and the display modes. `Create()` is defined by the platform's implementation. |
 | `VulkanPlatformNVRHIWin.*` | Windows implementation (in `Synesthesia3D_win.vcxproj`): `vulkan-1.dll`, `VK_ADD_LAYER_PATH`, `VK_KHR_win32_surface`, `GetClientRect()`, `EnumDisplaySettings()`. |
 | `ShaderCompilerNVRHI.*` | Runtime shader compilation and the matching reflection interfaces. FXC for DXBC (D3D11); DXC for DXIL (D3D12) and SPIR-V (Vulkan), from the vendored `dxcompiler.dll`, loaded at runtime; SPIR-V reflection through SPIRV-Reflect. Thread safe. |
@@ -118,7 +118,7 @@ Key design points (details in the history sections):
   - Unpaired textures or samplers assert.
   - 1D textures are real `Texture1D`s.
 - **Draw:** state is resolved at `DrawVertexBuffer()` time: input layout (VF + VS) → binding sets per stage (VS layout, PS layout) → pipeline (keyed on shaders, input layout, framebuffer formats, render state hash) → `GraphicsState` → draw.
-- **GPU timings:** native timestamp queries (NVRHI timer queries only give durations, but the UI also needs start/end times). Same units as D3D9: start/end in µs relative to the first timestamp, duration in ms. Results become available a few frames later (a ring of 4 frame slots × 512 timestamps). D3D11 brackets each frame slot with a `TIMESTAMP_DISJOINT` query (`GPUTimestampQueriesNVRHI::BeginFrame()`), which provides that frame's frequency; frames reported as disjoint are discarded.
+- **GPU timings:** native timestamp queries (NVRHI timer queries only give durations, but the UI also needs start/end times). Same units as D3D9: start/end in µs relative to the first timestamp, duration in ms. Results become available a few frames later (a ring of 4 frame slots × 512 timestamps). D3D11 brackets each frame slot with a `TIMESTAMP_DISJOINT` query (`GPUTimestampQueriesNVRHI::BeginFrame()`), which provides that frame's frequency; frames reported as disjoint are discarded. Vulkan resets the frame slot's queries in `BeginFrame()`, and reads the results with `vkGetQueryPoolResults()` instead of resolving them on the GPU.
 - **Threading:** resources are loaded on all worker threads (as with D3D9). Uploads from non-render threads go through a mutex-protected upload command list (`ExecuteCommands`); NVRHI's D3D12 descriptor heaps are internally synchronized. Everything else (caches, draw state) is only touched by the render thread.
   - **D3D11:** all NVRHI command lists are the same immediate context, and only one may be open at a time. So the render thread holds the upload mutex from `BeginFrame()` to `EndFrame()` (`RendererNVRHI::SupportsConcurrentCommandLists()`), and worker thread uploads are recorded between frames.
   - The D3D11 immediate context is also multithread protected (`ID3D11Multithread`), because the render thread uses it outside of frames (Present, query results, GPU drains).
@@ -170,7 +170,7 @@ Key design points (details in the history sections):
 
 - Exclusive fullscreen mode always uses the primary display (like D3D9's `D3DADAPTER_DEFAULT`). The window offset passed to `SetDisplayResolution()` is ignored: flip model swap chains always present to the whole window, whereas D3D9 could present to a sub-rectangle.
 - Fullscreen focus loss/restore has only been tested by minimizing and restoring the window, not with an actual alt-tab.
-- GPU timings are implemented for D3D12 and D3D11. Vulkan has none yet (step 5b: a `GPUTimestampQueriesNVRHI` implementation with timestamp query pools), so its profiler shows 0 ms GPU times and no GPU timeline.
+- Vulkan GPU timestamps don't handle the wrap-around on devices with fewer than 64 valid timestamp bits (`timestampValidBits`; NVIDIA has 64). A marker spanning a wrap reads as 0 ms.
 - **Vulkan:**
   - No device-lost recovery yet (step 5c).
   - Exclusive fullscreen mode isn't supported: fullscreen requests stay windowed, with a warning.
@@ -216,7 +216,8 @@ Key design points (details in the history sections):
   - The code generation is the same with and without `-Zi`.
   - So it's down to DXC's code generation vs FXC's, to be looked at with the other Indirect Light notes above.
 - **Load time** (harness, Profile, until the window is shown): D3D12 3.7 s with DXC, D3D11 2.7 s with FXC. Debug D3D12: 2.3 s. Under the Windows debug heap, concurrent DXC compilations were ~30× slower, see "Verification tooling".
-- **Vulkan vs D3D12 CPU frame time** (Profile, 1440p, static camera, same frame): Vulkan 1.7 ms vs D3D12 2.4 ms (averages from the profiler overlay). GPU times can't be compared until step 5b.
+- **Vulkan vs D3D12 CPU frame time** (Profile, 1440p, static camera, same frame): Vulkan 1.7 ms vs D3D12 2.4 ms (averages from the profiler overlay).
+- **Vulkan vs D3D12 GPU frame time** (Profile, 1440p, animated camera, screenshot after 25 s, so similar but not identical frames): Vulkan 5.98 ms vs D3D12 6.18 ms on average. The passes match closely, e.g. Screen Space Reflection 1.77 vs 1.93 ms, Indirect Light 0.80 vs 0.99 ms, Depth of Field 0.58 vs 0.58 ms.
 
 ---
 
@@ -1475,3 +1476,56 @@ Derives from `RendererNVRHI` directly (there's no DXGI).
 - **Regression:** Debug D3D12 and D3D11 (with resizes): no debug layer, GPU-based validation or NVRHI validation messages.
 - **After the platform split:** Debug, Profile and Release rebuilt. Vulkan Debug (with a resize) gave the same results as above (no validation messages, same 5 VLD leaks, clean exit, same image), and so did a D3D12 Debug run.
 - **Not tested yet:** GPU timings (5b), device loss (5c), RenderDoc captures of Vulkan.
+
+---
+
+## NVRHI Vulkan backend: GPU timings
+
+```
+Add GPU timings to the NVRHI Vulkan backend
+
+Step 5b of the Vulkan plan: the profiler shows GPU times and the GPU
+timeline on Vulkan, like on D3D11 and D3D12.
+
+Timestamps are written into a Vulkan query pool from the frame's
+command list. Each frame's queries are reset at the start of the frame,
+and the results are read back on the CPU once the frame is done,
+because NVRHI may still be rendering when the frame's timestamps would
+otherwise be copied on the GPU. GPU times match D3D12 closely.
+```
+
+Step 5b of the Vulkan backend plan (see "Current state").
+
+### `RendererNVRHIVulkan::GPUTimestampQueriesVulkan` (in `RendererNVRHIVulkan.cpp`)
+
+The `GPUTimestampQueriesNVRHI` implementation for Vulkan, a private nested class of the renderer (so that it can use the renderer's loaded Vulkan functions).
+
+- **Query pool:** `VK_QUERY_TYPE_TIMESTAMP`, 4 frame slots (`MaxFramesInFlight` + 1) × 512 timestamps, like D3D12.
+- **`BeginFrame()`:** `vkCmdResetQueryPool()` on the frame slot's queries, in the native command buffer (`getNativeObject(VK_CommandBuffer)`). Vulkan queries must be reset before they're written, and the reset isn't allowed inside a rendering scope. The profiler calls `BeginFrame()` right after the frame command list is opened, before any rendering.
+- **`WriteTimestamp()`:** `vkCmdWriteTimestamp()` at `VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT` (like D3D12 timestamps and NVRHI's own timer queries). It's allowed inside rendering scopes, so unlike NVRHI's timer queries, it doesn't end NVRHI's current rendering scope.
+- **No GPU resolve:**
+  - `vkCmdCopyQueryPoolResults()` isn't allowed inside a rendering scope, and NVRHI ends its scopes lazily (at the next state change, copy or `close()`), so at `IssueDisjointQueryEnd()` time a scope may still be open.
+  - So `Resolve()` only remembers the slot and its timestamp count.
+  - `GetTimestamps()` reads the results with `vkGetQueryPoolResults()` (64 bit, with availability). Timestamps that weren't written read as 0; they belong to markers that weren't popped in the frame they were pushed in, which the profiler discards anyway.
+  - `VK_ERROR_DEVICE_LOST` returns nullptr, so the frame's results are discarded.
+- **Frame completion:** `SignalFrameSubmitted()` sets an NVRHI event query (one per frame slot, reused). It completes with the queue's last submission: the frame's command list, or a later upload, which only delays the results. `IsFrameComplete()` polls it.
+- **Frequency:** 10⁹ / `VkPhysicalDeviceLimits::timestampPeriod` (nanoseconds per tick; 1 on the RTX 3090).
+- **Lifetime:** created at the end of `CreateDevice()` if the graphics queue family has `timestampValidBits > 0`, otherwise GPU profiling is disabled with a warning. Destroyed first in `DestroyDevice()`, while the GPU is idle.
+- **Not handled:** the wrap-around of timestamps with fewer than 64 valid bits (see "Known limitations / TODO").
+
+New device functions in the X-macro list: `vkCreateQueryPool`, `vkDestroyQueryPool`, `vkCmdResetQueryPool`, `vkCmdWriteTimestamp`, `vkGetQueryPoolResults`.
+
+### Testing
+
+- Debug, Profile and Release x64 build.
+- **Vulkan Debug** (harness, with a resize): no validation layer or NVRHI messages, the same 5 VLD leaks as before (Vulkan loader, `ole32`), clean exit.
+- **Vulkan Profile:** GPU times and the GPU timeline are shown, with no gaps. Compared with a D3D12 Profile run under the same harness timing (animated camera, 1440p, averages from the overlay):
+
+  | | Vulkan | D3D12 |
+  |---|---|---|
+  | Frame (GPU) | 5.98 ms | 6.18 ms |
+  | G-Buffer | 0.39 ms | 0.38 ms |
+  | Lighting | 4.03 ms | 4.30 ms |
+  | Screen Space Reflection | 1.77 ms | 1.93 ms |
+  | Indirect Light | 0.80 ms | 0.99 ms |
+  | Post-Processing | 1.12 ms | 1.08 ms |

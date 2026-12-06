@@ -54,6 +54,7 @@ namespace Synesthesia3D
         const bool WaitForBackBuffer() override;
         void OnFrameSubmitting() override;
         const unsigned int GetMaxFramesInFlight() const override { return MaxFramesInFlight; }
+        GPUTimestampQueriesNVRHI* const GetGPUTimestampQueries() const override { return m_pTimestampQueries.get(); }
 
     public:
         void Initialize(void* hWnd) override;
@@ -124,6 +125,10 @@ namespace Synesthesia3D
         // Frame pacing: an event query per submitted frame (see WaitForBackBuffer())
         std::queue<nvrhi::EventQueryHandle> m_FramesInFlight;
         std::vector<nvrhi::EventQueryHandle> m_FrameQueryPool;
+
+        // GPU timestamps for the profiler (see the implementation), nullptr if the device doesn't support them
+        class GPUTimestampQueriesVulkan;
+        std::unique_ptr<GPUTimestampQueriesNVRHI> m_pTimestampQueries;
 
         friend class Renderer;
     };
