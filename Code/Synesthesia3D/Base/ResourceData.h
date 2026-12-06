@@ -28,7 +28,7 @@ using namespace gmtl;
     #endif
 
     #if ENABLE_NVRHI
-        #define ENABLE_NVRHI_VULKAN (0) /**< @brief Enable NVRHI Vulkan support. */
+        #define ENABLE_NVRHI_VULKAN (1) /**< @brief Enable NVRHI Vulkan support. */
     #endif
 #endif
 

@@ -497,7 +497,7 @@ void RendererNVRHIDXGI::ReleaseRenderTargets()
         // Make sure that all frames have finished rendering. NB: a removed device has no work left to wait for
         // (and NVRHI's D3D11 waitForIdle() asserts on removed devices).
         if (!IsDeviceLost())
-            m_pDevice->waitForIdle();
+            WaitForGPUIdle();
 
         // Release all in-flight references to the render targets
         m_pDevice->runGarbageCollection();
@@ -590,77 +590,20 @@ void RendererNVRHIDXGI::CheckDeviceCaps()
 
     // D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT / D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT
     m_tDeviceCaps.nNumSimultaneousRTs = 8;
+}
 
-    // Verify supported texture formats
-    const unsigned int arrTextureTypeMap[] = {
-        FS_TEXTURE1D,   // TT_1D
-        FS_TEXTURE2D,   // TT_2D,
-        FS_TEXTURE3D,   // TT_3D,
-        FS_TEXTURECUBE, // TT_CUBE
-    };
+const unsigned int RendererNVRHIDXGI::QueryFormatSupport(const nvrhi::Format format) const
+{
+    const nvrhi::FormatInfo& formatInfo = nvrhi::getFormatInfo(format);
+    if (!formatInfo.hasDepth && !formatInfo.hasStencil)
+        return QueryFormatSupportDXGI(ConvertFormat(format));
 
-    // Dummy color targets (used for depth-only render targets) don't create any resources
-    DeviceCaps::SupportedPixelFormat nullFormat;
-    nullFormat.ePixelFormat = PF_NONE;
-    nullFormat.eResourceUsage = BU_RENDERTAGET;
-    nullFormat.eTextureType = TT_2D;
-    m_tDeviceCaps.arrSupportedPixelFormats.push_back(nullFormat);
-
-    for (unsigned int pf = PF_NONE + 1; pf < PF_MAX; pf++)
-    {
-        // There are no 24 bit formats in DXGI. Programmatically created textures will be converted to a supported format
-        // by Texture::ValidatePixelFormat(), whereas textures loaded from files are expanded to 32 bit on upload.
-        if (pf == PF_R8G8B8)
-            continue;
-
-        const nvrhi::Format format = PixelFormatNVRHI[pf];
-        const nvrhi::FormatInfo& formatInfo = nvrhi::getFormatInfo(format);
-        const bool isDepthStencil = formatInfo.hasDepth || formatInfo.hasStencil;
-
-        // Depth-stencil textures are created typeless, so that they can be sampled
-        assert(!isDepthStencil || format == nvrhi::Format::D24S8);
-        const unsigned int sampleSupport = QueryFormatSupport(isDepthStencil ? DXGI_FORMAT_R24_UNORM_X8_TYPELESS : ConvertFormat(format));
-        const unsigned int targetSupport = QueryFormatSupport(isDepthStencil ? DXGI_FORMAT_D24_UNORM_S8_UINT : ConvertFormat(format));
-
-        for (unsigned int tt = TT_1D; tt < TT_MAX; tt++)
-        {
-            for (unsigned int bu = BU_STATIC; bu < BU_MAX; bu++)
-            {
-                bool supported = false;
-
-                switch (bu)
-                {
-                case BU_STATIC:
-                case BU_DYNAMIC:
-                case BU_TEXTURE:
-                    supported = !isDepthStencil &&
-                        (sampleSupport & arrTextureTypeMap[tt]) &&
-                        (sampleSupport & FS_SHADER_SAMPLE);
-                    break;
-                case BU_RENDERTAGET:
-                    supported = !isDepthStencil &&
-                        (targetSupport & arrTextureTypeMap[tt]) &&
-                        (targetSupport & FS_RENDER_TARGET);
-                    break;
-                case BU_DEPTHSTENCIL:
-                    supported = isDepthStencil && tt == TT_2D &&
-                        (targetSupport & FS_DEPTH_STENCIL) &&
-                        (sampleSupport & FS_SHADER_SAMPLE);
-                    break;
-                }
-
-                if (supported)
-                {
-                    DeviceCaps::SupportedPixelFormat tf;
-                    tf.ePixelFormat = (PixelFormat)pf;
-                    tf.eResourceUsage = (BufferUsage)bu;
-                    tf.eTextureType = (TextureType)tt;
-
-                    m_tDeviceCaps.arrSupportedPixelFormats.push_back(tf);
-                }
-            }
-        }
-    }
+    // Depth-stencil textures are created typeless (see TextureNVRHI), so that their depth can be sampled through an
+    // R24_UNORM_X8_TYPELESS view: the target support comes from the depth format, the sampling support from the view
+    assert(format == nvrhi::Format::D24S8);
+    const unsigned int targetSupport = QueryFormatSupportDXGI(DXGI_FORMAT_D24_UNORM_S8_UINT);
+    const unsigned int sampleSupport = QueryFormatSupportDXGI(DXGI_FORMAT_R24_UNORM_X8_TYPELESS);
+    return (targetSupport & ~FS_SHADER_SAMPLE) | (sampleSupport & FS_SHADER_SAMPLE);
 }
 
 #endif // ENABLE_NVRHI_D3D11 || ENABLE_NVRHI_D3D12

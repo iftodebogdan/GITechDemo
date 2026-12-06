@@ -71,8 +71,16 @@ namespace
     const unsigned long long BINDING_SET_CACHE_LIFETIME = 120;
 
     // Used to generate the mip chains of render targets (D3D9's D3DUSAGE_AUTOGENMIPMAP equivalent)
+    // NB: in SPIR-V, the resources are in descriptor set 1 (pixel shader, see ShaderCompilerNVRHI), with explicit
+    // binding numbers (t0 and s0 would both be binding 0), see GetMipGenSamplerSlot().
     const char* const MIP_GEN_SHADER_SOURCE =
+        "#ifdef __spirv__                                                               \n"
+        "[[vk::binding(0, 1)]]                                                          \n"
+        "#endif                                                                         \n"
         "Texture2D<float4> SrcMip : register(t0);                                       \n"
+        "#ifdef __spirv__                                                               \n"
+        "[[vk::binding(1, 1)]]                                                          \n"
+        "#endif                                                                         \n"
         "SamplerState LinearClampSampler : register(s0);                                \n"
         "                                                                               \n"
         "void vsmain(uint vertexId : SV_VertexID,                                       \n"
@@ -267,8 +275,15 @@ void RendererNVRHI::CreateInternalResources()
 
     nvrhi::BindingLayoutDesc layoutDesc;
     layoutDesc.visibility = nvrhi::ShaderType::Pixel;
+    if (GetShaderBytecodeFormat() == ShaderBytecodeFormat::SPIRV)
+    {
+        // See MIP_GEN_SHADER_SOURCE and ShaderProgramNVRHI::CreateDeviceObjects()
+        layoutDesc.setRegisterSpaceAndDescriptorSet(1);
+        layoutDesc.bindingOffsets = nvrhi::VulkanBindingOffsets().setShaderResourceOffset(0).setSamplerOffset(0)
+            .setConstantBufferOffset(0).setUnorderedAccessViewOffset(0);
+    }
     layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::Texture_SRV(0));
-    layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::Sampler(0));
+    layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::Sampler(GetMipGenSamplerSlot()));
     m_pMipGenBindingLayout = m_pDevice->createBindingLayout(layoutDesc);
     assert(m_pMipGenBindingLayout);
 
@@ -278,11 +293,47 @@ void RendererNVRHI::CreateInternalResources()
     assert(m_pMipGenSampler);
 }
 
+void RendererNVRHI::WriteConstantBuffer(nvrhi::ICommandList* const commandList, ShaderProgramNVRHI::ConstantBuffer& cb)
+{
+    // Volatile buffers with a fixed number of versions (Vulkan): each write takes a version, which can only be reused
+    // once the GPU has finished the frame which used it. So a buffer needs (writes per frame) x (frames in flight + 1)
+    // versions. If this frame's writes exceed that, the buffer is recreated with more versions, which only affects the
+    // draws from now on: the earlier ones keep using the old buffer, through their binding sets.
+    const unsigned int framesInFlight = GetMaxFramesInFlight();
+    if (framesInFlight > 0)
+    {
+        if (cb.nWritesFrame != m_nFrameIndex)
+        {
+            cb.nWritesFrame = m_nFrameIndex;
+            cb.nWritesThisFrame = 0;
+        }
+
+        const unsigned int requiredVersions = (++cb.nWritesThisFrame) * (framesInFlight + 1);
+        if (requiredVersions > cb.nMaxVersions)
+        {
+            cb.nMaxVersions = Math::Max(requiredVersions, cb.nMaxVersions * 2);
+            ShaderProgramNVRHI::CreateConstantBufferObject(cb);
+        }
+    }
+
+    commandList->writeBuffer(cb.pBuffer, cb.arrData.data(), cb.nSizeBytes);
+    cb.bDirty = false;
+    cb.nLastWrittenFrame = m_nFrameIndex;
+}
+
+void RendererNVRHI::WaitForGPUIdle()
+{
+    // The upload mutex also serializes the use of the queues (see m_tUploadMutex). D3D queues are thread safe, but
+    // Vulkan's vkDeviceWaitIdle() (like vkQueueSubmit()) requires all queues to be externally synchronized.
+    const std::lock_guard<std::recursive_mutex> lock(m_tUploadMutex);
+    m_pDevice->waitForIdle();
+}
+
 void RendererNVRHI::ReleaseDeviceObjects()
 {
     // NB: a removed device has no work left to wait for (and NVRHI's D3D11 waitForIdle() asserts on removed devices)
     if (m_pDevice && !IsDeviceLost())
-        m_pDevice->waitForIdle();
+        WaitForGPUIdle();
 
     if (m_pSamplerStateManager)
         for (unsigned int slot = 0; slot < MAX_NUM_PSAMPLERS; slot++)
@@ -590,7 +641,8 @@ const bool RendererNVRHI::BeginFrame()
     if (!GetBackBufferFramebuffer(false))
         return false;
 
-    WaitForBackBuffer();
+    if (!WaitForBackBuffer())
+        return false;
 
     m_tRenderThreadId = std::this_thread::get_id();
     m_nFrameIndex++;
@@ -625,6 +677,7 @@ void RendererNVRHI::EndFrame()
 
     {
         const std::lock_guard<std::recursive_mutex> lock(m_tUploadMutex);
+        OnFrameSubmitting();
         m_pDevice->executeCommandList(m_pImmediateGraphicsCommandList);
     }
 
@@ -695,11 +748,7 @@ nvrhi::IBindingSet* const RendererNVRHI::GetBindingSet(ShaderProgramNVRHI* const
     for (ShaderProgramNVRHI::ConstantBuffer& cb : program->GetConstantBuffers())
     {
         if (cb.bDirty || cb.nLastWrittenFrame != m_nFrameIndex)
-        {
-            commandList->writeBuffer(cb.pBuffer, cb.arrData.data(), cb.nSizeBytes);
-            cb.bDirty = false;
-            cb.nLastWrittenFrame = m_nFrameIndex;
-        }
+            WriteConstantBuffer(commandList, cb);
 
         desc.bindings.push_back(nvrhi::BindingSetItem::ConstantBuffer(cb.nSlot, cb.pBuffer));
         key.Add(cb.nSlot);
@@ -944,7 +993,7 @@ void RendererNVRHI::GenerateMips(TextureNVRHI* const texture)
 
             nvrhi::BindingSetDesc bsDesc;
             bsDesc.bindings.push_back(nvrhi::BindingSetItem::Texture_SRV(0, tex, format, nvrhi::TextureSubresourceSet(mip - 1, 1, 0, 1)));
-            bsDesc.bindings.push_back(nvrhi::BindingSetItem::Sampler(0, m_pMipGenSampler));
+            bsDesc.bindings.push_back(nvrhi::BindingSetItem::Sampler(GetMipGenSamplerSlot(), m_pMipGenSampler));
             texture->m_arrMipGenBindingSets[mip] = m_pDevice->createBindingSet(bsDesc, m_pMipGenBindingLayout);
         }
     }
@@ -1019,6 +1068,69 @@ void RendererNVRHI::CheckDeviceCaps()
     m_tDeviceCaps.nPixelShaderVersionMajor = 5;
     m_tDeviceCaps.nPixelShaderVersionMinor = 0;
     m_tDeviceCaps.nNumSimultaneousRTs = nvrhi::c_MaxRenderTargets;
+
+    // Supported texture formats
+    const unsigned int arrTextureTypeMap[] = {
+        FS_TEXTURE1D,   // TT_1D
+        FS_TEXTURE2D,   // TT_2D,
+        FS_TEXTURE3D,   // TT_3D,
+        FS_TEXTURECUBE, // TT_CUBE
+    };
+
+    // Dummy color targets (used for depth-only render targets) don't create any resources
+    DeviceCaps::SupportedPixelFormat nullFormat;
+    nullFormat.ePixelFormat = PF_NONE;
+    nullFormat.eResourceUsage = BU_RENDERTAGET;
+    nullFormat.eTextureType = TT_2D;
+    m_tDeviceCaps.arrSupportedPixelFormats.push_back(nullFormat);
+
+    for (unsigned int pf = PF_NONE + 1; pf < PF_MAX; pf++)
+    {
+        // There are no 24 bit formats in NVRHI (nor in DXGI). Programmatically created textures will be converted to a
+        // supported format by Texture::ValidatePixelFormat(), whereas textures loaded from files are expanded to 32 bit on upload.
+        if (pf == PF_R8G8B8)
+            continue;
+
+        const nvrhi::Format format = PixelFormatNVRHI[pf];
+        const nvrhi::FormatInfo& formatInfo = nvrhi::getFormatInfo(format);
+        const bool isDepthStencil = formatInfo.hasDepth || formatInfo.hasStencil;
+        const unsigned int support = QueryFormatSupport(format);
+
+        for (unsigned int tt = TT_1D; tt < TT_MAX; tt++)
+        {
+            for (unsigned int bu = BU_STATIC; bu < BU_MAX; bu++)
+            {
+                bool supported = false;
+
+                switch (bu)
+                {
+                case BU_STATIC:
+                case BU_DYNAMIC:
+                case BU_TEXTURE:
+                    supported = !isDepthStencil && (support & arrTextureTypeMap[tt]) && (support & FS_SHADER_SAMPLE);
+                    break;
+                case BU_RENDERTAGET:
+                    supported = !isDepthStencil && (support & arrTextureTypeMap[tt]) && (support & FS_RENDER_TARGET);
+                    break;
+                case BU_DEPTHSTENCIL:
+                    supported = isDepthStencil && tt == TT_2D && (support & FS_DEPTH_STENCIL) && (support & FS_SHADER_SAMPLE);
+                    break;
+                }
+
+                if (supported)
+                {
+                    DeviceCaps::SupportedPixelFormat tf;
+                    tf.ePixelFormat = (PixelFormat)pf;
+                    tf.eResourceUsage = (BufferUsage)bu;
+                    tf.eTextureType = (TextureType)tt;
+
+                    m_tDeviceCaps.arrSupportedPixelFormats.push_back(tf);
+                }
+            }
+        }
+    }
+
+    S3D_DBGPRINT("Info: %u supported pixel format/usage/texture type combinations\n", (unsigned int)m_tDeviceCaps.arrSupportedPixelFormats.size());
 }
 
 void Synesthesia3D::RendererNVRHI::InitializeRenderDoc()

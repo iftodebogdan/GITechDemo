@@ -40,7 +40,7 @@ namespace Synesthesia3D
         void ReleaseNativeBackBuffers() override;
         void DrainGPU() override;
         const HRESULT GetDeviceRemovedReason() const override;
-        const unsigned int QueryFormatSupport(const DXGI_FORMAT format) const override;
+        const unsigned int QueryFormatSupportDXGI(const DXGI_FORMAT format) const override;
         const DXGI_FORMAT ConvertFormat(const nvrhi::Format format) const override;
 
         const bool SupportsConcurrentCommandLists() const override { return false; }

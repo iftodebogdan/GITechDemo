@@ -20,9 +20,9 @@ It is written so that a new session (human or AI) can pick up the work without r
 
 ### Goal and constraints
 
-- **Goal:** run the unmodified GITechDemo client (`Code/AppMain/GITechDemo`, render passes and `Data/shaders`) on `API_NVRHI_D3D12` and `API_NVRHI_D3D11` (both working), with frames matching the D3D9 backend at comparable performance. D3D9 debugging tools no longer work, which is the main motivation. Long term, the client code and shaders become a teaching exercise ("reimplement the client").
+- **Goal:** run the unmodified GITechDemo client (`Code/AppMain/GITechDemo`, render passes and `Data/shaders`) on `API_NVRHI_D3D12`, `API_NVRHI_D3D11` and `API_NVRHI_VULKAN` (all working; Vulkan without GPU timings and device-lost recovery yet), with frames matching the D3D9 backend at comparable performance. D3D9 debugging tools no longer work, which is the main motivation. Long term, the client code and shaders become a teaching exercise ("reimplement the client").
 - **Entry point:** `GITechDemo::Init()` in `Code/AppMain/GITechDemo/GITechDemo.cpp`. The backend is selected with the `-api <name>` command line argument (`null`, `d3d9`, `d3d9on12`, `nvrhi_d3d11`, `nvrhi_d3d12`, `nvrhi_vulkan`), default `nvrhi_d3d12`. Use `-api d3d9` to compare against the reference backend (D3D9 must keep working). With the harness, pass it as `run.ps1 -AppArgs "-api d3d9"`.
-- **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far the only `Base/` changes made for the port are in `ResourceData.h`: enabling `ENABLE_NVRHI_D3D11`, and an `API_MAX` value at the end of `Synesthesia3D::API` (requested by the owner).
+- **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far the only `Base/` changes made for the port are in `ResourceData.h`: enabling `ENABLE_NVRHI_D3D11` and `ENABLE_NVRHI_VULKAN`, and an `API_MAX` value at the end of `Synesthesia3D::API` (requested by the owner).
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
 - **Client/shader changes** are kept to a minimum and must stay D3D9-compatible. They are listed explicitly in each section.
 - **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (done, including real-TDR recovery tests on D3D11 and D3D12) > **NVRHI Vulkan backend (in progress, see "Vulkan backend plan" below)**. The owner prefers focused iterations over large unrelated changes at once, and **reviews every step before it is committed**: finish a step, report, and wait for the go-ahead.
@@ -44,13 +44,14 @@ It is written so that a new session (human or AI) can pick up the work without r
      - `-fvk-use-dx-layout`, so the SM5 repack tables stay valid;
      - PS resources in descriptor set 1, via `-auto-binding-space 1`;
      - binding slots taken from reflection, with NVRHI's Vulkan binding offsets set to 0. DXC numbers implicit bindings sequentially and ignores `-fvk-*-shift` for them. The Vulkan binding layouts themselves (sets, offsets) are part of step 5.
-  5. `RendererNVRHIVulkan`:
-     - instance/device (Vulkan 1.2, timeline semaphores), swap chain, frame pacing, resize;
-     - vertex attributes ordered by shader input location;
-     - a queue lock (`VkQueue` isn't thread-safe);
-     - a `D24S8` fallback, sRGB swap chain views, timestamps, and device-lost recovery.
-
-     Borderless windowed only.
+  5. `RendererNVRHIVulkan`, in sub-steps (borderless windowed only):
+     - **5a, bring-up to a correct frame. Done**, see "NVRHI Vulkan backend: bring-up":
+       - instance/device (Vulkan 1.3: timeline semaphores, dynamic rendering, scalar block layouts), swap chain with sRGB views, frame pacing, present, resize, vsync;
+       - per-stage descriptor sets, vertex attributes by shader input location, a queue lock (Vulkan queues must be externally synchronized);
+       - growing volatile constant buffer versions, format caps.
+     - **5b:** GPU timestamps (`GPUTimestampQueriesNVRHI` with a Vulkan query pool).
+     - **5c:** device-lost recovery (`VK_ERROR_DEVICE_LOST`).
+     - Not planned yet: a `D24S8` → `D32S8` fallback for GPUs without D24S8 (AMD). It can't be tested on this machine (NVIDIA RTX 3090), and the depth bias conversion assumes 24 bit depth.
 - **D3D11 backend** (done, in three commits):
   1. A shared DXGI base class (`RendererNVRHIDXGI`), as a pure refactor.
   2. A `-api <name>` command-line switch covering every `Synesthesia3D::API` value. Keep the name ↔ enum mapping reusable: runtime backend switching may come later.
@@ -67,15 +68,15 @@ It is written so that a new session (human or AI) can pick up the work without r
 
 - `Code/Solutions/GITechDemo.sln`; solution platforms are `Windows_x64` / `Windows_x86`, configurations `Debug`, `Profile`, `Release`.
   Command line: `MSBuild.exe Code\Solutions\GITechDemo.sln /m /p:Configuration=Debug /p:Platform=Windows_x64`.
-- Synesthesia3D is a DLL. The API-agnostic NVRHI files are listed in `Code/Synesthesia3D/Synesthesia3D.vcxitems`. The Windows-only ones (`RendererNVRHIDXGI`, `RendererNVRHID3D11`, `RendererNVRHID3D12`) are in `Code/Synesthesia3D/Synesthesia3D_win.vcxproj` (+ `.filters`), like the D3D9 backend. Warnings are treated as errors.
+- Synesthesia3D is a DLL. The API-agnostic NVRHI files are listed in `Code/Synesthesia3D/Synesthesia3D.vcxitems`. The Windows-only ones (`RendererNVRHIDXGI`, `RendererNVRHID3D11`, `RendererNVRHID3D12`, and the Windows implementation of the Vulkan platform interface, `VulkanPlatformNVRHIWin`) are in `Code/Synesthesia3D/Synesthesia3D_win.vcxproj` (+ `.filters`), like the D3D9 backend. `RendererNVRHIVulkan` and the `VulkanPlatformNVRHI` interface are platform agnostic, in the `.vcxitems`; a port to another platform (e.g. Linux) would add its own `VulkanPlatformNVRHI` implementation to its platform project. Warnings are treated as errors.
 - NVRHI is only enabled on x64 (`ENABLE_NVRHI*` in `Base/ResourceData.h`).
 - Third-party dependencies are vendored in `Code/Synesthesia3D/External/`, each with its license and (for the ones added during the port) a README with version and source: NVRHI (prebuilt), `DXC`, `VulkanValidation`, `SPIRV-Reflect`, RenderDoc, VLD, D3D9/D3D9On12 headers, gmtl, lz4.
   - The Synesthesia3D post-build step copies the DLLs to the output folder. All x64 configurations get `dxcompiler.dll` and `dxil.dll`; Debug x64 also gets the validation layer in `VulkanLayers/`.
-  - The Vulkan loader (`vulkan-1.dll`) comes with the GPU driver. NVRHI loads it dynamically, so no Vulkan SDK is needed to build or run.
+  - The Vulkan loader (`vulkan-1.dll`) comes with the GPU driver. NVRHI and `RendererNVRHIVulkan` (through `VulkanPlatformNVRHIWin`) load it dynamically, so no Vulkan SDK is needed to build or run. The Vulkan headers come with NVRHI (`External/NVRHI/thirdparty/Vulkan-Headers/include`, in the include path of `Synesthesia3D_win.vcxproj`).
 - Libraries linked through `#pragma comment`: NVRHI (`RendererNVRHI.cpp`), `dxgi` (`RendererNVRHIDXGI.cpp`), `d3d12` (`RendererNVRHID3D12.cpp`), `d3d11` (`RendererNVRHID3D11.cpp`), `d3dcompiler` (`ShaderCompilerNVRHI.cpp`), `dxguid` (`ShaderCompilerNVRHI.cpp`, and `RendererNVRHIDXGI.cpp` in Debug). DXC (`dxcompiler.dll`, `dxil.dll`) isn't linked: `ShaderCompilerNVRHI` loads it at runtime from the directory of the Synesthesia3D DLL.
 - Run with the working directory set to `Data/`. Output goes to `Bin/x64/<Config>/GITechDemo/`.
 - `Profile` = optimized build with profile markers (`ENABLE_PROFILE_MARKERS`) and no debug layers. Use it for PIX/RenderDoc captures and timings.
-  `Debug` = D3D12 debug layer + GPU-based validation + NVRHI validation layer (slow: ~100 ms/frame at 1440p, ~40 s first frame). On D3D11: D3D11 debug layer + NVRHI validation layer, with no GPU-based validation (~30 ms/frame, no first frame stall).
+  `Debug` = D3D12 debug layer + GPU-based validation + NVRHI validation layer (slow: ~100 ms/frame at 1440p, ~40 s first frame). On D3D11: D3D11 debug layer + NVRHI validation layer, with no GPU-based validation (~30 ms/frame, no first frame stall). On Vulkan: Khronos validation layer (vendored, see above) + NVRHI validation layer (~50 ms CPU frame time from the validation, no first frame stall).
 
 ### Backend architecture (Code/Synesthesia3D/NVRHI)
 
@@ -85,6 +86,9 @@ It is written so that a new session (human or AI) can pick up the work without r
 | `RendererNVRHIDXGI.*` | Shared base of the DXGI backends (D3D11/D3D12). DXGI factory, adapter selection (high-performance GPU), swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device removal detection and device recreation (`IsDeviceLost()`, `RecreateDevice()`), and device caps (primary display modes, pixel formats). The API-specific parts are hooks: device creation, back buffer handles, GPU drain, frame pacing and format support. |
 | `RendererNVRHID3D12.*` | D3D12 hooks: device (highest feature level from 12_1 down to 11_0; debug layer, GPU-based validation, info queue), queues, back buffer handles, frame pacing (fence events per back buffer), GPU drain, format support, GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
 | `RendererNVRHID3D11.*` | D3D11 hooks: device (feature level 11_1 or 11_0; debug layer, info queue; multithread protected immediate context), back buffer handle (buffer 0 only), frame pacing (`IDXGIDevice1::SetMaximumFrameLatency(3)`), GPU drain (`ClearState()` + `Flush()`), format support, GPU timestamp queries (`GPUTimestampQueriesD3D11`). `SupportsConcurrentCommandLists()` returns false (see Threading). |
+| `RendererNVRHIVulkan.*` | Vulkan backend (on `RendererNVRHI` directly, no DXGI), platform agnostic: loads the Vulkan functions it uses through the loader (X-macro lists in the implementation); instance (validation layer and debug messenger in Debug), surface, physical device (prefers discrete GPUs, needs a queue family that presents to the surface), device (Vulkan 1.3: timeline semaphores, dynamic rendering, scalar block layouts) and NVRHI device; swap chain (RGBA8 or BGRA8, mutable format for sRGB views, FIFO/IMMEDIATE/MAILBOX by vsync), frame pacing (event queries, 3 frames in flight), image acquisition and presentation (semaphores attached to the frame's submission in `OnFrameSubmitting()`), resize/out-of-date recreation, format caps (`vkGetPhysicalDeviceImageFormatProperties`). No GPU timings and no device-lost recovery yet (steps 5b, 5c). |
+| `VulkanPlatformNVRHI.h` | Interface for what Vulkan leaves to the platform, used by `RendererNVRHIVulkan`: loading the Vulkan loader, the validation layer path, the surface extension and surface creation, the window size and the display modes. `Create()` is defined by the platform's implementation. |
+| `VulkanPlatformNVRHIWin.*` | Windows implementation (in `Synesthesia3D_win.vcxproj`): `vulkan-1.dll`, `VK_ADD_LAYER_PATH`, `VK_KHR_win32_surface`, `GetClientRect()`, `EnumDisplaySettings()`. |
 | `ShaderCompilerNVRHI.*` | Runtime shader compilation and the matching reflection interfaces. FXC for DXBC (D3D11); DXC for DXIL (D3D12) and SPIR-V (Vulkan), from the vendored `dxcompiler.dll`, loaded at runtime; SPIR-V reflection through SPIRV-Reflect. Thread safe. |
 | `ShaderProgramNVRHI.*` | Compilation through `ShaderCompilerNVRHI` (format from `RendererNVRHI::GetShaderBytecodeFormat()`), shader reflection (one walker for the D3D11 and D3D12 reflection interfaces, a SPIRV-Reflect based one for SPIR-V, and a development check comparing them, `S3D_NVRHI_CHECK_SPIRV_REFLECTION`), SM3→SM5 constant repacking, per-stage binding layouts, volatile constant buffers (sizes rounded up to 256 bytes). Keeps the bytecode, so its GPU objects can be recreated without recompiling (`CreateDeviceObjects()`/`ReleaseDeviceObjects()`). |
 | `TextureNVRHI.*` | Texture creation/upload, typeless resources for sRGB/depth views, mip-dirty tracking for render targets, cached mip generation framebuffers/binding sets. |
@@ -118,6 +122,11 @@ Key design points (details in the history sections):
 - **Threading:** resources are loaded on all worker threads (as with D3D9). Uploads from non-render threads go through a mutex-protected upload command list (`ExecuteCommands`); NVRHI's D3D12 descriptor heaps are internally synchronized. Everything else (caches, draw state) is only touched by the render thread.
   - **D3D11:** all NVRHI command lists are the same immediate context, and only one may be open at a time. So the render thread holds the upload mutex from `BeginFrame()` to `EndFrame()` (`RendererNVRHI::SupportsConcurrentCommandLists()`), and worker thread uploads are recorded between frames.
   - The D3D11 immediate context is also multithread protected (`ID3D11Multithread`), because the render thread uses it outside of frames (Present, query results, GPU drains).
+  - **Vulkan:** queues must be externally synchronized, so `m_tUploadMutex` also serializes everything that uses the queue: `executeCommandList()` (already the case for uploads and the frame), presentation, and `WaitForGPUIdle()` (`vkDeviceWaitIdle()`). Command lists are recorded concurrently, like on D3D12.
+- **Vulkan specifics** (details in "NVRHI Vulkan backend: bring-up"):
+  - **Bindings:** each stage's resources are in their own descriptor set (VS 0, PS 1), via `BindingLayoutDesc::setRegisterSpaceAndDescriptorSet()` (only on Vulkan: on D3D12 the register space must stay 0). The slots are the SPIR-V binding numbers, so NVRHI's per-type Vulkan binding offsets are 0.
+  - **Vertex inputs** are matched by location: `VertexFormatNVRHI::CreateInputLayoutByLocation()` builds one attribute per shader input in location order (NVRHI assigns the locations in attribute order).
+  - **Volatile constant buffers** have a fixed number of versions on Vulkan (one per write, reused once the GPU has finished the frame), so `RendererNVRHI::WriteConstantBuffer()` grows a buffer when a frame writes it more often than its versions can cover (`GetMaxFramesInFlight()`).
 - **Device removal (TDR):** D3D11/D3D12 devices can't be reset like D3D9 devices. When the device is removed, `BeginFrame()` recreates the native/NVRHI device (shared DXGI code), the swap chain and the GPU objects of every resource from their CPU copies; the client doesn't notice. If recreation fails, frames are skipped and it's retried on the next frame.
 
 ### Verification tooling
@@ -161,7 +170,14 @@ Key design points (details in the history sections):
 
 - Exclusive fullscreen mode always uses the primary display (like D3D9's `D3DADAPTER_DEFAULT`). The window offset passed to `SetDisplayResolution()` is ignored: flip model swap chains always present to the whole window, whereas D3D9 could present to a sub-rectangle.
 - Fullscreen focus loss/restore has only been tested by minimizing and restoring the window, not with an actual alt-tab.
-- GPU timings are implemented for D3D12 and D3D11. A Vulkan backend would need its own `GPUTimestampQueriesNVRHI` implementation (timestamp query pools).
+- GPU timings are implemented for D3D12 and D3D11. Vulkan has none yet (step 5b: a `GPUTimestampQueriesNVRHI` implementation with timestamp query pools), so its profiler shows 0 ms GPU times and no GPU timeline.
+- **Vulkan:**
+  - No device-lost recovery yet (step 5c).
+  - Exclusive fullscreen mode isn't supported: fullscreen requests stay windowed, with a warning.
+  - No `D24S8` fallback: devices without `D24_UNORM_S8_UINT` (AMD) aren't handled (see the Vulkan plan in "Goal and constraints").
+  - It reports fewer supported pixel format/usage/texture type combinations than DXGI (290 vs 314). The client's resources all work; not investigated further.
+  - The harness's PrintWindow screenshots work for Vulkan windows too (tested over Remote Desktop).
+  - VLD reports 5 leaks in Debug, all OS COM allocations (`ole32.dll`, `combase.dll`), like the D3D ones.
 - **D3D11:** exclusive fullscreen comes from the shared DXGI code but hasn't been tested on D3D11 (low priority). Device removal recovery has been tested on D3D11 and D3D12 with real TDRs (`dxcap -forcetdr`).
 - **D3D11 frame pacing** uses `SetMaximumFrameLatency()`, so Present blocks when too many frames are queued. It doesn't use a frame latency waitable object, because DXGI refuses exclusive fullscreen for swap chains created with `DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT`.
 - GPU timings are affected by other applications using the GPU. When measuring, check that no other 3D application is running, e.g. with the `\GPU Engine(*engtype_3D)\Utilization Percentage` performance counters (`Get-Counter`). A background application caused periodic 2× GPU frame time spikes; see the GPU frame time spikes section in the history below.
@@ -200,6 +216,7 @@ Key design points (details in the history sections):
   - The code generation is the same with and without `-Zi`.
   - So it's down to DXC's code generation vs FXC's, to be looked at with the other Indirect Light notes above.
 - **Load time** (harness, Profile, until the window is shown): D3D12 3.7 s with DXC, D3D11 2.7 s with FXC. Debug D3D12: 2.3 s. Under the Windows debug heap, concurrent DXC compilations were ~30× slower, see "Verification tooling".
+- **Vulkan vs D3D12 CPU frame time** (Profile, 1440p, static camera, same frame): Vulkan 1.7 ms vs D3D12 2.4 ms (averages from the profiler overlay). GPU times can't be compared until step 5b.
 
 ---
 
@@ -1311,3 +1328,150 @@ Fourth step of the Vulkan backend plan (see "Current state"). There's no Vulkan 
 - Debug, Profile and Release x64 build (check disabled).
 - Profile D3D12 smoke test: no errors. The D3D renderers are otherwise unaffected: on D3D, the sampler index equals the `s#` slot as before.
 - Not testable yet: running SPIR-V shaders, which needs the Vulkan backend (step 5).
+
+---
+
+## NVRHI Vulkan backend: bring-up
+
+```
+Add the NVRHI Vulkan backend (bring-up)
+
+Step 5a of the Vulkan plan: RendererNVRHIVulkan renders the full frame
+on Vulkan, matching D3D11/D3D12, with no validation errors in Debug.
+
+The renderer is platform agnostic: loading the Vulkan loader, the
+window's surface, its size and the display modes go through a small
+platform interface, implemented for Windows in the Windows project, so
+that another platform only has to add its own implementation.
+
+It loads the Vulkan loader at runtime, creates the instance (with the
+vendored validation layer in Debug), a Vulkan 1.3 device (timeline
+semaphores and dynamic rendering for NVRHI, scalar block layouts for
+the shaders' D3D constant buffer packing), the NVRHI device and a swap
+chain with sRGB views. Frames are paced with event queries, acquire and
+present semaphores are attached to the frame's submission, and the
+swap chain is recreated on resize and when it's out of date.
+
+Shared changes: per-stage descriptor sets for SPIR-V binding layouts,
+vertex attributes matched by shader input location on Vulkan, the
+upload mutex also serializes presentation and waits for idle (Vulkan
+queues aren't thread safe), Vulkan volatile constant buffers grow their
+version count as needed, the pixel format caps loop moved from the DXGI
+code to RendererNVRHI, and WaitForBackBuffer() can skip a frame.
+
+GPU timings and device-lost recovery come in the next steps.
+```
+
+Step 5a of the Vulkan backend plan (see "Current state").
+
+### `RendererNVRHIVulkan` (new `RendererNVRHIVulkan.cpp`, rewritten stub header)
+
+Derives from `RendererNVRHI` directly (there's no DXGI).
+
+- **Platform split:**
+  - `RendererNVRHIVulkan.{h,cpp}` are platform agnostic, and in `Synesthesia3D.vcxitems`. They contain no Win32 calls, and the file isn't compiled with a `VK_USE_PLATFORM_*` define.
+  - What Vulkan leaves to the platform goes through the new interface `VulkanPlatformNVRHI` (`VulkanPlatformNVRHI.h`, also in the `.vcxitems`), created in `Initialize()` with the window handle:
+    - `AddValidationLayerPath()`;
+    - `LoadVulkanLibrary()`, which returns `vkGetInstanceProcAddr`;
+    - `GetSurfaceExtensionName()` and `CreateSurface()`;
+    - `GetWindowSize()`;
+    - `GetDisplayModes()`.
+  - The Windows implementation is the new `VulkanPlatformNVRHIWin.{h,cpp}`, in `Synesthesia3D_win.vcxproj`. It's the only file compiled with `VK_USE_PLATFORM_WIN32_KHR`, and it defines `VulkanPlatformNVRHI::Create()`.
+  - A Linux port would add e.g. a `VulkanPlatformNVRHILinux` (`libvulkan.so.1`, `VK_KHR_xlib_surface`/`VK_KHR_wayland_surface`) to its platform project.
+  - The platform object is destroyed last, after `vkDestroyInstance()`, since it unloads the loader.
+- **Loading Vulkan:**
+  - The platform loads the loader (on Windows, `vulkan-1.dll` with `LoadLibrary()`), and the functions the renderer uses are loaded through `vkGetInstanceProcAddr`/`vkGetDeviceProcAddr`.
+  - They're listed in three X-macro lists (global, instance, device functions), and the file is compiled with `VK_NO_PROTOTYPES`, so the code can't accidentally call an unloaded prototype.
+  - NVRHI's DLL loads its own dispatcher (`vk::detail::DynamicLoader`).
+  - The headers come from NVRHI's `thirdparty/Vulkan-Headers`.
+- **Instance:**
+  - `VK_KHR_surface` and the platform's surface extension (`VK_KHR_win32_surface`), plus `VK_EXT_debug_utils` when available (NVRHI uses it for markers).
+  - In Debug, the vendored validation layer (on Windows, `VK_ADD_LAYER_PATH` = `<exe dir>\VulkanLayers`) and a debug messenger. It prints warnings and errors with `S3D_DBGPRINT` and asserts on errors, like the D3D debug layers. It also has an ignore list (`IgnoredMessageIds`) with one entry, `Undefined-Value-ShaderOutputNotConsumed-DynamicRendering`: the depth-only passes' pixel shaders output colour without a colour attachment, the same case as the D3D12 deny list entry.
+- **Surface:** created by the platform right after the instance, before the physical device is selected.
+- **Physical device:**
+  - Required: Vulkan 1.3; `timelineSemaphore` and `dynamicRendering` (NVRHI); `scalarBlockLayout`; `VK_KHR_swapchain`; a graphics queue family which can present to the surface (`vkGetPhysicalDeviceSurfaceSupportKHR()`, rather than a platform specific query).
+  - Discrete GPUs are preferred.
+  - Found during testing:
+    - **`scalarBlockLayout`:** with `-fvk-use-dx-layout`, a constant buffer member can sit in the unused part of the previous array's last 16 byte register (e.g. `UtilsParams.RenderTargetInvSize` at offset 248, after `PoissonDisk[16]` of `float2`), which only scalar block layouts allow. Without it, `vkCreateShaderModule()` fails validation ("overlaps previous member").
+    - **Dynamic rendering:** NVRHI renders without render pass objects (`vkCmdBeginRendering`), so Vulkan 1.2 wasn't enough.
+- **Device:**
+  - One graphics queue.
+  - Optional core features enabled where supported: anisotropy, BC compression (DDS textures), wireframe, depth bias clamp, depth clamp, independent blend, cube arrays.
+  - `VK_KHR_swapchain_mutable_format` when available.
+  - The NVRHI device (`nvrhi::vulkan::createDevice()`, wrapped by the NVRHI validation layer in Debug). The unwrapped device is kept as `m_pVulkanDevice`, for the Vulkan specific semaphore functions.
+- **Swap chain:**
+  - The surface's `currentExtent` (on Windows, the window's size; 0x0 while minimized, in which case no swap chain is created).
+  - Format: `RGBA8_UNORM` if the surface supports it, else `BGRA8_UNORM` (`GetBackBufferFormat()` follows).
+  - Present mode: FIFO with vsync; otherwise IMMEDIATE (tearing, like DXGI's allow tearing), else MAILBOX.
+  - 3 images.
+  - Created with `VK_SWAPCHAIN_CREATE_MUTABLE_FORMAT_BIT_KHR` and a format list (UNORM + sRGB), so that the sRGB framebuffers are sRGB views of the images, like on D3D11/D3D12.
+  - NVRHI texture handles via `createHandleForNativeTexture(VK_Image)`, with the same desc as the DXGI back buffers (initial state Present, kept), and linear + sRGB framebuffers per image.
+  - Recreated by `ApplyDisplayMode()` (window size, vsync), and when acquisition or presentation reports `VK_ERROR_OUT_OF_DATE_KHR`/`VK_SUBOPTIMAL_KHR`.
+  - Exclusive fullscreen requests stay windowed (with a warning).
+- **Frame flow:**
+  - `WaitForBackBuffer()`:
+    - waits for the event query of the frame submitted `MaxFramesInFlight` (3) frames ago;
+    - recreates an out-of-date swap chain;
+    - acquires the next image with a rotating acquire semaphore (one more than there are images).
+  - `OnFrameSubmitting()` (new hook, see below): the frame's command list waits for the acquire semaphore and signals the image's present semaphore (NVRHI's `queueWaitForSemaphore()`/`queueSignalSemaphore()` attach to the next submission).
+  - `SwapBuffers()`: `vkQueuePresentKHR()` under the queue lock, then an event query for frame pacing, then garbage collection.
+- **Caps:**
+  - `QueryFormatSupport()`: `vkGetPhysicalDeviceFormatProperties()` (sampled, colour attachment, depth-stencil attachment) and `vkGetPhysicalDeviceImageFormatProperties()` per texture type (1D, 2D, 3D, cube compatible 2D).
+  - Display modes from the platform (Vulkan doesn't enumerate desktop display modes). On Windows: `EnumDisplaySettings()` on the primary display, 32 bit only, deduplicated.
+  - The render target count from `maxColorAttachments`.
+
+### Shared changes (`RendererNVRHI`, `ShaderProgramNVRHI`, `VertexFormatNVRHI`, DXGI)
+
+- **Descriptor sets:** on SPIR-V, the program binding layouts use `setRegisterSpaceAndDescriptorSet()` (VS 0, PS 1, matching `-auto-binding-space`) and binding offsets of 0 (the slots are SPIR-V binding numbers). NVRHI handles a missing VS layout (hole at set 0).
+- **Mip generation shader:** `[[vk::binding(0, 1)]]`/`[[vk::binding(1, 1)]]` under `#ifdef __spirv__`, because `register(t0)` and `register(s0)` would both be binding 0 in SPIR-V. Its layout uses set 1 and offsets 0 on Vulkan, and `GetMipGenSamplerSlot()` (s0 on D3D, binding 1 on SPIR-V).
+- **Vertex inputs:** `VertexFormatNVRHI::CreateInputLayoutByLocation()`, used for SPIR-V.
+  - Vulkan matches attributes by location, and NVRHI assigns locations in attribute order. So the input layout has one attribute per shader input, in location order: the vertex format's attribute with the same semantic and index, or a dummy from the zero buffer (also for gaps between locations).
+  - Attributes the shader doesn't read are left out (they would shift the locations).
+- **Queue lock:** `m_tUploadMutex` now documents that it serializes every queue use. The new `WaitForGPUIdle()` (used instead of `waitForIdle()` in `ReleaseDeviceObjects()` and the DXGI `ReleaseRenderTargets()`) takes it, and Vulkan presents with it.
+- **Volatile constant buffer versions:**
+  - NVRHI's Vulkan volatile buffers have `maxVersions` versions. Each write takes one, and it's only reused once the GPU has finished the command list.
+  - The first run reported "maxVersions = 64, which is insufficient" for `FrameResourceTable`, `CSMResourceTable`, `UtilsResourceTable` and `DepthPassResourceTable`, which are rewritten for every draw of the shadow/depth passes.
+  - The fix: `RendererNVRHI::WriteConstantBuffer()` counts each buffer's writes per frame, and when *writes × (frames in flight + 1)* exceeds the buffer's versions, recreates it with more (at least double). That only affects the following draws, since the earlier binding sets keep the old buffer.
+  - Supporting changes:
+    - `ShaderProgramNVRHI::ConstantBuffer` has the new `nMaxVersions`/`nWritesThisFrame`/`nWritesFrame` fields;
+    - buffer creation moved to `ShaderProgramNVRHI::CreateConstantBufferObject()`;
+    - the new virtual `GetMaxFramesInFlight()` returns 0 on D3D, where volatile buffers have no version limit.
+- **Frame submission hook:** the new virtual `OnFrameSubmitting()` is called in `EndFrame()` right before the frame's `executeCommandList()`, with the queue lock held, so that no other submission can take the semaphores.
+- **`WaitForBackBuffer()`** now returns whether there is a back buffer to render to, and `BeginFrame()` skips the frame otherwise.
+  - On Vulkan, it fails when the swap chain can't be recreated (e.g. the window is being destroyed).
+  - Found during testing: the frames after closing the window asserted on a null framebuffer.
+  - D3D12 always returns true.
+- **Format caps refactor:**
+  - The pixel format/usage/texture type loop moved from `RendererNVRHIDXGI::CheckDeviceCaps()` to `RendererNVRHI::CheckDeviceCaps()`, so that Vulkan shares it. The `FormatSupport` flags moved along, and it prints the number of combinations.
+  - The new pure virtual `QueryFormatSupport(nvrhi::Format)`:
+    - the DXGI implementation keeps the old logic (depth formats: target support of `D24_UNORM_S8_UINT`, sampling support of the `R24_UNORM_X8_TYPELESS` view);
+    - the D3D11/D3D12 hooks are now called `QueryFormatSupportDXGI(DXGI_FORMAT)`.
+  - The results are unchanged: 314 combinations on D3D11 and D3D12 (Vulkan: 290).
+
+### Build changes
+
+- `Base/ResourceData.h`: `ENABLE_NVRHI_VULKAN (1)`. As for D3D11, it's a feature flag only, without effect on D3D9.
+- `Synesthesia3D.vcxitems` (+ `.filters`): `RendererNVRHIVulkan.cpp` and `VulkanPlatformNVRHI.h` (the header `RendererNVRHIVulkan.h` was already there).
+- `Synesthesia3D_win.vcxproj` (+ `.filters`): `VulkanPlatformNVRHIWin.{h,cpp}`, and `External\NVRHI\thirdparty\Vulkan-Headers\include` in the include path of all configurations.
+
+### Testing
+
+- Debug, Profile and Release x64 build.
+- **Vulkan Debug** (harness, with a resize):
+  - no validation layer messages (after the fixes above), no NVRHI messages, no asserts;
+  - loading takes ~3 s;
+  - VLD reports 5 OS COM leaks (`ole32`/`combase`), with no crash on exit.
+- **Visual comparison** with the frame-comparison setup:
+  - In `AppResources.cpp`, temporarily: camera and light animation off, fog speed 0, sRGB color correction off (restored afterwards).
+  - Release builds (no profiler overlay), full frame, maximum channel difference per pixel:
+
+    | | Mean | Pixels > 4 | Pixels > 16 |
+    |---|---|---|---|
+    | D3D11 vs D3D12 | 1.14 | 0.11% | 0.001% |
+    | Vulkan vs D3D12 | 0.52 | 0.24% | 0.004% |
+    | Vulkan vs D3D11 | 1.22 | 0.33% | 0.008% |
+
+  - Before the fog speed was set to 0, Vulkan differed in 6% of the pixels. That came from the time-dependent fog, because the load times (and so the time of the screenshot) differ.
+- **Regression:** Debug D3D12 and D3D11 (with resizes): no debug layer, GPU-based validation or NVRHI validation messages.
+- **After the platform split:** Debug, Profile and Release rebuilt. Vulkan Debug (with a resize) gave the same results as above (no validation messages, same 5 VLD leaks, clean exit, same image), and so did a D3D12 Debug run.
+- **Not tested yet:** GPU timings (5b), device loss (5c), RenderDoc captures of Vulkan.

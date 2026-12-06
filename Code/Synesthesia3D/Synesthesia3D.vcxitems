@@ -59,6 +59,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\MappingsNVRHI.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\ProfilerNVRHI.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\RendererNVRHI.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\RendererNVRHIVulkan.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\RenderStateNVRHI.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\RenderTargetNVRHI.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\ResourceManagerNVRHI.cpp" />
@@ -170,6 +171,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\TextureNVRHI.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\VertexBufferNVRHI.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\VertexFormatNVRHI.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\VulkanPlatformNVRHI.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)stdafx.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utility\ThreadSafeList.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utility\ColorUtility.h" />

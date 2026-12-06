@@ -14,6 +14,7 @@
 
 #include "Renderer.h"
 #include "ShaderCompilerNVRHI.h"
+#include "ShaderProgramNVRHI.h"
 
 namespace Synesthesia3D
 {
@@ -140,6 +141,9 @@ namespace Synesthesia3D
 
         // Generates the mip chain of a render target from its first mip
         void GenerateMips(TextureNVRHI* const texture);
+        // The sampler's binding slot in the mip generation shader (see MIP_GEN_SHADER_SOURCE): s0 on D3D,
+        // binding 1 in SPIR-V (where textures and samplers share the binding numbers)
+        const unsigned int GetMipGenSamplerSlot() const { return GetShaderBytecodeFormat() == ShaderBytecodeFormat::SPIRV ? 1 : 0; }
 
         // The define which identifies the graphics API when compiling shaders (e.g. "NVRHI_D3D12"), see ShaderProgramNVRHI
         virtual const char* const GetShaderTargetDefine() const PURE_VIRTUAL;
@@ -155,6 +159,23 @@ namespace Synesthesia3D
     protected:
         // Receives NVRHI's messages (prints them, and asserts on errors), see nvrhi::IMessageCallback
         static nvrhi::IMessageCallback* const GetMessageCallback();
+
+        // Format support flags (see QueryFormatSupport())
+        enum FormatSupport : unsigned int
+        {
+            FS_TEXTURE1D        = 1 << 0,
+            FS_TEXTURE2D        = 1 << 1,
+            FS_TEXTURE3D        = 1 << 2,
+            FS_TEXTURECUBE      = 1 << 3,
+            FS_SHADER_SAMPLE    = 1 << 4,
+            FS_RENDER_TARGET    = 1 << 5,
+            FS_DEPTH_STENCIL    = 1 << 6
+        };
+
+        // FormatSupport flags of a texture format, used to fill the device caps' pixel formats (see CheckDeviceCaps()).
+        // For depth-stencil formats: FS_DEPTH_STENCIL if it can be a depth-stencil target, and FS_SHADER_SAMPLE if its
+        // depth can be sampled (depth-stencil textures are created typeless, see TextureNVRHI).
+        virtual const unsigned int QueryFormatSupport(const nvrhi::Format format) const PURE_VIRTUAL;
 
         virtual nvrhi::IFramebuffer* const GetBackBufferFramebuffer(const bool srgb) const PURE_VIRTUAL;
         virtual const Vec2i GetBackBufferSize() const PURE_VIRTUAL;
@@ -184,8 +205,14 @@ namespace Synesthesia3D
         // Applies a display mode, and recreates the resources which depend on the back buffer size
         const bool ChangeDisplayMode(const Vec2i size, const bool fullscreen, const unsigned int refreshRate);
 
-        // Blocks until the GPU is done with the resources of the back buffer about to be rendered to (frame pacing)
-        virtual void WaitForBackBuffer() {}
+        // Blocks until the GPU is done with the resources of the back buffer about to be rendered to (frame pacing).
+        // Returns false if there is no back buffer to render to (e.g. Vulkan: the swap chain could not be recreated), in
+        // which case the frame is skipped.
+        virtual const bool WaitForBackBuffer() { return true; }
+
+        // Called right before the frame's command list is submitted, with the queues locked (see m_tUploadMutex), so
+        // that no other submission comes in between (Vulkan: wait for the acquired swap chain image, signal presentation)
+        virtual void OnFrameSubmitting() {}
 
         // Whether command lists can be recorded concurrently. If not (D3D11: all NVRHI command lists are the same
         // immediate context, which can't be used by several threads, and only one of them can be open at a time),
@@ -195,6 +222,16 @@ namespace Synesthesia3D
 
         // Releases all NVRHI objects created/cached by the renderer (must be called before destroying the device)
         void ReleaseDeviceObjects();
+
+        // Waits until the GPU has finished all submitted command lists (NVRHI's waitForIdle(), with the queues locked)
+        void WaitForGPUIdle();
+
+        // Writes a volatile constant buffer's CPU copy to the GPU, in the given command list
+        void WriteConstantBuffer(nvrhi::ICommandList* const commandList, ShaderProgramNVRHI::ConstantBuffer& cb);
+
+        // The maximum number of frames the CPU can be ahead of the GPU, if volatile constant buffers have a fixed number
+        // of versions which depends on it (Vulkan, see WriteConstantBuffer()). 0 if they don't (D3D11/D3D12).
+        virtual const unsigned int GetMaxFramesInFlight() const { return 0; }
 
         // Removes cache entries that haven't been used in a while
         void PurgeCaches();
@@ -214,6 +251,8 @@ namespace Synesthesia3D
         nvrhi::DeviceHandle m_pDevice;
         nvrhi::CommandListHandle m_pImmediateGraphicsCommandList;
         nvrhi::CommandListHandle m_pUploadCommandList;
+        // Serializes the upload command list (see ExecuteCommands()) and all submissions to the GPU queues: NVRHI's
+        // executeCommandList() and waitForIdle(), and presentation (Vulkan queues must be externally synchronized)
         std::recursive_mutex m_tUploadMutex;
         bool m_bFrameHoldsUploadMutex = false; // See SupportsConcurrentCommandLists()
 

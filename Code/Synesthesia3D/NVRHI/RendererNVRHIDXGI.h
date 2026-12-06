@@ -43,18 +43,6 @@ namespace Synesthesia3D
         // since the API specific hooks can't be called from this class' destructor
         virtual ~RendererNVRHIDXGI();
 
-        // Format support flags (see QueryFormatSupport())
-        enum FormatSupport : unsigned int
-        {
-            FS_TEXTURE1D        = 1 << 0,
-            FS_TEXTURE2D        = 1 << 1,
-            FS_TEXTURE3D        = 1 << 2,
-            FS_TEXTURECUBE      = 1 << 3,
-            FS_SHADER_SAMPLE    = 1 << 4,
-            FS_RENDER_TARGET    = 1 << 5,
-            FS_DEPTH_STENCIL    = 1 << 6
-        };
-
         ////////////////////////////////////////
         // Graphics API specific hooks
         ////////////////////////////////////////
@@ -92,8 +80,8 @@ namespace Synesthesia3D
         // S_OK if the device hasn't been removed (or doesn't exist)
         virtual const HRESULT GetDeviceRemovedReason() const PURE_VIRTUAL;
 
-        // FormatSupport flags of a format
-        virtual const unsigned int QueryFormatSupport(const DXGI_FORMAT format) const PURE_VIRTUAL;
+        // FormatSupport flags (see RendererNVRHI) of a DXGI format
+        virtual const unsigned int QueryFormatSupportDXGI(const DXGI_FORMAT format) const PURE_VIRTUAL;
 
         virtual const DXGI_FORMAT ConvertFormat(const nvrhi::Format format) const PURE_VIRTUAL;
 
@@ -102,6 +90,7 @@ namespace Synesthesia3D
         ////////////////////////////////////////
 
         void CheckDeviceCaps() override;
+        const unsigned int QueryFormatSupport(const nvrhi::Format format) const override;
 
         const bool CreateSwapChain(void* hWnd);
         const bool CreateRenderTargets();

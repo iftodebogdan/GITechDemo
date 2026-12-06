@@ -70,6 +70,12 @@ namespace Synesthesia3D
             nvrhi::BufferHandle         pBuffer;            // Volatile constant buffer
             bool                        bDirty;
             unsigned long long          nLastWrittenFrame;
+            // Vulkan: NVRHI's volatile buffers have a fixed number of versions (one per write, reused once the GPU has
+            // finished the command list which used it). The renderer grows it when a frame writes the buffer more often
+            // than the versions can cover (see RendererNVRHI::WriteConstantBuffer()).
+            unsigned int                nMaxVersions = 64;
+            unsigned int                nWritesThisFrame = 0;
+            unsigned long long          nWritesFrame = ~0ull;
         };
 
         struct Constant
@@ -116,6 +122,9 @@ namespace Synesthesia3D
         // be recreated (e.g. after the device is removed) without recompiling, which could change the layout of the inputs
         void CreateDeviceObjects();
         void ReleaseDeviceObjects();
+
+        // (Re)creates the GPU buffer of one of the program's constant buffers (e.g. with more versions, see ConstantBuffer)
+        static void CreateConstantBufferObject(ConstantBuffer& cb);
 
     private:
         ShaderProgramNVRHI(const ShaderProgramType programType, const char* srcData = "", const char* entryPoint = "", const char* profile = "");

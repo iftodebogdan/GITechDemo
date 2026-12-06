@@ -27,7 +27,8 @@ namespace Synesthesia3D
 
         // Input layouts depend on the vertex shader's input signature: elements which the vertex shader
         // expects, but are not provided by the vertex format, are sourced from a zero filled vertex buffer
-        // (bound in slot DummyVertexBufferSlot), since D3D12 requires all shader inputs to be provided.
+        // (bound in slot DummyVertexBufferSlot), since D3D12 and Vulkan require all shader inputs to be provided.
+        // On Vulkan, the attributes are matched by location instead of semantic (see CreateInputLayoutByLocation()).
         nvrhi::IInputLayout* const GetInputLayout(ShaderProgramNVRHI* const vertexShader);
 
         // Whether the input layout created for this vertex shader requires the dummy vertex buffer
@@ -48,6 +49,8 @@ namespace Synesthesia3D
         };
 
         InputLayoutEntry& GetInputLayoutEntry(ShaderProgramNVRHI* const vertexShader);
+        // Vulkan: one attribute per shader input, in location order (see the implementation)
+        InputLayoutEntry CreateInputLayoutByLocation(ShaderProgramNVRHI* const vertexShader);
 
         std::unordered_map<nvrhi::IShader*, InputLayoutEntry> m_tInputLayoutCache;
 

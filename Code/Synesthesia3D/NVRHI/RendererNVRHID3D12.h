@@ -33,10 +33,10 @@ namespace Synesthesia3D
         void DrainGPU() override;
         void OnPresented(const UINT backBufferHandleIndex) override;
         const HRESULT GetDeviceRemovedReason() const override;
-        const unsigned int QueryFormatSupport(const DXGI_FORMAT format) const override;
+        const unsigned int QueryFormatSupportDXGI(const DXGI_FORMAT format) const override;
         const DXGI_FORMAT ConvertFormat(const nvrhi::Format format) const override;
 
-        void WaitForBackBuffer() override;
+        const bool WaitForBackBuffer() override;
 
     public:
         void Initialize(void* hWnd) override;

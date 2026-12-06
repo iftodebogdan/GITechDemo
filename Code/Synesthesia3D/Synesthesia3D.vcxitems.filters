@@ -145,6 +145,9 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\RendererNVRHI.cpp">
       <Filter>NVRHI</Filter>
     </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\RendererNVRHIVulkan.cpp">
+      <Filter>NVRHI</Filter>
+    </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)NVRHI\ResourceManagerNVRHI.cpp">
       <Filter>NVRHI</Filter>
     </ClCompile>
@@ -448,6 +451,9 @@
       <Filter>NVRHI</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\RendererNVRHIVulkan.h">
+      <Filter>NVRHI</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\VulkanPlatformNVRHI.h">
       <Filter>NVRHI</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)NVRHI\ResourceManagerNVRHI.h">

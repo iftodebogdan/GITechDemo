@@ -990,6 +990,21 @@ const bool ShaderProgramNVRHI::Reflect(const ShaderBytecodeFormat format, const 
     }
 }
 
+void ShaderProgramNVRHI::CreateConstantBufferObject(ConstantBuffer& cb)
+{
+    nvrhi::BufferDesc bufferDesc;
+    bufferDesc.byteSize = cb.nSizeBytes;
+    bufferDesc.isConstantBuffer = true;
+    bufferDesc.isVolatile = true;
+    bufferDesc.maxVersions = cb.nMaxVersions; // Only relevant for Vulkan, see ConstantBuffer::nMaxVersions
+    bufferDesc.debugName = cb.szName;
+    cb.pBuffer = RendererNVRHI::GetInstance()->GetDevice()->createBuffer(bufferDesc);
+    assert(cb.pBuffer);
+
+    cb.bDirty = true;
+    cb.nLastWrittenFrame = ~0ull;
+}
+
 void ShaderProgramNVRHI::CreateDeviceObjects()
 {
     if (m_arrBytecode.empty())
@@ -1007,24 +1022,20 @@ void ShaderProgramNVRHI::CreateDeviceObjects()
 
     // Volatile constant buffers (their CPU side copies are kept, and uploaded again on the next draw)
     for (ConstantBuffer& cb : m_arrConstantBuffers)
-    {
-        nvrhi::BufferDesc bufferDesc;
-        bufferDesc.byteSize = cb.nSizeBytes;
-        bufferDesc.isConstantBuffer = true;
-        bufferDesc.isVolatile = true;
-        bufferDesc.maxVersions = 64; // Only relevant for Vulkan
-        bufferDesc.debugName = cb.szName;
-        cb.pBuffer = device->createBuffer(bufferDesc);
-        assert(cb.pBuffer);
-
-        cb.bDirty = true;
-        cb.nLastWrittenFrame = ~0ull;
-    }
+        CreateConstantBufferObject(cb);
 
     // Create the binding layout for this program (each stage has its own binding layout,
     // because the compilers number the registers of each stage independently)
     nvrhi::BindingLayoutDesc layoutDesc;
     layoutDesc.visibility = m_eShaderType;
+    if (RendererNVRHI::GetInstance()->GetShaderBytecodeFormat() == ShaderBytecodeFormat::SPIRV)
+    {
+        // Each stage's resources are in their own descriptor set (see ShaderCompilerNVRHI), and the slots are the
+        // SPIR-V binding numbers, which are unique within a set (so NVRHI's per-type binding offsets are 0)
+        layoutDesc.setRegisterSpaceAndDescriptorSet(m_eShaderType == nvrhi::ShaderType::Vertex ? 0 : 1);
+        layoutDesc.bindingOffsets = nvrhi::VulkanBindingOffsets().setShaderResourceOffset(0).setSamplerOffset(0)
+            .setConstantBufferOffset(0).setUnorderedAccessViewOffset(0);
+    }
     for (const ConstantBuffer& cb : m_arrConstantBuffers)
         layoutDesc.bindings.push_back(nvrhi::BindingLayoutItem::VolatileConstantBuffer(cb.nSlot));
     for (const Sampler& smp : m_arrSamplers)

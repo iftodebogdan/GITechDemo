@@ -204,7 +204,7 @@ void RendererNVRHID3D12::Initialize(void* hWnd)
     RendererNVRHI::Initialize(hWnd);
 }
 
-void RendererNVRHID3D12::WaitForBackBuffer()
+const bool RendererNVRHID3D12::WaitForBackBuffer()
 {
     // Wait for the GPU to finish the frame which last used this back buffer
     // (fences complete with UINT64_MAX when the device is removed, but don't rely on the events being signalled)
@@ -214,6 +214,8 @@ void RendererNVRHID3D12::WaitForBackBuffer()
         if (IsDeviceLost())
             break;
     }
+
+    return true;
 }
 
 const bool RendererNVRHID3D12::IsAdapterSupported(IDXGIAdapter1* const adapter) const
@@ -496,7 +498,7 @@ const HRESULT RendererNVRHID3D12::GetDeviceRemovedReason() const
     return m_Device12 ? m_Device12->GetDeviceRemovedReason() : S_OK;
 }
 
-const unsigned int RendererNVRHID3D12::QueryFormatSupport(const DXGI_FORMAT format) const
+const unsigned int RendererNVRHID3D12::QueryFormatSupportDXGI(const DXGI_FORMAT format) const
 {
     D3D12_FEATURE_DATA_FORMAT_SUPPORT support = { format };
     if (FAILED(m_Device12->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &support, sizeof(support))))

@@ -339,7 +339,7 @@ const HRESULT RendererNVRHID3D11::GetDeviceRemovedReason() const
     return m_Device11 ? m_Device11->GetDeviceRemovedReason() : S_OK;
 }
 
-const unsigned int RendererNVRHID3D11::QueryFormatSupport(const DXGI_FORMAT format) const
+const unsigned int RendererNVRHID3D11::QueryFormatSupportDXGI(const DXGI_FORMAT format) const
 {
     UINT support = 0;
     if (FAILED(m_Device11->CheckFormatSupport(format, &support)))

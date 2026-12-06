@@ -66,6 +66,9 @@ VertexFormatNVRHI::InputLayoutEntry& VertexFormatNVRHI::GetInputLayoutEntry(Shad
     if (it != m_tInputLayoutCache.end())
         return it->second;
 
+    if (RendererNVRHI::GetInstance()->GetShaderBytecodeFormat() == ShaderBytecodeFormat::SPIRV)
+        return m_tInputLayoutCache[shader] = CreateInputLayoutByLocation(vertexShader);
+
     std::vector<nvrhi::VertexAttributeDesc> attributes;
     std::vector<std::string> providedSemantics;
     std::vector<unsigned int> providedSemanticCounts;
@@ -207,6 +210,81 @@ VertexFormatNVRHI::InputLayoutEntry& VertexFormatNVRHI::GetInputLayoutEntry(Shad
     assert(entry.pInputLayout);
 
     return m_tInputLayoutCache[shader] = entry;
+}
+
+VertexFormatNVRHI::InputLayoutEntry VertexFormatNVRHI::CreateInputLayoutByLocation(ShaderProgramNVRHI* const vertexShader)
+{
+    // Vulkan matches vertex attributes with the shader's inputs by location (not by semantic), and NVRHI assigns the
+    // locations in the order of the attributes (see its createInputLayout()). So the input layout has exactly one
+    // attribute per shader input, in location order (the SPIR-V input signature is sorted by location, see
+    // ShaderProgramNVRHI), with the vertex format's attribute of the same semantic, or a dummy attribute.
+    std::vector<nvrhi::VertexAttributeDesc> attributes;
+    bool usesDummyVertexBuffer = false;
+
+    const auto addDummyAttribute = [&](const std::string& name, const unsigned int componentType)
+    {
+        nvrhi::Format format = nvrhi::Format::RGBA32_FLOAT;
+        if (componentType == D3D_REGISTER_COMPONENT_UINT32)
+            format = nvrhi::Format::RGBA32_UINT;
+        else if (componentType == D3D_REGISTER_COMPONENT_SINT32)
+            format = nvrhi::Format::RGBA32_SINT;
+
+        nvrhi::VertexAttributeDesc attrDesc;
+        attrDesc.setName(name)
+            .setFormat(format)
+            .setArraySize(1)
+            .setBufferIndex(DummyVertexBufferSlot)
+            .setOffset(0)
+            .setElementStride(0);
+        attributes.push_back(attrDesc);
+        usesDummyVertexBuffer = true;
+    };
+
+    for (const ShaderProgramNVRHI::InputSignatureElement& elem : vertexShader->GetInputSignature())
+    {
+        assert(elem.nLocation != ~0u);
+
+        // NVRHI can't express gaps between locations, so they're filled with (unused) dummy attributes
+        while (attributes.size() < elem.nLocation)
+            addDummyAttribute("UNUSED", D3D_REGISTER_COMPONENT_FLOAT32);
+
+        int attr = -1;
+        for (unsigned int i = 0; i < GetAttributeCount() && attr < 0; i++)
+        {
+            if (GetSemanticIndex(i) == elem.nSemanticIndex &&
+                _stricmp(VertexAttributeSemanticNVRHI[GetAttributeSemantic(i)].c_str(), elem.szSemanticName.c_str()) == 0)
+                attr = (int)i;
+        }
+
+        if (attr < 0)
+        {
+            // Not provided by the vertex format (see UsesDummyVertexBuffer())
+            addDummyAttribute(elem.szSemanticName, elem.nComponentType);
+            continue;
+        }
+
+        // Not supported (D3D9 expands these to float, for which there is no DXGI/Vulkan equivalent)
+        assert(GetAttributeType(attr) != VAT_SHORT2 && GetAttributeType(attr) != VAT_SHORT4);
+
+        nvrhi::VertexAttributeDesc attrDesc;
+        attrDesc.setName(elem.szSemanticName)
+            .setFormat(VertexAttributeTypeNVRHI[GetAttributeType(attr)])
+            .setArraySize(1)
+            .setBufferIndex(0)
+            .setOffset(GetOffset(attr))
+            .setElementStride(GetStride());
+        attributes.push_back(attrDesc);
+    }
+
+    nvrhi::IShader* const shader = vertexShader->GetShaderNVRHI();
+
+    InputLayoutEntry entry;
+    entry.pShader = shader;
+    entry.pInputLayout = RendererNVRHI::GetInstance()->GetDevice()->createInputLayout(attributes.data(), (uint32_t)attributes.size(), shader);
+    entry.bUsesDummyVertexBuffer = usesDummyVertexBuffer;
+    assert(entry.pInputLayout);
+
+    return entry;
 }
 
 #endif // ENABLE_NVRHI
