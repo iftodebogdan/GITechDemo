@@ -132,7 +132,7 @@ Key design points (details in the history sections):
 ### Verification tooling
 
 - **Debug harness** in `Tools/DebugHarness/` (part of the repo; usage in its `README.md`). Its `Output/` folder is git-ignored. It's a Win32 debug-API "debugger" written in C# (`DebugHarness.cs`), driven by `run.ps1`:
-  `Tools\DebugHarness\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-TimeoutSeconds 30] [-Tag name] [-AppArgs "-api nvrhi_d3d11"]`
+  `Tools\DebugHarness\run.ps1 -Config Debug -ShotSeconds 60 -CloseSeconds 75 [-ResizeSeconds 50] [-MinimizeSeconds 30] [-TimeoutSeconds 30] [-Tag name] [-AppArgs "-api nvrhi_d3d11"]`
   - Logs `OutputDebugString` output (D3D11/D3D12/DXGI debug layers, NVRHI validation, `S3D_DBGPRINT`) to `Tools/DebugHarness/Output/log_<Tag>.txt`.
   - Logs window size changes. The client shows/maximizes its window once loading is done, which makes it a rough load time indicator.
   - Logs display mode changes of the primary display (e.g. exclusive fullscreen mode switches).
@@ -1529,3 +1529,49 @@ New device functions in the X-macro list: `vkCreateQueryPool`, `vkDestroyQueryPo
   | Screen Space Reflection | 1.77 ms | 1.93 ms |
   | Indirect Light | 0.80 ms | 0.99 ms |
   | Post-Processing | 1.12 ms | 1.08 ms |
+
+---
+
+## Fix Vulkan rendering stopping after minimizing the window
+
+```
+Fix Vulkan rendering stopping after minimizing the window
+
+On Vulkan, the window stayed blank after being minimized and restored.
+A minimized window can't have a swap chain, and the failed attempt to
+recreate it left the renderer without one, so it never tried again.
+
+Keep the current swap chain while the window is minimized, and recreate
+it once the window is restored. Render targets sized relative to the
+back buffer now also follow a swap chain recreated at a new window size.
+The debug harness can now minimize and restore the window.
+```
+
+A bug in "NVRHI Vulkan backend: bring-up", found while preparing step 5c (device-lost recovery has to deal with the same missing swap chain).
+
+### Cause
+
+- Minimizing the window makes the swap chain out of date (acquire or present returns `VK_ERROR_OUT_OF_DATE_KHR`/`VK_SUBOPTIMAL_KHR`).
+- `WaitForBackBuffer()` then released the swap chain resources (framebuffers, image handles, semaphores) and called `CreateSwapChain()`. That fails while the window is minimized, because the surface's `currentExtent` is 0×0, and it returned without a message.
+- From then on, `RendererNVRHI::BeginFrame()` returned false at its "no back buffer" check (`GetBackBufferFramebuffer()` is null), before `WaitForBackBuffer()`, the only place that would have recreated the swap chain. Restoring the window didn't help: the client's `SetDisplayResolution()` to the same size is a no-op.
+- D3D11/D3D12 aren't affected (DXGI swap chains survive minimizing).
+
+### Fix (`RendererNVRHIVulkan`)
+
+- **New `RecreateSwapChain()`:** if the surface has no area (minimized window) and there's a swap chain, it keeps the current one and its framebuffers, marks it out of date and returns false. Otherwise it releases the swap chain resources and calls `CreateSwapChain()`, as before. `BeginFrame()` then keeps calling `WaitForBackBuffer()`, which skips frames while the window is minimized and recreates the swap chain once it's restored.
+- **New `RecreateOutOfDateSwapChain()`:** `RecreateSwapChain()` at the window's size, used by `WaitForBackBuffer()` (out-of-date flag, and `VK_ERROR_OUT_OF_DATE_KHR` from acquisition).
+  - If the size changed, it calls `RebindDynamicRenderTargets()`, like `RendererNVRHI::ChangeDisplayMode()`.
+  - Without that, render targets sized relative to the back buffer kept their old size whenever the swap chain followed a window size change before the client's `SetDisplayResolution()`. That call then didn't rebind them either, because the back buffers already had the requested size. Not observed in testing: in the resize test, `ApplyDisplayMode()` came first.
+- `ApplyDisplayMode()` uses `RecreateSwapChain()` too. While the window is minimized, it returns false, and the swap chain is recreated by `WaitForBackBuffer()` once the window is restored.
+
+### Debug harness
+
+- New `-MinimizeSeconds N` option (`run.ps1`, `DebugHarness.cs`): minimizes the window after N seconds, and restores it (and brings it to the foreground) 3 s later. The README lists it.
+
+### Testing
+
+- Debug, Profile and Release x64 build.
+- **Minimize test** (`-MinimizeSeconds`, screenshot ~7 s after the restore):
+  - Before the fix: Vulkan Debug and Profile screenshots blank (white, mean 255), no swap chain message after the minimize. D3D12 Profile rendered normally (mean 16).
+  - After the fix: Vulkan Debug and Profile render normally (mean 11 and 14; the scene is animated), the swap chain is recreated right at the restore ("swap chain 3440x1440" at 23.09 s), GPU timings continue. Debug: no validation messages, the usual 5 VLD leaks, clean exit.
+- **Vulkan Debug resize test:** unchanged (swap chain recreated at 3456×1408 and 1296×759, no validation messages, clean exit).

@@ -59,6 +59,7 @@ public static class DebugHarness
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hWnd, int cmd);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     public static int resizeSeconds = 0;
+    public static int minimizeSeconds = 0; // minimizes the window at this time, and restores it 3 seconds later
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
     struct DEVMODE
@@ -271,7 +272,7 @@ public static class DebugHarness
 
     static void WatchWindows(Stopwatch sw, string shotPath, int screenshotSeconds, int closeSeconds)
     {
-        bool shotTaken = false, closeSent = false, resized = false;
+        bool shotTaken = false, closeSent = false, resized = false, minimized = false, restored = false;
         var seenDialogs = new HashSet<IntPtr>();
         var lastRects = new Dictionary<IntPtr, RECT>();
         string lastDisplayMode = "";
@@ -375,6 +376,20 @@ public static class DebugHarness
                     ShowWindow(h, 9); // SW_RESTORE
                     SetWindowPos(h, IntPtr.Zero, 100, 100, 1296, 759, 0x0004); // SWP_NOZORDER
                     Log(string.Format("[{0,7:F2}] [harness] resized window", sw.Elapsed.TotalSeconds));
+                }
+            }
+
+            if (minimizeSeconds > 0 && (!minimized && sw.Elapsed.TotalSeconds > minimizeSeconds || !restored && sw.Elapsed.TotalSeconds > minimizeSeconds + 3))
+            {
+                bool restore = minimized;
+                minimized = true;
+                restored = restore;
+                foreach (var h in GetProcessWindows())
+                {
+                    if (ClassOf(h) == "#32770" || ClassOf(h) == "ConsoleWindowClass") continue;
+                    ShowWindow(h, restore ? 9 : 6); // SW_RESTORE / SW_MINIMIZE
+                    if (restore) SetForegroundWindow(h);
+                    Log(string.Format("[{0,7:F2}] [harness] {1} window", sw.Elapsed.TotalSeconds, restore ? "restored" : "minimized"));
                 }
             }
 

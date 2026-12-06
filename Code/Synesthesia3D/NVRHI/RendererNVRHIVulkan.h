@@ -71,6 +71,10 @@ namespace Synesthesia3D
         const bool SelectPhysicalDevice();
         const bool CreateDevice();
         const bool CreateSwapChain(const unsigned int width, const unsigned int height);
+        // Releases the swap chain and creates a new one, unless the window is minimized (see the implementation)
+        const bool RecreateSwapChain(const unsigned int width, const unsigned int height);
+        // RecreateSwapChain() at the window's size, for out-of-date swap chains (see WaitForBackBuffer())
+        const bool RecreateOutOfDateSwapChain();
         void ReleaseSwapChainResources();
         void DestroySwapChain();
         void DestroyDevice();

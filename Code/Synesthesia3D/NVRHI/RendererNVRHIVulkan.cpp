@@ -804,6 +804,23 @@ void RendererNVRHIVulkan::ReleaseSwapChainResources()
     m_bImageAcquired = false;
 }
 
+const bool RendererNVRHIVulkan::RecreateSwapChain(const unsigned int width, const unsigned int height)
+{
+    // While the window is minimized, its surface has no area and no swap chain can be created. The current one is kept
+    // (out of date) until then: without its framebuffers, BeginFrame() would stop before WaitForBackBuffer(), which is
+    // where the swap chain is recreated once the window is restored.
+    VkSurfaceCapabilitiesKHR caps = {};
+    m_pVk->vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_PhysicalDevice, m_Surface, &caps);
+    if (m_SwapChain != VK_NULL_HANDLE && (caps.currentExtent.width == 0 || caps.currentExtent.height == 0))
+    {
+        m_bSwapChainOutOfDate = true;
+        return false;
+    }
+
+    ReleaseSwapChainResources();
+    return CreateSwapChain(width, height);
+}
+
 void RendererNVRHIVulkan::DestroySwapChain()
 {
     if (m_Device == VK_NULL_HANDLE)
@@ -823,9 +840,9 @@ const bool RendererNVRHIVulkan::ApplyDisplayMode(const Vec2i size, const bool fu
     if (fullscreen)
         S3D_DBGPRINT("Warning: exclusive fullscreen mode is not supported on Vulkan, staying in windowed mode\n");
 
-    // The swap chain is recreated (it follows the window's size, and the present mode depends on vsync)
-    ReleaseSwapChainResources();
-    const bool created = CreateSwapChain(size[0], size[1]);
+    // The swap chain is recreated (it follows the window's size, and the present mode depends on vsync). If the window
+    // is minimized, that's deferred to WaitForBackBuffer().
+    const bool created = RecreateSwapChain(size[0], size[1]);
 
     S3D_DBGPRINT("Info: display mode %ux%u, windowed (requested %dx%d, %s)\n",
         m_tSwapChainExtent.width, m_tSwapChainExtent.height, size[0], size[1], fullscreen ? "fullscreen" : "windowed");
@@ -854,6 +871,21 @@ const PixelFormat RendererNVRHIVulkan::GetBackBufferFormat() const
 ////////////////////////////////////////
 // Frames
 
+const bool RendererNVRHIVulkan::RecreateOutOfDateSwapChain()
+{
+    const Vec2i previousSize = GetBackBufferSize();
+    const Vec2i size = GetWindowSize();
+    const bool created = RecreateSwapChain(size[0], size[1]);
+
+    // Like RendererNVRHI::ChangeDisplayMode(): render targets sized relative to the back buffer follow its new size.
+    // Otherwise, the client's later SetDisplayResolution() to the window size wouldn't rebind them, since the back
+    // buffers would already have that size.
+    if (created && GetBackBufferSize() != previousSize)
+        RebindDynamicRenderTargets();
+
+    return created;
+}
+
 const bool RendererNVRHIVulkan::WaitForBackBuffer()
 {
     // Frame pacing: wait until the GPU has finished the frame submitted MaxFramesInFlight frames ago
@@ -865,15 +897,10 @@ const bool RendererNVRHIVulkan::WaitForBackBuffer()
         m_FrameQueryPool.push_back(query);
     }
 
-    // The swap chain no longer matches the window (e.g. it was resized, and the client hasn't updated the display
-    // resolution yet), so recreate it at the window's size
-    if (m_bSwapChainOutOfDate)
-    {
-        const Vec2i size = GetWindowSize();
-        ReleaseSwapChainResources();
-        if (!CreateSwapChain(size[0], size[1]))
-            return false;
-    }
+    // The swap chain no longer matches the window (e.g. it was resized or minimized, and the client hasn't updated
+    // the display resolution yet), so recreate it at the window's size
+    if (m_bSwapChainOutOfDate && !RecreateOutOfDateSwapChain())
+        return false;
 
     for (unsigned int attempt = 0; attempt < 2 && !m_bImageAcquired; attempt++)
     {
@@ -886,9 +913,7 @@ const bool RendererNVRHIVulkan::WaitForBackBuffer()
         }
         else if (result == VK_ERROR_OUT_OF_DATE_KHR)
         {
-            const Vec2i size = GetWindowSize();
-            ReleaseSwapChainResources();
-            if (!CreateSwapChain(size[0], size[1]))
+            if (!RecreateOutOfDateSwapChain())
                 return false;
         }
         else
