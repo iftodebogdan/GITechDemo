@@ -156,6 +156,10 @@ namespace Synesthesia3D
         // GPU timestamp queries for the profiler (nullptr if not supported by the graphics API backend)
         virtual GPUTimestampQueriesNVRHI* const GetGPUTimestampQueries() const { return nullptr; }
 
+        // Whether the device was removed (e.g. GPU hang/TDR, driver update or crash), in which case it has to be recreated.
+        // Also used to tolerate the errors that a lost device causes (see GetMessageCallback()).
+        virtual const bool IsDeviceLost() const { return false; }
+
     protected:
         // Receives NVRHI's messages (prints them, and asserts on errors), see nvrhi::IMessageCallback
         static nvrhi::IMessageCallback* const GetMessageCallback();
@@ -189,8 +193,6 @@ namespace Synesthesia3D
         virtual const bool IsFullscreenLost() const { return false; }
         virtual const bool CanEnterFullscreen() const { return true; }
 
-        // Whether the device was removed (e.g. GPU hang/TDR, driver update or crash), in which case it has to be recreated
-        virtual const bool IsDeviceLost() const { return false; }
         // Recreates the device, swap chain and all GPU objects (see ReleaseGPUResources() and RecreateGPUResources())
         virtual const bool RecreateDevice() { return false; }
 
@@ -222,6 +224,14 @@ namespace Synesthesia3D
 
         // Releases all NVRHI objects created/cached by the renderer (must be called before destroying the device)
         void ReleaseDeviceObjects();
+
+        // NVRHI's runGarbageCollection(), skipped if the device is lost. NVRHI's Vulkan backend throws vk::DeviceLostError
+        // from it on a lost device (it reads the queue's timeline semaphore), which is caught here.
+        void RunGarbageCollection();
+
+        // NVRHI's submission ID of the last frame command list (0 if none was submitted on the current device). On Vulkan,
+        // the graphics queue's timeline semaphore reaches it when the GPU has finished the frame.
+        const unsigned long long GetLastFrameSubmissionID() const { return m_nLastFrameSubmissionID; }
 
         // Waits until the GPU has finished all submitted command lists (NVRHI's waitForIdle(), with the queues locked)
         void WaitForGPUIdle();
@@ -257,6 +267,7 @@ namespace Synesthesia3D
         bool m_bFrameHoldsUploadMutex = false; // See SupportsConcurrentCommandLists()
 
         unsigned long long m_nFrameIndex;
+        unsigned long long m_nLastFrameSubmissionID = 0; // See GetLastFrameSubmissionID()
         std::thread::id m_tRenderThreadId;
 
         // Display mode, as requested through SetDisplayResolution() (after validation)

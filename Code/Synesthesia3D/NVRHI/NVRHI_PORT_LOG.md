@@ -20,7 +20,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 
 ### Goal and constraints
 
-- **Goal:** run the unmodified GITechDemo client (`Code/AppMain/GITechDemo`, render passes and `Data/shaders`) on `API_NVRHI_D3D12`, `API_NVRHI_D3D11` and `API_NVRHI_VULKAN` (all working; Vulkan without device-lost recovery yet), with frames matching the D3D9 backend at comparable performance. D3D9 debugging tools no longer work, which is the main motivation. Long term, the client code and shaders become a teaching exercise ("reimplement the client").
+- **Goal:** run the unmodified GITechDemo client (`Code/AppMain/GITechDemo`, render passes and `Data/shaders`) on `API_NVRHI_D3D12`, `API_NVRHI_D3D11` and `API_NVRHI_VULKAN` (all working), with frames matching the D3D9 backend at comparable performance. D3D9 debugging tools no longer work, which is the main motivation. Long term, the client code and shaders become a teaching exercise ("reimplement the client").
 - **Entry point:** `GITechDemo::Init()` in `Code/AppMain/GITechDemo/GITechDemo.cpp`. The backend is selected with the `-api <name>` command line argument (`null`, `d3d9`, `d3d9on12`, `nvrhi_d3d11`, `nvrhi_d3d12`, `nvrhi_vulkan`), default `nvrhi_d3d12`. Use `-api d3d9` to compare against the reference backend (D3D9 must keep working). With the harness, pass it as `run.ps1 -AppArgs "-api d3d9"`.
 - **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far the only `Base/` changes made for the port are in `ResourceData.h`: enabling `ENABLE_NVRHI_D3D11` and `ENABLE_NVRHI_VULKAN`, and an `API_MAX` value at the end of `Synesthesia3D::API` (requested by the owner).
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
@@ -50,7 +50,7 @@ It is written so that a new session (human or AI) can pick up the work without r
        - per-stage descriptor sets, vertex attributes by shader input location, a queue lock (Vulkan queues must be externally synchronized);
        - growing volatile constant buffer versions, format caps.
      - **5b, GPU timestamps. Done**, see "NVRHI Vulkan backend: GPU timings": `GPUTimestampQueriesNVRHI` with a Vulkan timestamp query pool, read back on the CPU.
-     - **5c:** device-lost recovery (`VK_ERROR_DEVICE_LOST`).
+     - **5c, device-lost recovery. Done**, see "NVRHI Vulkan backend: device-lost recovery": detection without NVRHI's throwing calls, recreation of the logical device, NVRHI device, swap chain and GPU resources (the instance and surface are kept). Tested with real TDRs. After a TDR, the process may crash at exit inside NVIDIA's driver DLLs; that's a driver bug, also reproduced without our code (see "Known limitations").
      - Not planned yet: a `D24S8` → `D32S8` fallback for GPUs without D24S8 (AMD). It can't be tested on this machine (NVIDIA RTX 3090), and the depth bias conversion assumes 24 bit depth.
 - **D3D11 backend** (done, in three commits):
   1. A shared DXGI base class (`RendererNVRHIDXGI`), as a pure refactor.
@@ -86,7 +86,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 | `RendererNVRHIDXGI.*` | Shared base of the DXGI backends (D3D11/D3D12). DXGI factory, adapter selection (high-performance GPU), swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device removal detection and device recreation (`IsDeviceLost()`, `RecreateDevice()`), and device caps (primary display modes, pixel formats). The API-specific parts are hooks: device creation, back buffer handles, GPU drain, frame pacing and format support. |
 | `RendererNVRHID3D12.*` | D3D12 hooks: device (highest feature level from 12_1 down to 11_0; debug layer, GPU-based validation, info queue), queues, back buffer handles, frame pacing (fence events per back buffer), GPU drain, format support, GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
 | `RendererNVRHID3D11.*` | D3D11 hooks: device (feature level 11_1 or 11_0; debug layer, info queue; multithread protected immediate context), back buffer handle (buffer 0 only), frame pacing (`IDXGIDevice1::SetMaximumFrameLatency(3)`), GPU drain (`ClearState()` + `Flush()`), format support, GPU timestamp queries (`GPUTimestampQueriesD3D11`). `SupportsConcurrentCommandLists()` returns false (see Threading). |
-| `RendererNVRHIVulkan.*` | Vulkan backend (on `RendererNVRHI` directly, no DXGI), platform agnostic: loads the Vulkan functions it uses through the loader (X-macro lists in the implementation); instance (validation layer and debug messenger in Debug), surface, physical device (prefers discrete GPUs, needs a queue family that presents to the surface), device (Vulkan 1.3: timeline semaphores, dynamic rendering, scalar block layouts) and NVRHI device; swap chain (RGBA8 or BGRA8, mutable format for sRGB views, FIFO/IMMEDIATE/MAILBOX by vsync), frame pacing (event queries, 3 frames in flight), image acquisition and presentation (semaphores attached to the frame's submission in `OnFrameSubmitting()`), resize/out-of-date recreation, format caps (`vkGetPhysicalDeviceImageFormatProperties`). GPU timestamp queries (`GPUTimestampQueriesVulkan`, a query pool read back on the CPU). No device-lost recovery yet (step 5c). |
+| `RendererNVRHIVulkan.*` | Vulkan backend (on `RendererNVRHI` directly, no DXGI), platform agnostic: loads the Vulkan functions it uses through the loader (X-macro lists in the implementation); instance (validation layer and debug messenger in Debug), surface, physical device (prefers discrete GPUs, needs a queue family that presents to the surface), device (Vulkan 1.3: timeline semaphores, dynamic rendering, scalar block layouts) and NVRHI device; swap chain (RGBA8 or BGRA8, mutable format for sRGB views, FIFO/IMMEDIATE/MAILBOX by vsync), frame pacing (event queries, 3 frames in flight), image acquisition and presentation (semaphores attached to the frame's submission in `OnFrameSubmitting()`), resize/out-of-date recreation, format caps (`vkGetPhysicalDeviceImageFormatProperties`). GPU timestamp queries (`GPUTimestampQueriesVulkan`, a query pool read back on the CPU), device-lost detection and recovery (`IsDeviceLost()`, `RecreateDevice()`). |
 | `VulkanPlatformNVRHI.h` | Interface for what Vulkan leaves to the platform, used by `RendererNVRHIVulkan`: loading the Vulkan loader, the validation layer path, the surface extension and surface creation, the window size and the display modes. `Create()` is defined by the platform's implementation. |
 | `VulkanPlatformNVRHIWin.*` | Windows implementation (in `Synesthesia3D_win.vcxproj`): `vulkan-1.dll`, `VK_ADD_LAYER_PATH`, `VK_KHR_win32_surface`, `GetClientRect()`, `EnumDisplaySettings()`. |
 | `ShaderCompilerNVRHI.*` | Runtime shader compilation and the matching reflection interfaces. FXC for DXBC (D3D11); DXC for DXIL (D3D12) and SPIR-V (Vulkan), from the vendored `dxcompiler.dll`, loaded at runtime; SPIR-V reflection through SPIRV-Reflect. Thread safe. |
@@ -127,7 +127,7 @@ Key design points (details in the history sections):
   - **Bindings:** each stage's resources are in their own descriptor set (VS 0, PS 1), via `BindingLayoutDesc::setRegisterSpaceAndDescriptorSet()` (only on Vulkan: on D3D12 the register space must stay 0). The slots are the SPIR-V binding numbers, so NVRHI's per-type Vulkan binding offsets are 0.
   - **Vertex inputs** are matched by location: `VertexFormatNVRHI::CreateInputLayoutByLocation()` builds one attribute per shader input in location order (NVRHI assigns the locations in attribute order).
   - **Volatile constant buffers** have a fixed number of versions on Vulkan (one per write, reused once the GPU has finished the frame), so `RendererNVRHI::WriteConstantBuffer()` grows a buffer when a frame writes it more often than its versions can cover (`GetMaxFramesInFlight()`).
-- **Device removal (TDR):** D3D11/D3D12 devices can't be reset like D3D9 devices. When the device is removed, `BeginFrame()` recreates the native/NVRHI device (shared DXGI code), the swap chain and the GPU objects of every resource from their CPU copies; the client doesn't notice. If recreation fails, frames are skipped and it's retried on the next frame.
+- **Device removal (TDR):** D3D11/D3D12/Vulkan devices can't be reset like D3D9 devices. When the device is removed or lost, `BeginFrame()` recreates the native/NVRHI device (shared DXGI code on D3D; on Vulkan the logical device, keeping the instance and surface), the swap chain and the GPU objects of every resource from their CPU copies; the client doesn't notice. If recreation fails, frames are skipped and it's retried on the next frame. On Vulkan, NVRHI throws `vk::DeviceLostError` from some calls on a lost device, so the backend avoids them (see "NVRHI Vulkan backend: device-lost recovery").
 
 ### Verification tooling
 
@@ -146,6 +146,7 @@ Key design points (details in the history sections):
   - Continues past debug-layer breaks (exception `0x87A`) and breakpoints.
   - Logs and dismisses CRT assert dialogs.
   - Logs symbolized call stacks and the faulting module on exceptions.
+  - Logs the first 20 first-chance C++ exceptions (`0xE06D7363`) with their call stacks, and passes them on to the app. DXC throws and catches a few internally while compiling (e.g. the internal shaders at startup); those are expected.
   - Can resize the window, take a screenshot and close the app.
     - Screenshots: `Output/shot_<Tag>.png` uses `PrintWindow` with `PW_RENDERFULLCONTENT`. It works for the NVRHI flip-model swap chains (D3D11 and D3D12) only; D3D9 windows come out blank.
     - `Output/shot_<Tag>_screen.png` is a GDI screen grab (`CopyFromScreen`), see below.
@@ -172,11 +173,15 @@ Key design points (details in the history sections):
 - Fullscreen focus loss/restore has only been tested by minimizing and restoring the window, not with an actual alt-tab.
 - Vulkan GPU timestamps don't handle the wrap-around on devices with fewer than 64 valid timestamp bits (`timestampValidBits`; NVIDIA has 64). A marker spanning a wrap reads as 0 ms.
 - **Vulkan:**
-  - No device-lost recovery yet (step 5c).
+  - **After a device loss (TDR), the process often crashes at exit** with an access violation inside the NVIDIA driver's DLL unload code (`nvgpucomp64.dll`, `nvapi64_impl.dll`, `nvppex.dll`, sometimes another DLL). It's an NVIDIA driver bug (drivers 610.88 and 621.47, RTX 3090; rarer with 621.47, which has other TDR crashes of its own, see "NVRHI Vulkan backend: device-lost recovery"):
+    - A minimal standalone Vulkan program (window, swap chain, acquire/submit/present loop, then a by-the-book teardown) crashes the same way after a TDR. It even crashes when it skips the teardown completely. Without a swap chain it exits cleanly.
+    - So no teardown order in the application avoids it (keeping the instance and the driver loaded until exit didn't help either: 4 of 7 runs still crashed). D3D12 isn't affected.
+    - Rendering itself recovers correctly; only the exit fails. Only skipping DLL unloading (e.g. `TerminateProcess()`) would avoid it, which is the application's decision, not the renderer's.
+    - Details in "NVRHI Vulkan backend: device-lost recovery".
   - Exclusive fullscreen mode isn't supported: fullscreen requests stay windowed, with a warning.
   - No `D24S8` fallback: devices without `D24_UNORM_S8_UINT` (AMD) aren't handled (see the Vulkan plan in "Goal and constraints").
   - It reports fewer supported pixel format/usage/texture type combinations than DXGI (290 vs 314). The client's resources all work; not investigated further.
-  - The harness's PrintWindow screenshots work for Vulkan windows too (tested over Remote Desktop).
+  - The harness's PrintWindow screenshots work for Vulkan windows too (tested over Remote Desktop). At the console, a Vulkan window covering the whole display (2560×1440) captures as black, with PrintWindow and the GDI screen grab alike: probably presented directly to the display, bypassing the compositor. Resize the window first (`-ResizeSeconds`).
   - VLD reports 5 leaks in Debug, all OS COM allocations (`ole32.dll`, `combase.dll`), like the D3D ones.
 - **D3D11:** exclusive fullscreen comes from the shared DXGI code but hasn't been tested on D3D11 (low priority). Device removal recovery has been tested on D3D11 and D3D12 with real TDRs (`dxcap -forcetdr`).
 - **D3D11 frame pacing** uses `SetMaximumFrameLatency()`, so Present blocks when too many frames are queued. It doesn't use a frame latency waitable object, because DXGI refuses exclusive fullscreen for swap chains created with `DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT`.
@@ -1575,3 +1580,122 @@ A bug in "NVRHI Vulkan backend: bring-up", found while preparing step 5c (device
   - Before the fix: Vulkan Debug and Profile screenshots blank (white, mean 255), no swap chain message after the minimize. D3D12 Profile rendered normally (mean 16).
   - After the fix: Vulkan Debug and Profile render normally (mean 11 and 14; the scene is animated), the swap chain is recreated right at the restore ("swap chain 3440x1440" at 23.09 s), GPU timings continue. Debug: no validation messages, the usual 5 VLD leaks, clean exit.
 - **Vulkan Debug resize test:** unchanged (swap chain recreated at 3456×1408 and 1296×759, no validation messages, clean exit).
+
+---
+
+## NVRHI Vulkan backend: device-lost recovery
+
+```
+Recover from device loss on the NVRHI Vulkan backend
+
+Step 5c of the Vulkan plan: after a GPU hang or driver reset, the
+Vulkan backend recreates its device and all GPU resources and keeps
+rendering, like the D3D11 and D3D12 backends.
+
+NVRHI's Vulkan backend throws exceptions from some calls once the
+device is lost, so the backend detects the loss and waits for the GPU
+through Vulkan directly, and skips NVRHI's cleanup on a lost device.
+The Vulkan instance and window surface are kept; the device, swap chain
+and all GPU objects are recreated from their CPU side copies.
+
+After a real GPU reset, the process often crashes when it exits, inside
+NVIDIA's driver. A minimal Vulkan program crashes the same way, so it's
+a driver bug; rendering itself recovers correctly. The debug harness
+now also logs C++ exceptions.
+```
+
+Step 5c of the Vulkan backend plan (see "Current state").
+
+### Background: NVRHI on a lost device
+
+- NVRHI's Vulkan backend uses `vulkan.hpp` with exceptions. It only catches `vk::DeviceLostError` in `Queue::submit()` (where it reports "Device Removed!" as an error message) and in `waitForIdle()`.
+- These throw on a lost device, because they read the queue's timeline semaphore (`getSemaphoreCounterValue()`, `waitSemaphores()`):
+  - `pollEventQuery()` and `waitEventQuery()`;
+  - `runGarbageCollection()`;
+  - the upload manager when it needs a new chunk (`writeBuffer()`/`writeTexture()` → `queueGetCompletedInstance()`).
+- The objects of NVRHI's Vulkan backend reference their device's context without a reference count (`const VulkanContext& m_Context`), so all of them must be released before the NVRHI device. As on D3D, `ReleaseGPUResources()` does that.
+
+### `RendererNVRHIVulkan`
+
+- **Detection** (`IsDeviceLost()`, now public in `RendererNVRHI`, see below):
+  - `VK_ERROR_DEVICE_LOST` from our own Vulkan calls is recorded (`OnDeviceLost()`, which prints the call once): `vkAcquireNextImageKHR()`, `vkQueuePresentKHR()`, `vkWaitSemaphores()` (frame pacing) and `vkGetQueryPoolResults()` (GPU timestamps).
+  - Like DXGI's `GetDeviceRemovedReason()`, it also queries the graphics queue's timeline semaphore (`vkGetSemaphoreCounterValue()` on `getQueueSemaphore(Graphics)`) through the C API, which returns `VK_ERROR_DEVICE_LOST` instead of throwing.
+  - A pending recreation (`m_bDeviceRecreationPending`) counts as lost, so a failed attempt is retried.
+- **No NVRHI calls that throw:**
+  - Frame pacing waits on NVRHI's submission IDs instead of event queries:
+    - `RendererNVRHI::EndFrame()` keeps the frame's submission ID (`GetLastFrameSubmissionID()`), and `SwapBuffers()` queues it.
+    - `WaitForBackBuffer()` waits for the frame submitted `MaxFramesInFlight` frames ago with `vkWaitSemaphores()` on the queue semaphore, in 100 ms steps, checking `IsDeviceLost()` between steps.
+    - On a lost device, the frame is skipped and the next `BeginFrame()` recreates the device.
+    - `m_FrameQueryPool` is gone.
+  - GPU timestamps (`GPUTimestampQueriesVulkan`) use the same submission IDs instead of event queries: `IsFrameComplete()` compares the semaphore value, and `GetTimestamps()` returns nullptr on a lost device (the frame's results are discarded).
+  - Garbage collection goes through the new `RendererNVRHI::RunGarbageCollection()` (see below).
+  - The upload manager path can't be avoided (constant buffer writes during the frame). It didn't throw in any test: the loss was detected in `WaitForBackBuffer()` or by the timestamp readback before a frame was recorded on the lost device.
+- **Recovery** (`RecreateDevice()`, called by `RendererNVRHI::BeginFrame()`):
+  1. `ReleaseGPUResources()`, `DestroySwapChain()` and the new `DestroyLogicalDevice()` (GPU timestamps, NVRHI device, `vkDestroyDevice()`). `DestroyDevice()` now calls it, then destroys the surface, the messenger and the instance.
+  2. The physical device is selected again (it may have changed, e.g. after a driver update), and the device is created as at startup.
+  3. The swap chain is created at the window's size. If that fails (e.g. the window is minimized), recreation returns false and is retried at the next frame, without recreating the device again (only the swap chain is missing).
+  4. `RecreateGPUResources()`.
+  - The instance, the surface, the debug messenger and the Vulkan loader are kept.
+- **Validation messages:** the debug messenger callback no longer asserts on errors once the device is lost (`pUserData` is the renderer).
+- `ReleaseSwapChainResources()` doesn't wait for idle on a lost device.
+
+### Shared changes (`RendererNVRHI`)
+
+- `IsDeviceLost()` moved from protected to public, so that the message callbacks can tolerate errors on a lost device. `DefaultMessageCallback` no longer asserts on errors when the renderer reports a lost device (NVRHI's "Device Removed!").
+- New `RunGarbageCollection()`: skipped while the device is lost, and catches `std::exception` (the device can still be lost during the call). Used by `ReleaseDeviceObjects()`, `ExecuteCommands()` and the Vulkan backend. The DXGI `SwapBuffers()` still calls NVRHI directly (NVRHI's D3D backends don't throw).
+- `EndFrame()` keeps the frame command list's submission ID (`GetLastFrameSubmissionID()`, reset to 0 with the device objects).
+
+### Debug harness
+
+- C++ exceptions (`0xE06D7363`) are now logged with their call stacks (the first 20 first-chance ones), instead of being passed on silently.
+- That showed that the only exceptions after a TDR are NVRHI's caught "Device Removed!" one, and DXC's internal ones while the internal shaders are recompiled.
+
+### Testing
+
+- Debug, Profile and Release x64 build.
+- **Regression** (no device loss):
+  - Vulkan Debug with a resize and a minimize/restore: no validation messages, the usual 5 VLD leaks, clean exit.
+  - Vulkan Profile: GPU timings.
+  - D3D12 Debug.
+- **Real TDRs** (`dxcap -forcetdr`, with the owner's OK, ~25 s into each run):
+  - **Vulkan Debug** (3 runs): the loss was detected 2–4 s after the TDR, by `vkWaitSemaphores()` or `vkGetQueryPoolResults()`. Recreation took 0.3–0.8 s. No validation layer messages, no asserts. The screenshot 15–30 s later shows the correct frame, UI and GPU timings.
+  - **Vulkan Profile** (many runs, some with temporary `S3D_DBGPRINT` output in Profile for diagnosis): recovered every time, with correct rendering and GPU timings afterwards.
+  - **Exit crash:** most Profile runs and 1 of the 3 Debug runs then crashed at exit (see below).
+  - A simulated device loss (a temporary trigger that marked the device as lost, without a TDR) recovered and exited cleanly.
+- **Not tested:** a device loss while resources are loading (not supported, as on D3D), a driver update while running, other GPU vendors.
+
+### Exit crash after a TDR (NVIDIA driver bug)
+
+- **Symptom:** after a TDR, the process crashes when it exits (after `main()` returns), with an access violation in the `DLL_PROCESS_DETACH` code of a DLL.
+  - The DLL varies between runs: `nvgpucomp64.dll` (most often), `nvapi64_impl.dll`, `nvppex.dll`, `dxcompiler.dll`, and OBS Studio's injected `graphics-hook64.dll`.
+  - The faulting code jumps through a pointer that is no longer valid.
+  - Driver: 610.88 (32.0.16.1088, 2026-07-22), RTX 3090.
+- **Investigation**, in order:
+  1. D3D12 Profile with a TDR exits cleanly, so it's specific to Vulkan.
+  2. No unhandled C++ exceptions (see the harness change above).
+  3. With the OBS Vulkan layer (an implicit layer, always on) disabled through `DISABLE_VULKAN_OBS_CAPTURE=1`: still crashes.
+  4. Without recovery (the lost device is only destroyed at exit): still crashes.
+  5. Full PageHeap for the executable, with a TDR: no corrupting write caught, and no crash in that run.
+  6. Keeping the driver loaded. The Vulkan loader unloads the ICD (`nvoglv64.dll`) when the last instance is destroyed. Neither skipping `vkDestroyInstance()` and `FreeLibrary()` at exit, nor only skipping `FreeLibrary()`, avoided the crash: 4 of 7 runs with the former still crashed, against 6 of 7 without.
+  7. **Minimal standalone repro** (a small Vulkan console program, outside the repository):
+     - device + empty submissions until `VK_ERROR_DEVICE_LOST`, then a full teardown: 3 of 3 clean exits;
+     - plus compute pipelines and dispatches: 6 of 6 clean;
+     - plus a window, surface and swap chain (acquire, clear, present): **2 of 3 crashed at exit**, in `nvgpucomp64.dll` and in unmapped code;
+     - the same without any teardown (returning from `main()` right after the loss): still 1 of 3 crashed.
+- **Conclusion:**
+  - It's a bug in the NVIDIA driver, triggered by a device loss in a process with a Vulkan swap chain.
+  - Application code can't avoid it, other than by not unloading DLLs at all (e.g. `TerminateProcess()`), which is the application's decision.
+  - Nothing in the renderer works around it; recovery itself works.
+- **Driver 621.47** (32.0.16.2147, 2026-11-28, clean install): rarer, but not fixed, and the driver has new TDR failures of its own.
+  - App, Vulkan Profile with a TDR, 10 runs:
+    - 9 recovered with correct rendering;
+    - 2 of those crashed at exit (`nvgpucomp64.dll`, `nvapi64_impl.dll`);
+    - 1 run crashed ~1.4 s after the loss: a thread's exit cleanup freed invalid memory (`RtlFreeHeap` under `LdrShutdownThread`), most likely a driver thread torn down with the lost device.
+  - Standalone repro, 11 runs:
+    - 5 clean;
+    - 5 crashed inside the driver during the TDR itself (`nvoglv64.dll`, under `DrvPresentBuffers`, before any `VK_ERROR_DEVICE_LOST`);
+    - 1 crashed in `nvoglv64.dll` during the by-the-book teardown of the lost device.
+- **Online research:** no public report of exactly this case was found.
+  - Related reports exist of NVIDIA driver problems when the Vulkan loader unloads the driver after `vkDestroyInstance()`, on Linux: a file descriptor leak (NVIDIA bug 6446591), avoided with the loader's `VK_LOADER_DISABLE_DYNAMIC_LIBRARY_UNLOADING=1`, and a hang at exit, not avoided by it.
+  - The same idea (keep the driver loaded) didn't help here (step 6). The loader variable is read once, when the loader initializes, so it couldn't have been enabled only after a device loss anyway.
+  - Other crashes at exit were traced to NVIDIA components that weren't shut down: the Optimus layer (gpt4all/Kompute) and NGX/DLSS in UE5. Neither is used here.

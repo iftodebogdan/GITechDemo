@@ -54,7 +54,9 @@ using namespace Synesthesia3D;
     X(vkDestroyQueryPool) \
     X(vkCmdResetQueryPool) \
     X(vkCmdWriteTimestamp) \
-    X(vkGetQueryPoolResults)
+    X(vkGetQueryPoolResults) \
+    X(vkGetSemaphoreCounterValue) \
+    X(vkWaitSemaphores)
 
 struct RendererNVRHIVulkan::VulkanFunctions
 {
@@ -90,7 +92,6 @@ namespace
         VkDebugUtilsMessageTypeFlagsEXT types, const VkDebugUtilsMessengerCallbackDataEXT* data, void* userData)
     {
         (void)types;
-        (void)userData;
 
         const char* const idName = data && data->pMessageIdName ? data->pMessageIdName : "";
         for (const char* const ignored : IgnoredMessageIds)
@@ -102,7 +103,10 @@ namespace
             (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT) ? "WARNING" : "INFO";
         S3D_DBGPRINT("[Vulkan] %s (%s): %s\n", severityName, idName, data && data->pMessage ? data->pMessage : "");
 
-        assert(!(severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT));
+        // Errors are expected once the device is lost, until it's recreated (userData is the renderer)
+        const RendererNVRHI* const renderer = static_cast<const RendererNVRHI*>(userData);
+        assert(!(severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) || (renderer && renderer->IsDeviceLost()));
+        (void)renderer;
         return VK_FALSE;
     }
 }
@@ -114,16 +118,16 @@ namespace
  *          state tracking). Each frame slot's queries are reset at the beginning of the frame, when no rendering
  *          scope is open yet (vkCmdResetQueryPool() isn't allowed in one). vkCmdWriteTimestamp() is allowed inside
  *          rendering scopes, but vkCmdCopyQueryPoolResults() isn't, and NVRHI ends its scopes lazily, so instead of
- *          being resolved into a buffer, the results are read on the CPU (vkGetQueryPoolResults()) once an event
- *          query, set after the frame's submission, reports that the GPU has finished the frame.
+ *          being resolved into a buffer, the results are read on the CPU (vkGetQueryPoolResults()) once the GPU has
+ *          finished the frame's submission (see RendererNVRHIVulkan::IsSubmissionComplete()).
  */
 class RendererNVRHIVulkan::GPUTimestampQueriesVulkan : public GPUTimestampQueriesNVRHI
 {
 public:
-    GPUTimestampQueriesVulkan(const VulkanFunctions& vk, const VkDevice device, nvrhi::IDevice* const nvrhiDevice, const float timestampPeriod)
-        : m_Vk(vk)
-        , m_Device(device)
-        , m_pNvrhiDevice(nvrhiDevice)
+    GPUTimestampQueriesVulkan(RendererNVRHIVulkan& renderer, const float timestampPeriod)
+        : m_Renderer(renderer)
+        , m_Vk(*renderer.m_pVk)
+        , m_Device(renderer.m_Device)
     {
         VkQueryPoolCreateInfo poolInfo = { VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO };
         poolInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
@@ -175,21 +179,17 @@ public:
 
     void SignalFrameSubmitted(const unsigned long long frameIndex) override
     {
-        // The event query completes with the queue's last submission, i.e. the frame's command list (or a later upload)
-        nvrhi::EventQueryHandle& query = m_FrameEventQueries[m_nResolvedFrameSlot];
-        if (query)
-            m_pNvrhiDevice->resetEventQuery(query);
-        else
-            query = m_pNvrhiDevice->createEventQuery();
-        m_pNvrhiDevice->setEventQuery(query, nvrhi::CommandQueue::Graphics);
+        // Called after the frame's command list has been submitted
         m_nSubmittedFrame[m_nResolvedFrameSlot] = frameIndex;
+        m_nSubmissionID[m_nResolvedFrameSlot] = m_Renderer.GetLastFrameSubmissionID();
     }
 
     const bool IsFrameComplete(const unsigned long long frameIndex) const override
     {
+        // (On a lost device, this returns true, and GetTimestamps() returns nullptr)
         for (unsigned int slot = 0; slot < FRAME_SLOT_COUNT; slot++)
-            if (m_nSubmittedFrame[slot] == frameIndex && m_FrameEventQueries[slot])
-                return m_pNvrhiDevice->pollEventQuery(m_FrameEventQueries[slot]);
+            if (m_nSubmittedFrame[slot] == frameIndex)
+                return m_Renderer.IsSubmissionComplete(m_nSubmissionID[slot]);
 
         return false;
     }
@@ -197,6 +197,9 @@ public:
     const unsigned long long* const GetTimestamps(const unsigned int frameSlot) override
     {
         assert(frameSlot < FRAME_SLOT_COUNT);
+        if (m_Renderer.IsDeviceLost())
+            return nullptr;
+
         const unsigned int first = frameSlot * TIMESTAMPS_PER_FRAME_SLOT;
         const unsigned int count = m_nTimestampCount[frameSlot];
         if (count == 0)
@@ -208,8 +211,10 @@ public:
         Result results[TIMESTAMPS_PER_FRAME_SLOT];
         const VkResult result = m_Vk.vkGetQueryPoolResults(m_Device, m_QueryPool, first, count, count * sizeof(Result), results,
             sizeof(Result), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
+        if (result == VK_ERROR_DEVICE_LOST)
+            m_Renderer.OnDeviceLost("vkGetQueryPoolResults");
         if (result != VK_SUCCESS && result != VK_NOT_READY)
-            return nullptr; // e.g. VK_ERROR_DEVICE_LOST
+            return nullptr;
 
         for (unsigned int n = 0; n < count; n++)
             m_arrTimestamps[first + n] = results[n].available ? results[n].value : 0;
@@ -228,16 +233,16 @@ private:
     enum { TIMESTAMPS_PER_FRAME_SLOT = 512 };
     enum { TIMESTAMP_COUNT = FRAME_SLOT_COUNT * TIMESTAMPS_PER_FRAME_SLOT };
 
+    RendererNVRHIVulkan&        m_Renderer;
     const VulkanFunctions&      m_Vk;
     const VkDevice              m_Device;
-    nvrhi::IDevice* const       m_pNvrhiDevice;
     VkQueryPool                 m_QueryPool = VK_NULL_HANDLE;
     unsigned long long          m_nFrequency = 0;
 
     unsigned int                m_nTimestampCount[FRAME_SLOT_COUNT] = {};   // Timestamps used by the frame in each slot
     unsigned int                m_nResolvedFrameSlot = 0;                   // Slot of the last resolved frame
-    nvrhi::EventQueryHandle     m_FrameEventQueries[FRAME_SLOT_COUNT];      // Completion of the frame in each slot
     unsigned long long          m_nSubmittedFrame[FRAME_SLOT_COUNT] = {};   // Frame index submitted in each slot
+    unsigned long long          m_nSubmissionID[FRAME_SLOT_COUNT] = {};     // NVRHI submission ID of that frame
     unsigned long long          m_arrTimestamps[TIMESTAMP_COUNT] = {};      // Results read by GetTimestamps()
 };
 
@@ -362,6 +367,7 @@ const bool RendererNVRHIVulkan::CreateInstance()
         messengerInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
             VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
         messengerInfo.pfnUserCallback = DebugMessengerCallback;
+        messengerInfo.pUserData = static_cast<RendererNVRHI*>(this);
         m_pVk->vkCreateDebugUtilsMessengerEXT(m_Instance, &messengerInfo, nullptr, &m_DebugMessenger);
     }
 #endif
@@ -571,7 +577,7 @@ const bool RendererNVRHIVulkan::CreateDevice()
     if (m_nGraphicsQueueFamily < familyCount && families[m_nGraphicsQueueFamily].timestampValidBits > 0)
     {
         std::unique_ptr<GPUTimestampQueriesVulkan> timestampQueries(
-            new GPUTimestampQueriesVulkan(*m_pVk, m_Device, m_pDevice, props.limits.timestampPeriod));
+            new GPUTimestampQueriesVulkan(*this, props.limits.timestampPeriod));
         if (timestampQueries->IsValid())
             m_pTimestampQueries = std::move(timestampQueries);
     }
@@ -581,22 +587,27 @@ const bool RendererNVRHIVulkan::CreateDevice()
     return true;
 }
 
-void RendererNVRHIVulkan::DestroyDevice()
+void RendererNVRHIVulkan::DestroyLogicalDevice()
 {
-    // The GPU is idle at this point (see DestroySwapChain())
+    // The GPU is idle at this point, or the device is lost (see DestroySwapChain())
     m_pTimestampQueries.reset();
 
     m_pDevice = nullptr;
     m_pVulkanDevice = nullptr;
 
-    if (m_Surface != VK_NULL_HANDLE)
-        m_pVk->vkDestroySurfaceKHR(m_Instance, m_Surface, nullptr);
-    m_Surface = VK_NULL_HANDLE;
-
     if (m_Device != VK_NULL_HANDLE)
         m_pVk->vkDestroyDevice(m_Device, nullptr);
     m_Device = VK_NULL_HANDLE;
     m_GraphicsQueue = VK_NULL_HANDLE;
+}
+
+void RendererNVRHIVulkan::DestroyDevice()
+{
+    DestroyLogicalDevice();
+
+    if (m_Surface != VK_NULL_HANDLE)
+        m_pVk->vkDestroySurfaceKHR(m_Instance, m_Surface, nullptr);
+    m_Surface = VK_NULL_HANDLE;
 
     if (m_DebugMessenger != VK_NULL_HANDLE)
         m_pVk->vkDestroyDebugUtilsMessengerEXT(m_Instance, m_DebugMessenger, nullptr);
@@ -608,6 +619,118 @@ void RendererNVRHIVulkan::DestroyDevice()
 
     // Unloads the Vulkan loader
     m_pPlatform.reset();
+}
+
+////////////////////////////////////////
+// Device loss
+
+const bool RendererNVRHIVulkan::IsDeviceLost() const
+{
+    if (m_bDeviceRecreationPending || m_bDeviceLost)
+        return true;
+
+    // Like DXGI's GetDeviceRemovedReason(): querying the graphics queue's timeline semaphore (which NVRHI signals with
+    // each submission) fails on a lost device. Through the C API, since NVRHI's vulkan.hpp calls throw instead.
+    if (m_Device == VK_NULL_HANDLE || !m_pVulkanDevice)
+        return false;
+
+    uint64_t value = 0;
+    return m_pVk->vkGetSemaphoreCounterValue(m_Device, m_pVulkanDevice->getQueueSemaphore(nvrhi::CommandQueue::Graphics), &value) == VK_ERROR_DEVICE_LOST;
+}
+
+void RendererNVRHIVulkan::OnDeviceLost(const char* const call)
+{
+    if (!m_bDeviceLost.exchange(true))
+        S3D_DBGPRINT("Warning: %s returned VK_ERROR_DEVICE_LOST\n", call);
+    (void)call;
+}
+
+const bool RendererNVRHIVulkan::IsSubmissionComplete(const unsigned long long submissionID) const
+{
+    if (m_Device == VK_NULL_HANDLE || !m_pVulkanDevice)
+        return true;
+
+    uint64_t value = 0;
+    const VkResult result = m_pVk->vkGetSemaphoreCounterValue(m_Device, m_pVulkanDevice->getQueueSemaphore(nvrhi::CommandQueue::Graphics), &value);
+    return result != VK_SUCCESS || value >= submissionID;
+}
+
+const bool RendererNVRHIVulkan::WaitForSubmission(const unsigned long long submissionID)
+{
+    if (m_Device == VK_NULL_HANDLE || !m_pVulkanDevice || submissionID == 0)
+        return true;
+
+    // Instead of NVRHI's waitEventQuery(), which throws vk::DeviceLostError on a lost device. In 100 ms steps, in case
+    // a lost device isn't reported by vkWaitSemaphores() itself.
+    const VkSemaphore semaphore = m_pVulkanDevice->getQueueSemaphore(nvrhi::CommandQueue::Graphics);
+    const uint64_t value = submissionID;
+    VkSemaphoreWaitInfo waitInfo = { VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO };
+    waitInfo.semaphoreCount = 1;
+    waitInfo.pSemaphores = &semaphore;
+    waitInfo.pValues = &value;
+
+    for (;;)
+    {
+        const VkResult result = m_pVk->vkWaitSemaphores(m_Device, &waitInfo, 100000000ull);
+        if (result == VK_SUCCESS)
+            return true;
+
+        if (result != VK_TIMEOUT)
+        {
+            OnDeviceLost("vkWaitSemaphores");
+            return false;
+        }
+
+        if (IsDeviceLost())
+            return false;
+    }
+}
+
+const bool RendererNVRHIVulkan::RecreateDevice()
+{
+    // Stays set until recreation succeeds, so that a failed attempt is retried (instead of rendering without a device)
+    m_bDeviceRecreationPending = true;
+
+    // The logical device is recreated unless an earlier attempt already did that, and only the swap chain is missing
+    // (e.g. the window is minimized)
+    uint64_t value = 0;
+    const bool deviceLost = m_bDeviceLost || m_Device == VK_NULL_HANDLE || !m_pVulkanDevice ||
+        m_pVk->vkGetSemaphoreCounterValue(m_Device, m_pVulkanDevice->getQueueSemaphore(nvrhi::CommandQueue::Graphics), &value) == VK_ERROR_DEVICE_LOST;
+    if (deviceLost)
+    {
+        S3D_DBGPRINT("Warning: the Vulkan device was lost, recreating it\n");
+
+        // Release everything created with the lost device (CPU side copies of the resources are kept). The instance,
+        // the surface and the Vulkan loader are kept.
+        ReleaseGPUResources();
+        DestroySwapChain();
+        DestroyLogicalDevice();
+        m_bDeviceLost = false;
+
+        // The physical device is selected again (e.g. after a driver update, the device may be a different one)
+        m_PhysicalDevice = VK_NULL_HANDLE;
+        m_nGraphicsQueueFamily = ~0u;
+        if (!SelectPhysicalDevice() || !CreateDevice())
+        {
+            S3D_DBGPRINT("Error: recreating the Vulkan device failed\n");
+            DestroyLogicalDevice();
+            return false;
+        }
+    }
+
+    if (m_SwapChain == VK_NULL_HANDLE)
+    {
+        const Vec2i size = GetWindowSize();
+        if (!CreateSwapChain(size[0], size[1]))
+            return false; // Retried at the next frame (without recreating the device again)
+    }
+
+    // Recreate the GPU objects of all resources
+    m_bDeviceRecreationPending = false;
+    RecreateGPUResources();
+
+    S3D_DBGPRINT("Info: the Vulkan device was recreated\n");
+    return true;
 }
 
 ////////////////////////////////////////
@@ -781,12 +904,11 @@ const bool RendererNVRHIVulkan::CreateSwapChain(const unsigned int width, const 
 
 void RendererNVRHIVulkan::ReleaseSwapChainResources()
 {
-    // Make sure that the GPU and the presentation engine are done with the images and semaphores
-    if (m_pDevice)
-    {
+    // Make sure that the GPU and the presentation engine are done with the images and semaphores (a lost device has no
+    // work left, and NVRHI's waitForIdle() returns right away)
+    if (m_pDevice && !IsDeviceLost())
         WaitForGPUIdle();
-        m_pDevice->runGarbageCollection();
-    }
+    RunGarbageCollection();
 
     while (!m_FramesInFlight.empty())
         m_FramesInFlight.pop();
@@ -827,7 +949,6 @@ void RendererNVRHIVulkan::DestroySwapChain()
         return;
 
     ReleaseSwapChainResources();
-    m_FrameQueryPool.clear();
 
     if (m_SwapChain != VK_NULL_HANDLE)
         m_pVk->vkDestroySwapchainKHR(m_Device, m_SwapChain, nullptr);
@@ -888,13 +1009,14 @@ const bool RendererNVRHIVulkan::RecreateOutOfDateSwapChain()
 
 const bool RendererNVRHIVulkan::WaitForBackBuffer()
 {
-    // Frame pacing: wait until the GPU has finished the frame submitted MaxFramesInFlight frames ago
+    // Frame pacing: wait until the GPU has finished the frame submitted MaxFramesInFlight frames ago. If the device is
+    // lost, the frame is skipped, and the next BeginFrame() recreates the device.
     while (m_FramesInFlight.size() >= MaxFramesInFlight)
     {
-        nvrhi::EventQueryHandle query = m_FramesInFlight.front();
+        const unsigned long long submissionID = m_FramesInFlight.front();
         m_FramesInFlight.pop();
-        m_pDevice->waitEventQuery(query);
-        m_FrameQueryPool.push_back(query);
+        if (!WaitForSubmission(submissionID))
+            return false;
     }
 
     // The swap chain no longer matches the window (e.g. it was resized or minimized, and the client hasn't updated
@@ -915,6 +1037,11 @@ const bool RendererNVRHIVulkan::WaitForBackBuffer()
         {
             if (!RecreateOutOfDateSwapChain())
                 return false;
+        }
+        else if (result == VK_ERROR_DEVICE_LOST)
+        {
+            OnDeviceLost("vkAcquireNextImageKHR");
+            return false;
         }
         else
         {
@@ -961,6 +1088,8 @@ void RendererNVRHIVulkan::SwapBuffers()
 
         if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
             m_bSwapChainOutOfDate = true; // Recreated by WaitForBackBuffer()
+        else if (result == VK_ERROR_DEVICE_LOST)
+            OnDeviceLost("vkQueuePresentKHR"); // Recreated by BeginFrame()
         else if (result != VK_SUCCESS)
             S3D_DBGPRINT("Warning: vkQueuePresentKHR failed (VkResult %d)\n", result);
 
@@ -968,23 +1097,11 @@ void RendererNVRHIVulkan::SwapBuffers()
         m_nAcquireSemaphoreIndex = (m_nAcquireSemaphoreIndex + 1) % (unsigned int)m_arrAcquireSemaphores.size();
 
         // Frame pacing (see WaitForBackBuffer())
-        nvrhi::EventQueryHandle query;
-        if (!m_FrameQueryPool.empty())
-        {
-            query = m_FrameQueryPool.back();
-            m_FrameQueryPool.pop_back();
-            m_pDevice->resetEventQuery(query);
-        }
-        else
-        {
-            query = m_pDevice->createEventQuery();
-        }
-        m_pDevice->setEventQuery(query, nvrhi::CommandQueue::Graphics);
-        m_FramesInFlight.push(query);
+        m_FramesInFlight.push(GetLastFrameSubmissionID());
     }
 
     // Release resources which are no longer referenced by in-flight command lists
-    m_pDevice->runGarbageCollection();
+    RunGarbageCollection();
 
     Renderer::SwapBuffers();
 }

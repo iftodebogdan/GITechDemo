@@ -10,6 +10,7 @@ Runs GITechDemo under a minimal Win32 debugger written in C# (compiled on the fl
 - continues past breakpoints and D3D12 debug layer breaks, logging them;
 - logs the text of CRT assert dialogs and dismisses them ("Ignore");
 - logs symbolized call stacks and the faulting module for exceptions;
+- logs the first 20 C++ exceptions with their call stacks (they're passed on to the app; DXC throws and catches a few internally while compiling);
 - logs window size changes (GITechDemo shows its window once loading is done) and display mode changes of the primary display (e.g. exclusive fullscreen mode switches);
 - optionally resizes the window (`-ResizeSeconds`) or minimizes it and restores it 3 s later (`-MinimizeSeconds`), takes a screenshot and closes the app;
 - if the app doesn't exit within `-TimeoutSeconds` (default 30) after being closed, logs the main thread's call stack and terminates it.

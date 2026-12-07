@@ -5,6 +5,7 @@
 
 #if ENABLE_NVRHI_VULKAN
 
+#include <atomic>
 #include <memory>
 #include <queue>
 #include <string>
@@ -38,6 +39,11 @@ namespace Synesthesia3D
      *          the frame's command list waits for the image and signals presentation (OnFrameSubmitting()), and
      *          SwapBuffers() presents. Vulkan queues must be externally synchronized: all submissions, presentation
      *          and waits for idle happen with RendererNVRHI::m_tUploadMutex locked.
+     *
+     *          Device loss (VK_ERROR_DEVICE_LOST, e.g. after a TDR) is detected like DXGI's device removal, and the logical
+     *          device is recreated by the next BeginFrame(). NVRHI's Vulkan backend throws vk::DeviceLostError from some
+     *          calls on a lost device (event queries, garbage collection), so frame pacing and GPU timestamps wait on the
+     *          graphics queue's timeline semaphore through the Vulkan C API instead.
      */
     class RendererNVRHIVulkan : public RendererNVRHI
     {
@@ -55,8 +61,12 @@ namespace Synesthesia3D
         void OnFrameSubmitting() override;
         const unsigned int GetMaxFramesInFlight() const override { return MaxFramesInFlight; }
         GPUTimestampQueriesNVRHI* const GetGPUTimestampQueries() const override { return m_pTimestampQueries.get(); }
+        // Recreates the logical device, the NVRHI device, the swap chain and all GPU objects (the instance, the surface
+        // and the Vulkan loader are kept)
+        const bool RecreateDevice() override;
 
     public:
+        const bool IsDeviceLost() const override;
         void Initialize(void* hWnd) override;
         void SwapBuffers() override;
 
@@ -77,7 +87,18 @@ namespace Synesthesia3D
         const bool RecreateOutOfDateSwapChain();
         void ReleaseSwapChainResources();
         void DestroySwapChain();
+        // Destroys the logical device (and the NVRHI device), but keeps the instance and the surface
+        void DestroyLogicalDevice();
+        // Destroys the logical device, the surface and the instance, and unloads the Vulkan loader
         void DestroyDevice();
+
+        // Device loss: records a VK_ERROR_DEVICE_LOST result of the given call (the device is recreated by the next
+        // BeginFrame(), see RecreateDevice())
+        void OnDeviceLost(const char* const call);
+        // Whether the GPU has finished the given NVRHI submission (true on a lost device, or if there's no device)
+        const bool IsSubmissionComplete(const unsigned long long submissionID) const;
+        // Waits until the GPU has finished the given NVRHI submission. Returns false if the device is lost.
+        const bool WaitForSubmission(const unsigned long long submissionID);
 
         // The window's client area size
         const Vec2i GetWindowSize() const;
@@ -126,9 +147,13 @@ namespace Synesthesia3D
         uint32_t m_nImageIndex = 0;
         bool m_bImageAcquired = false;
 
-        // Frame pacing: an event query per submitted frame (see WaitForBackBuffer())
-        std::queue<nvrhi::EventQueryHandle> m_FramesInFlight;
-        std::vector<nvrhi::EventQueryHandle> m_FrameQueryPool;
+        // Frame pacing: the NVRHI submission ID of each frame in flight (see WaitForBackBuffer())
+        std::queue<unsigned long long> m_FramesInFlight;
+
+        // Device loss (see IsDeviceLost()). m_bDeviceLost is set when a Vulkan call reports VK_ERROR_DEVICE_LOST (it can
+        // be read from any thread, see GetMessageCallback()), m_bDeviceRecreationPending until recreation succeeds.
+        std::atomic<bool> m_bDeviceLost = { false };
+        bool m_bDeviceRecreationPending = false;
 
         // GPU timestamps for the profiler (see the implementation), nullptr if the device doesn't support them
         class GPUTimestampQueriesVulkan;

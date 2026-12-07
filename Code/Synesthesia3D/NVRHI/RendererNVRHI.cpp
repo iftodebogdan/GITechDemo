@@ -120,7 +120,12 @@ namespace
             S3D_DBGPRINT("%s: %s\n", severityString, messageText);
             (void)severityString;
 
-            assert(severity == nvrhi::MessageSeverity::Info || severity == nvrhi::MessageSeverity::Warning);
+            // Errors are expected once the device is lost (e.g. NVRHI's Vulkan backend reports failed submissions as
+            // "Device Removed!"). The device is then recreated (see RendererNVRHI::BeginFrame()).
+            RendererNVRHI* const renderer = RendererNVRHI::GetInstance();
+            assert(severity == nvrhi::MessageSeverity::Info || severity == nvrhi::MessageSeverity::Warning ||
+                (renderer && renderer->IsDeviceLost()));
+            (void)renderer;
         }
     };
 }
@@ -356,8 +361,27 @@ void RendererNVRHI::ReleaseDeviceObjects()
     m_pUploadCommandList = nullptr;
     m_pImmediateGraphicsCommandList = nullptr;
 
-    if (m_pDevice)
+    // The next device's submission IDs start over
+    m_nLastFrameSubmissionID = 0;
+
+    RunGarbageCollection();
+}
+
+void RendererNVRHI::RunGarbageCollection()
+{
+    if (!m_pDevice || IsDeviceLost())
+        return;
+
+    // The device can still be lost during the call
+    try
+    {
         m_pDevice->runGarbageCollection();
+    }
+    catch (const std::exception& e)
+    {
+        S3D_DBGPRINT("Warning: garbage collection failed (%s), the device is probably lost\n", e.what());
+        (void)e;
+    }
 }
 
 nvrhi::ShaderHandle RendererNVRHI::CompileInternalShader(const char* const source, const char* const entryPoint, const nvrhi::ShaderType type, const char* const debugName)
@@ -407,7 +431,7 @@ void RendererNVRHI::ExecuteCommands(const std::function<void(nvrhi::ICommandList
 
     // Release the upload memory of previous submissions (if they completed)
     if (!IsRecordingFrame())
-        m_pDevice->runGarbageCollection();
+        RunGarbageCollection();
 }
 
 const bool RendererNVRHI::SetDisplayResolution(const Vec2i size, const Vec2i offset, const bool fullscreen, const unsigned int refreshRate, const bool vsync)
@@ -678,7 +702,7 @@ void RendererNVRHI::EndFrame()
     {
         const std::lock_guard<std::recursive_mutex> lock(m_tUploadMutex);
         OnFrameSubmitting();
-        m_pDevice->executeCommandList(m_pImmediateGraphicsCommandList);
+        m_nLastFrameSubmissionID = m_pDevice->executeCommandList(m_pImmediateGraphicsCommandList);
     }
 
     if (m_bFrameHoldsUploadMutex)

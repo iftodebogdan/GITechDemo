@@ -187,7 +187,7 @@ public static class DebugHarness
         var watcher = new Thread(() => WatchWindows(sw, shotPath, screenshotSeconds, closeSeconds));
         watcher.IsBackground = true; watcher.Start();
 
-        int breakpoints = 0;
+        int breakpoints = 0, cppExceptions = 0;
         bool firstBreak = true;
         while (!exited)
         {
@@ -227,7 +227,16 @@ public static class DebugHarness
                             else { breakpoints++; Log(string.Format("[{0,7:F2}] [harness] BREAKPOINT at 0x{1:X}", sw.Elapsed.TotalSeconds, e.ExceptionAddress)); }
                             status = DBG_CONTINUE;
                         }
-                        else if (code == 0x406D1388 || code == 0xE06D7363 || code == 0x40010006 || code == 0x4001000A) // thread name, C++ exception, DBG_PRINTEXCEPTION
+                        else if (code == 0xE06D7363) // C++ exception: logged with its call stack (the first 20), and passed to the app
+                        {
+                            if (first && cppExceptions++ < 20)
+                            {
+                                Log(string.Format("[{0,7:F2}] [harness] C++ EXCEPTION at 0x{1:X}", sw.Elapsed.TotalSeconds, e.ExceptionAddress));
+                                try { LogStack(e.dwThreadId); } catch (Exception ex) { Log("[harness] stack failed: " + ex.Message); }
+                            }
+                            status = DBG_EXCEPTION_NOT_HANDLED;
+                        }
+                        else if (code == 0x406D1388 || code == 0x40010006 || code == 0x4001000A) // thread name, DBG_PRINTEXCEPTION
                         {
                             status = DBG_EXCEPTION_NOT_HANDLED;
                         }
