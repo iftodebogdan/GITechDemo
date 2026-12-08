@@ -5,6 +5,31 @@ using namespace Synesthesia3D;
 
 #if ENABLE_D3D9_ON_12
 
+// Known issue: in windowed mode, the window stays blank (white). Fullscreen mode works.
+//
+// Findings (RTX 3090, NVIDIA driver 621.47, Windows 11; console and Remote Desktop alike):
+// - GITechDemo renders correctly: a back buffer readback (GetRenderTargetData()) right before Present() had the same
+//   kind of content as on native D3D9, and Present() returned S_OK. Presenting without the destination rectangle made
+//   no difference.
+// - A minimal standalone program (windowed, clear to red, Present()) reproduces it, so it's the system's D3D9On12
+//   layer (part of Windows), not this code. Windowed swap effects tested:
+//     D3DSWAPEFFECT_DISCARD (used here), COPY, FLIP: native D3D9 shows red, D3D9On12 stays blank, whether D3D9On12
+//       gets our D3D12 device or creates its own;
+//     D3DSWAPEFFECT_FLIPEX (D3D9Ex: Direct3DCreate9On12Ex(), CreateDeviceEx(), PresentEx()): works on both.
+// - The D3D12 debug layer reports two "ID3D12CompatibilityDevice::ReflectSharedProperties: Resource provided was
+//   not shared by D3D11" errors from D3D9On12's shared surface code at startup.
+//
+// Suggested fix (not done, D3D9On12 is only used for PIX captures of the D3D9 path):
+// 1. Create the D3D9Ex interfaces: Direct3DCreate9On12Ex() and CreateDeviceEx(), with D3DSWAPEFFECT_FLIPEX in
+//    windowed mode (BackBufferCount >= 2).
+// 2. D3D9Ex doesn't support D3DPOOL_MANAGED, which TextureD3D9 uses: create the textures in D3DPOOL_DEFAULT and
+//    upload them through D3DPOOL_SYSTEMMEM staging textures (UpdateTexture()), at least on the D3D9Ex path.
+// 3. FLIPEX is windowed only: switch to D3DSWAPEFFECT_DISCARD for exclusive fullscreen mode (ResetEx()), and back.
+// 4. Flip model swap chains present to the whole window, so the back buffer offset (Present()'s destination
+//    rectangle) can't be supported in windowed mode.
+// 5. D3D9Ex devices report device loss differently (no D3DERR_DEVICELOST for focus loss; CheckDeviceState()), so the
+//    device lost/reset handling of RendererD3D9 needs to be checked for this path.
+
 #include <dxgi1_4.h>
 
 #pragma comment(lib, "dxgi.lib")
