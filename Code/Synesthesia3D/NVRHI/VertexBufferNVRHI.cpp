@@ -66,7 +66,8 @@ void VertexBufferNVRHI::Bind()
         .setInitialState(nvrhi::ResourceStates::VertexBuffer)
         .setKeepInitialState(true);
     m_pVertexBuffer = RendererNVRHI::GetInstance()->GetDevice()->createBuffer(vertexBufferDesc);
-    assert(m_pVertexBuffer);
+    // Fails if the device was removed: the buffer stays unbound until the device is recreated (Update() checks for it)
+    assert(m_pVertexBuffer || RendererNVRHI::GetInstance()->IsDeviceLost());
 
     Update();
 }

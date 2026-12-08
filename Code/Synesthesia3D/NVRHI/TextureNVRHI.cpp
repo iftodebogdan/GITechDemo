@@ -93,7 +93,7 @@ const nvrhi::Format TextureNVRHI::GetFormatNVRHI(const bool srgb) const
 void TextureNVRHI::UploadMip(nvrhi::ICommandList* const commandList, const CubeFace face, const unsigned int mip)
 {
     const s3dByte* const data = GetTextureType() == TT_CUBE ? GetMipData(face, mip) : GetMipData(mip);
-    if (!data)
+    if (!data || !m_pTexture)
         return;
 
     const unsigned int width = GetWidth(mip);
@@ -213,7 +213,13 @@ void TextureNVRHI::Bind()
     }
 
     m_pTexture = renderContext->GetDevice()->createTexture(textureDesc);
-    assert(m_pTexture);
+    if (!m_pTexture)
+    {
+        // Expected if the device was removed (e.g. while loading on a worker thread): the texture stays unbound, and is
+        // created again when the device is recreated (see RendererNVRHI::RecreateGPUResources())
+        assert(renderContext->IsDeviceLost());
+        return;
+    }
 
     m_nResourceId = ++g_nTextureResourceIdCounter;
     m_bMipsDirty = false;

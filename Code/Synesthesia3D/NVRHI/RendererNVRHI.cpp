@@ -415,6 +415,13 @@ nvrhi::ShaderHandle RendererNVRHI::CompileInternalShader(const char* const sourc
 
 void RendererNVRHI::ExecuteCommands(const std::function<void(nvrhi::ICommandList*)>& recordFn)
 {
+
+    // Nothing is recorded on a removed device (e.g. while worker threads are loading resources): NVRHI's uploads copy
+    // the data into upload buffers which were mapped before the removal, which can crash (D3D12 RemoveDevice() test).
+    // The resources' CPU side copies are uploaded again when the device is recreated (see RecreateGPUResources()).
+    if (IsDeviceLost())
+        return;
+
     if (IsRecordingFrame() && IsRenderThread())
     {
         recordFn(m_pImmediateGraphicsCommandList);

@@ -69,7 +69,8 @@ void IndexBufferNVRHI::Bind()
         .setKeepInitialState(true)
         .setDebugName("IndexBufferNVRHI");
     m_pIndexBuffer = RendererNVRHI::GetInstance()->GetDevice()->createBuffer(indexBufferDesc);
-    assert(m_pIndexBuffer);
+    // Fails if the device was removed: the buffer stays unbound until the device is recreated (Update() checks for it)
+    assert(m_pIndexBuffer || RendererNVRHI::GetInstance()->IsDeviceLost());
 
     Update();
 }

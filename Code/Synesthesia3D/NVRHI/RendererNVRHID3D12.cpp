@@ -198,7 +198,7 @@ void RendererNVRHID3D12::Initialize(void* hWnd)
     }
 #endif
 
-    CreateDevice();
+    CreateInitialDevice();
     CreateSwapChain(hWnd);
 
     RendererNVRHI::Initialize(hWnd);
@@ -340,23 +340,35 @@ const bool RendererNVRHID3D12::CreateDevice()
     queueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
     queueDesc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
     queueDesc.NodeMask = 1;
-    hr = m_Device12->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&m_GraphicsQueue));
-    S3D_VALIDATE_HRESULT(hr);
-    m_GraphicsQueue->SetName(L"Graphics Queue");
-
-    queueDesc.Type = D3D12_COMMAND_LIST_TYPE_COMPUTE;
-    hr = m_Device12->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&m_ComputeQueue));
-    S3D_VALIDATE_HRESULT(hr);
-    m_ComputeQueue->SetName(L"Compute Queue");
-
-    queueDesc.Type = D3D12_COMMAND_LIST_TYPE_COPY;
-    hr = m_Device12->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&m_CopyQueue));
-    S3D_VALIDATE_HRESULT(hr);
-    m_CopyQueue->SetName(L"Copy Queue");
+    // Queue creation fails if the device was removed right after its creation (e.g. a GPU reset in progress, see
+    // RendererNVRHIDXGI::CreateInitialDevice() and RecreateDevice(), which retry)
+    struct { D3D12_COMMAND_LIST_TYPE type; nvrhi::RefCountPtr<ID3D12CommandQueue>* queue; const wchar_t* name; } const queues[] =
+    {
+        // (std::addressof, since RefCountPtr overloads operator&)
+        { D3D12_COMMAND_LIST_TYPE_DIRECT, std::addressof(m_GraphicsQueue), L"Graphics Queue" },
+        { D3D12_COMMAND_LIST_TYPE_COMPUTE, std::addressof(m_ComputeQueue), L"Compute Queue" },
+        { D3D12_COMMAND_LIST_TYPE_COPY, std::addressof(m_CopyQueue), L"Copy Queue" },
+    };
+    bool queuesCreated = true;
+    for (const auto& q : queues)
+    {
+        queueDesc.Type = q.type;
+        hr = m_Device12->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&(*q.queue)));
+        if (FAILED(hr))
+        {
+            S3D_DBGPRINT("Error: CreateCommandQueue failed, error code = 0x%08x\n", hr);
+            queuesCreated = false;
+            break;
+        }
+        (*q.queue)->SetName(q.name);
+    }
 
 #if _DEBUG
     VLDEnable();
 #endif
+
+    if (!queuesCreated)
+        return false;
 
     nvrhi::d3d12::DeviceDesc deviceDesc;
     deviceDesc.errorCB = GetMessageCallback();
@@ -463,7 +475,8 @@ void RendererNVRHID3D12::DrainGPU()
 {
     // NVRHI's waitForIdle() only waits for the command lists it submitted, not for Present()
     // calls which came after them, so drain the graphics queue using the frame fence as well.
-    if (m_GraphicsQueue && m_FrameFence)
+    // A removed device has no work left (and signalling its queue fails).
+    if (m_GraphicsQueue && m_FrameFence && !IsDeviceLost())
     {
         const UINT64 fenceValue = m_FrameCount++;
         HRESULT hr = m_GraphicsQueue->Signal(m_FrameFence, fenceValue);

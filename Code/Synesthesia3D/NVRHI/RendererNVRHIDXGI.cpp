@@ -124,6 +124,31 @@ const bool RendererNVRHIDXGI::IsDeviceLost() const
     return m_bDeviceRecreationPending || FAILED(GetDeviceRemovedReason());
 }
 
+const bool RendererNVRHIDXGI::CreateInitialDevice()
+{
+    // A GPU reset takes a few seconds (see the TDR tests in the port log)
+    const unsigned int maxAttempts = 20;
+    const DWORD retryDelayMs = 500;
+
+    for (unsigned int attempt = 1; attempt <= maxAttempts; attempt++)
+    {
+        if (CreateDevice() && m_pDevice && SUCCEEDED(GetDeviceRemovedReason()))
+            return true;
+
+        S3D_DBGPRINT("Warning: creating the %s device failed (attempt %u of %u, the GPU may be resetting), retrying\n",
+            GetAPIName(), attempt, maxAttempts);
+
+        // The NVRHI device first, since it references the native objects
+        m_pDevice = nullptr;
+        DestroyDevice();
+        Sleep(retryDelayMs);
+    }
+
+    S3D_DBGPRINT("Error: could not create the %s device\n", GetAPIName());
+    assert(false);
+    return false;
+}
+
 const bool RendererNVRHIDXGI::RecreateDevice()
 {
     // Stays set until recreation succeeds, so that a failed attempt is retried (instead of rendering without a device)
@@ -159,10 +184,12 @@ const bool RendererNVRHIDXGI::RecreateDevice()
         return false;
     }
 
+    // The device and swap chain exist again, so the device isn't lost anymore. Cleared before recreating the GPU
+    // objects, whose uploads are skipped while the device is lost (see RendererNVRHI::ExecuteCommands()).
+    m_bDeviceRecreationPending = false;
+
     // Recreate the GPU objects of all resources. Exclusive fullscreen mode, if requested, is restored by BeginFrame().
     RecreateGPUResources();
-
-    m_bDeviceRecreationPending = false;
     S3D_DBGPRINT("Info: the %s device was recreated\n", GetAPIName());
     return true;
 }

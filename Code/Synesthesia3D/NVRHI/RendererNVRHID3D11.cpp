@@ -148,7 +148,7 @@ void RendererNVRHID3D11::Initialize(void* hWnd)
 {
     m_hWnd = (HWND)hWnd;
 
-    CreateDevice();
+    CreateInitialDevice();
     CreateSwapChain(hWnd);
 
     RendererNVRHI::Initialize(hWnd);

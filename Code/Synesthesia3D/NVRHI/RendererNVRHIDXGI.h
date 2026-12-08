@@ -92,6 +92,10 @@ namespace Synesthesia3D
         void CheckDeviceCaps() override;
         const unsigned int QueryFormatSupport(const nvrhi::Format format) const override;
 
+        // CreateDevice() at startup, retried for a few seconds if it fails or the new device is already removed (e.g. a
+        // GPU reset (TDR) in progress, during which devices can't be created)
+        const bool CreateInitialDevice();
+
         const bool CreateSwapChain(void* hWnd);
         const bool CreateRenderTargets();
         void ReleaseRenderTargets();

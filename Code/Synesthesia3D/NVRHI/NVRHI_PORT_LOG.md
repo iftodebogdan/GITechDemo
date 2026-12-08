@@ -191,7 +191,10 @@ Key design points (details in the history sections):
 - `VAT_SHORT2/4` vertex attributes assert (D3D9 expands them to float; there's no DXGI equivalent).
 - NVRHI derives D3D12 semantic indices from attribute array positions; non-contiguous semantic indices assert (see `VertexFormatNVRHI.cpp`).
 - Visual parity with D3D9: confirmed by the owner on a side-by-side capture of the same frame (see "Status" above). Both backends are equally dark in the shadows. That's exposure/colour grading tuning, to be revisited later, not a port issue.
-- Device removal is only handled at frame boundaries, on the render thread. A removal while worker threads are still loading resources isn't handled: they would use the device while it's being destroyed.
+- Device removal is detected and handled at frame boundaries, on the render thread. A removal while worker threads are loading resources is survived: resource creation failures are tolerated, uploads are skipped, and the first frame after loading recreates everything. A GPU reset during device creation at startup is retried (see "Survive a device removal during resource loading and startup"). Remaining gaps:
+  - A removal **during** an upload copy on another worker thread can still crash inside NVRHI: the copy writes into upload memory that `ID3D12Device5::RemoveDevice()` unmaps (3 of 6 simulated runs at N = 80 and 150). Not seen with real TDRs (16 runs).
+  - The NVIDIA D3D12 driver can crash inside its own calls while the GPU is being reset (seen once, in `ID3D12GraphicsCommandList::Close()` during loading).
+  - Tested on D3D12 (simulated and real removals); D3D11 shares the code paths (its startup retry was tested). Vulkan wasn't tested during loading.
 - After a device recreation, all pipelines and binding sets are rebuilt on the next frame. In Debug, GPU-based validation makes that frame take ~40 s, the same as the first frame after startup. Profile/Release recover in a fraction of a second.
 - On exit, Visual Leak Detector (Debug builds) reports a few leaks, typically 1–5, that are allocations inside the D3D12 runtime:
   - `D3D12SDKLayers.dll` under `DrawVertexBuffer()`, ~9 KB each, at least one per device created;
@@ -1699,3 +1702,85 @@ Step 5c of the Vulkan backend plan (see "Current state").
   - Related reports exist of NVIDIA driver problems when the Vulkan loader unloads the driver after `vkDestroyInstance()`, on Linux: a file descriptor leak (NVIDIA bug 6446591), avoided with the loader's `VK_LOADER_DISABLE_DYNAMIC_LIBRARY_UNLOADING=1`, and a hang at exit, not avoided by it.
   - The same idea (keep the driver loaded) didn't help here (step 6). The loader variable is read once, when the loader initializes, so it couldn't have been enabled only after a device loss anyway.
   - Other crashes at exit were traced to NVIDIA components that weren't shut down: the Optimus layer (gpt4all/Kompute) and NGX/DLSS in UE5. Neither is used here.
+
+---
+
+## Survive a device removal during resource loading and startup
+
+```
+Survive a device removal during resource loading and startup
+
+A device removal (e.g. a GPU hang) while the worker threads were still
+loading resources crashed the application: resource creation failed,
+and the textures that failed were then uploaded into anyway. A GPU
+reset while the device was being created at startup crashed too.
+
+Resources whose creation fails on a removed device now stay unbound,
+uploads are skipped while the device is removed, and the first frame
+after loading recreates the device and all resources from their CPU
+side copies. At startup, device creation is retried while the GPU is
+being reset. This also fixes recovery on D3D11/D3D12, which stopped
+the uploads during the recreation itself.
+```
+
+### Background
+
+- The worker threads load and create resources (`GITechDemo::LoadResources()`), while the main loop doesn't render: it only starts calling `BeginFrame()` once all loading threads are done. So a removal during loading is only detected, and the device recreated, at the first frame after loading.
+- Until then, the workers keep creating resources on the removed device.
+
+### Testing method
+
+- **Simulated removal:** a temporary trigger in `RendererNVRHI::ExecuteCommands()`, removed before committing, called `ID3D12Device5::RemoveDevice()` at the Nth upload from a worker thread (N from the `S3D_TEST_REMOVE_AT_UPLOAD` environment variable).
+  - Loading makes 150–250 worker uploads (N = 250 never triggered).
+  - Tested with N = 5, 20, 40, 80 and 150, in Debug and Profile.
+- **Real TDRs** (`dxcap -forcetdr`, with the owner's OK), timed relative to the app process start.
+  - `dxcap` takes 1–6 s to reset the GPU.
+  - The window appears after loading, 8–10 s after process start under the harness, so most TDRs hit loading or device creation.
+- **Startup retry:** a temporary environment variable made the first `CreateDevice()` attempt count as failed (removed before committing).
+
+### Found and fixed
+
+1. **Crash on failed texture creation:** `TextureNVRHI::Bind()` asserted on the null `createTexture()` result and then uploaded the mips into it anyway, which crashed inside NVRHI.
+   - Now it returns without uploading, and the texture stays unbound. `RecreateGPUResources()` (`ResourceManager::BindAll()`) creates and uploads it when the device is recreated.
+   - `UploadMip()` also checks for a texture.
+   - The buffers (`VertexBufferNVRHI`, `IndexBufferNVRHI`) already skipped their upload without a buffer.
+2. **Asserts on failed creation:** the asserts after creating textures, buffers, shaders, constant buffers and binding layouts now tolerate failures while the device is lost (`IsDeviceLost()`). In the first test, 26 assert dialogs fired.
+3. **Crash on uploads to a removed device:** NVRHI's D3D12 uploads copy the data into upload buffers mapped before the removal. After `RemoveDevice()`, that memory isn't accessible anymore, so the copy crashed in NVRHI (`writeTexture()`).
+   - `RendererNVRHI::ExecuteCommands()`, through which every resource upload goes, now records nothing while the device is lost.
+   - Nothing is lost: the CPU side copies are uploaded again when the device is recreated.
+4. **Recovery uploaded nothing (black frame):** with 3, `RendererNVRHIDXGI::RecreateDevice()` skipped its own uploads.
+   - It only cleared `m_bDeviceRecreationPending` after `RecreateGPUResources()`, so `IsDeviceLost()` was still true while all resources were being re-uploaded. Every resource came back empty: the frame (UI included) was black, at ~650 fps.
+   - The flag is now cleared once the device and swap chain exist again, before `RecreateGPUResources()`. The Vulkan backend already did that.
+   - This would have affected every D3D11/D3D12 recovery with fix 3, not just recovery during loading.
+5. **Assert in `DrainGPU()` during recovery** (real TDR): `RendererNVRHID3D12::DrainGPU()`, called by `ReleaseRenderTargets()`, signalled the frame fence on the removed device's queue, which fails (`S3D_VALIDATE_HRESULT`). It now skips the fence on a lost device; a removed device has no work left. The frame events are still set, so that frame pacing can't hang.
+6. **Crash when a TDR hits device creation** (real TDR, Profile): `RendererNVRHID3D12::CreateDevice()` used the command queues without checking `CreateCommandQueue()`, which fails on a device removed right after its creation (`SetName()` on a null queue). Each queue creation is now checked, and `CreateDevice()` returns false.
+7. **No retry at startup:** `Initialize()` ignored `CreateDevice()` failures (later code would have used the null device).
+   - The new `RendererNVRHIDXGI::CreateInitialDevice()` is used by `RendererNVRHID3D12::Initialize()` and `RendererNVRHID3D11::Initialize()`.
+   - If creation fails, or the new device is already removed (a GPU reset in progress), it releases the attempt and retries, up to 20 times, 500 ms apart.
+   - A failure after that asserts, as before. Recovery after startup (`RecreateDevice()`) already retried at every frame.
+
+### Remaining gaps
+
+- **A removal during an upload copy** on another worker thread can still crash inside NVRHI's copy. The check in `ExecuteCommands()` has already passed, and the copy writes into upload memory the removal unmapped.
+  - Seen in 3 of 6 simulated runs at N = 80 and 150 (none of 5 at N ≤ 40), where `RemoveDevice()` simulates a plug-and-play stop. The simulation makes it likely: the trigger fires at an upload, while other loading threads are queued on the upload mutex, so one of them is usually mid-copy.
+  - Not seen with real TDRs (16 runs, see below). A real TDR probably doesn't unmap the upload memory: real TDRs during frames, which write it continuously, never crashed either.
+- **A driver crash during the reset itself:** in one real-TDR run (Debug), the NVIDIA D3D12 driver (`nvwgf2umx.dll`) crashed inside `ID3D12GraphicsCommandList::Close()`, called by `ExecuteCommands()` on a loading thread while the GPU was being reset (the device-lost check had passed just before). Same driver 621.47 as in the Vulkan investigation; nothing in the application can prevent a crash inside the driver's own call.
+- Tested on D3D12 only (simulated and real removals); D3D11 shares the code paths. D3D11's startup retry was tested with the forced failure.
+
+### Testing
+
+- Debug, Profile and Release x64 build.
+- **Simulated removal, D3D12 Debug** at N = 20 and N = 80:
+  - recovered at the first frame after loading;
+  - no assert dialogs;
+  - no D3D12 errors besides the expected creation failures ("CreateCommittedResource call failed", "Failed to create texture", "Device Removed!");
+  - the screenshot shows the correct frame, UI and GPU timings;
+  - the usual VLD fault at exit.
+- **Simulated removal, D3D12 Profile** at N = 5, 20, 40, 80 (×3) and 150 (×3): correct rendering after recovery. 3 of the 6 runs at N = 80 and 150 crashed (the first remaining gap).
+- **Real TDRs, D3D12 Debug**, 3 runs + 3 runs after fix 5 + 4 runs aimed at startup:
+  - before fix 5: 2 recovered (with the `DrainGPU()` assert), 1 driver crash (the second remaining gap);
+  - after fix 5: the runs whose TDR hit loading recovered with no asserts; in the others the TDR came before device creation or after loading (no removal, or a normal runtime recovery);
+  - in Debug, device creation always happened after the reset, so the startup case didn't occur there.
+- **Real TDRs, D3D12 Profile:** 5 runs before fixes 6–7 (4 recovered, 1 crash in `CreateDevice()`, fix 6), then 6 runs after them: all recovered with a correct frame.
+- **Startup retry** (first attempt forced to fail), D3D12 and D3D11 Debug: the retry is logged, then the device is created, with no asserts and a correct frame.
+- **Regression** (no removal), Debug with a resize and a minimize/restore: D3D12, D3D11 and Vulkan, with no asserts, no debug layer errors or warnings, and correct frames.

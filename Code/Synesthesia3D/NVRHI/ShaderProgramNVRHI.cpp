@@ -999,7 +999,8 @@ void ShaderProgramNVRHI::CreateConstantBufferObject(ConstantBuffer& cb)
     bufferDesc.maxVersions = cb.nMaxVersions; // Only relevant for Vulkan, see ConstantBuffer::nMaxVersions
     bufferDesc.debugName = cb.szName;
     cb.pBuffer = RendererNVRHI::GetInstance()->GetDevice()->createBuffer(bufferDesc);
-    assert(cb.pBuffer);
+    // Fails if the device was removed (it's created again when the device is recreated)
+    assert(cb.pBuffer || RendererNVRHI::GetInstance()->IsDeviceLost());
 
     cb.bDirty = true;
     cb.nLastWrittenFrame = ~0ull;
@@ -1018,7 +1019,8 @@ void ShaderProgramNVRHI::CreateDeviceObjects()
     shaderDesc.entryName = m_szCompiledEntryPoint;
 
     m_pShader = device->createShader(shaderDesc, m_arrBytecode.data(), m_arrBytecode.size());
-    assert(m_pShader);
+    // Fails if the device was removed (it's created again when the device is recreated)
+    assert(m_pShader || RendererNVRHI::GetInstance()->IsDeviceLost());
 
     // Volatile constant buffers (their CPU side copies are kept, and uploaded again on the next draw)
     for (ConstantBuffer& cb : m_arrConstantBuffers)
@@ -1047,7 +1049,7 @@ void ShaderProgramNVRHI::CreateDeviceObjects()
     if (!layoutDesc.bindings.empty())
     {
         m_pBindingLayout = device->createBindingLayout(layoutDesc);
-        assert(m_pBindingLayout);
+        assert(m_pBindingLayout || RendererNVRHI::GetInstance()->IsDeviceLost());
     }
 }
 
