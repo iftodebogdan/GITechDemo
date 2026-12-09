@@ -76,7 +76,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 - Libraries linked through `#pragma comment`: NVRHI (`RendererNVRHI.cpp`), `dxgi` (`RendererNVRHIDXGI.cpp`), `d3d12` (`RendererNVRHID3D12.cpp`), `d3d11` (`RendererNVRHID3D11.cpp`), `d3dcompiler` (`ShaderCompilerNVRHI.cpp`), `dxguid` (`ShaderCompilerNVRHI.cpp`, and `RendererNVRHIDXGI.cpp` in Debug). DXC (`dxcompiler.dll`, `dxil.dll`) isn't linked: `ShaderCompilerNVRHI` loads it at runtime from the directory of the Synesthesia3D DLL.
 - Run with the working directory set to `Data/`. Output goes to `Bin/x64/<Config>/GITechDemo/`.
 - `Profile` = optimized build with profile markers (`ENABLE_PROFILE_MARKERS`) and no debug layers. Use it for PIX/RenderDoc captures and timings.
-  `Debug` = D3D12 debug layer + GPU-based validation + NVRHI validation layer (slow: ~100 ms/frame at 1440p, ~40 s first frame). On D3D11: D3D11 debug layer + NVRHI validation layer, with no GPU-based validation (~30 ms/frame, no first frame stall). On Vulkan: Khronos validation layer (vendored, see above) + NVRHI validation layer (~50 ms CPU frame time from the validation, no first frame stall).
+  `Debug` = D3D12 debug layer + GPU-based validation + NVRHI validation layer (slow: ~100 ms/frame at 1440p, ~40 s first frame; GPU-based validation can be turned off with `NVRHI_D3D12_GPU_BASED_VALIDATION` in `RendererNVRHID3D12.cpp`, see "Compile time switch for GPU-based validation"). On D3D11: D3D11 debug layer + NVRHI validation layer, with no GPU-based validation (~30 ms/frame, no first frame stall). On Vulkan: Khronos validation layer (vendored, see above) + NVRHI validation layer (~50 ms CPU frame time from the validation, no first frame stall).
 
 ### Backend architecture (Code/Synesthesia3D/NVRHI)
 
@@ -2062,3 +2062,23 @@ All in `RendererNVRHI.h`, next to the caches. The maps compare the keys of colli
 
 - No debug layer, validation layer or NVRHI messages on D3D12, D3D11 and Vulkan (Debug); the usual VLD output at exit.
 - Release, same settings, window resized to 1296×759 before the screenshot: D3D11 vs D3D12 mean max-channel difference 0.61 (0.024% of the pixels differ by more than 8), Vulkan vs D3D12 1.36 (0.086%).
+
+## Compile time switch for GPU-based validation
+
+```
+Add a compile time switch for D3D12 GPU-based validation
+
+GPU-based validation makes D3D12 Debug builds much slower, especially
+the first frame. It can now be turned off with a define in
+RendererNVRHID3D12.cpp, NVRHI_D3D12_GPU_BASED_VALIDATION, which is on
+in Debug builds by default.
+```
+
+- Donut makes GPU-based validation an opt-in (`DeviceCreationParameters::enableGPUValidation`, off by default). Here, at the owner's request, it's a define at the top of `RendererNVRHID3D12.cpp`, next to `LOAD_WINPIX_GPU_CAPTURER_DLL`: `#define NVRHI_D3D12_GPU_BASED_VALIDATION (_DEBUG)`, so the behaviour doesn't change unless it's set to `(0)`. It's a backend setting, not a client one: no other backend has a debug layer that the application enables (D3D9's was enabled in the DirectX control panel), and only D3D12 has GPU-based validation (Vulkan's, in the validation layer, isn't enabled).
+- `RendererNVRHID3D12::CreateDevice()` only calls `ID3D12Debug3::SetEnableGPUBasedValidation(true)` if it's set, and logs that it did.
+
+### Testing
+
+- Debug, Profile and Release x64 build without warnings.
+- D3D12 Debug, default: "Info: GPU-based validation enabled", and the debug layer's "GPU-Based Validation is enabled" startup message; the client applied its display mode after the first frame at 27.9 s.
+- D3D12 Debug, switch temporarily set to `(0)`: neither message, the display mode applied at 3.0 s, no debug layer messages.

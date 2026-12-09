@@ -7,6 +7,12 @@ using namespace Synesthesia3D;
 
 //#define LOAD_WINPIX_GPU_CAPTURER_DLL (_PROFILE || _DEBUG)
 
+// GPU-based validation, on top of the debug layer that Debug builds enable: a part of the D3D12 debug layer that checks
+// resource states and descriptors as the GPU executes the commands. It makes Debug builds much slower: the first frame
+// (and the first one after a device recreation) takes ~40 s, since every pipeline gets created in it, and later frames
+// ~100 ms at 1440p. Set it to (0) for faster Debug iterations.
+#define NVRHI_D3D12_GPU_BASED_VALIDATION (_DEBUG)
+
 #if LOAD_WINPIX_GPU_CAPTURER_DLL
 #include <filesystem>
 #include <shlobj.h>
@@ -239,18 +245,23 @@ const bool RendererNVRHID3D12::CreateDevice()
         }
     }
 
+#if NVRHI_D3D12_GPU_BASED_VALIDATION
     {
         nvrhi::RefCountPtr<ID3D12Debug3> debugController3;
         HRESULT hr = D3D12GetDebugInterface(IID_PPV_ARGS(&debugController3));
 
         if (SUCCEEDED(hr))
+        {
             debugController3->SetEnableGPUBasedValidation(true);
+            S3D_DBGPRINT("Info: GPU-based validation enabled (see NVRHI_D3D12_GPU_BASED_VALIDATION)\n");
+        }
         else
         {
             S3D_VALIDATE_HRESULT(hr);
             S3D_DBGPRINT("Error: Cannot enable GPU-based validation, ID3D12Debug3 is not available.");
         }
     }
+#endif
 #endif
 
     SelectAdapter();
