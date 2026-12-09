@@ -86,7 +86,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 | `RendererNVRHIDXGI.*` | Shared base of the DXGI backends (D3D11/D3D12). DXGI factory, adapter selection (high-performance GPU), swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device removal detection and device recreation (`IsDeviceLost()`, `RecreateDevice()`), and device caps (primary display modes, pixel formats). The API-specific parts are hooks: device creation, back buffer handles, GPU drain, frame pacing and format support. |
 | `RendererNVRHID3D12.*` | D3D12 hooks: device (highest feature level from 12_1 down to 11_0; debug layer, GPU-based validation, info queue), queues, back buffer handles, frame pacing (fence events per back buffer), GPU drain, format support, GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
 | `RendererNVRHID3D11.*` | D3D11 hooks: device (feature level 11_1 or 11_0; debug layer, info queue; multithread protected immediate context), back buffer handle (buffer 0 only), frame pacing (`IDXGIDevice1::SetMaximumFrameLatency(3)`), GPU drain (`ClearState()` + `Flush()`), format support, GPU timestamp queries (`GPUTimestampQueriesD3D11`). `SupportsConcurrentCommandLists()` returns false (see Threading). |
-| `RendererNVRHIVulkan.*` | Vulkan backend (on `RendererNVRHI` directly, no DXGI), platform agnostic: loads the Vulkan functions it uses through the loader (X-macro lists in the implementation); instance (validation layer and debug messenger in Debug), surface, physical device (prefers discrete GPUs, needs a queue family that presents to the surface), device (Vulkan 1.3: timeline semaphores, dynamic rendering, scalar block layouts) and NVRHI device; swap chain (RGBA8 or BGRA8, mutable format for sRGB views, FIFO/IMMEDIATE/MAILBOX by vsync), frame pacing (event queries, 3 frames in flight), image acquisition and presentation (semaphores attached to the frame's submission in `OnFrameSubmitting()`), resize/out-of-date recreation, format caps (`vkGetPhysicalDeviceImageFormatProperties`). GPU timestamp queries (`GPUTimestampQueriesVulkan`, a query pool read back on the CPU), device-lost detection and recovery (`IsDeviceLost()`, `RecreateDevice()`). |
+| `RendererNVRHIVulkan.*` | Vulkan backend (on `RendererNVRHI` directly, no DXGI), platform agnostic: loads the Vulkan functions it uses through the loader (X-macro lists in the implementation); instance (validation layer and debug messenger in Debug), surface, physical device (prefers discrete GPUs, needs a queue family that presents to the surface), device (Vulkan 1.3: timeline semaphores, dynamic rendering, scalar block layouts) and NVRHI device; swap chain (RGBA8 or BGRA8, mutable format for sRGB views, FIFO/IMMEDIATE/MAILBOX by vsync, recreated when vsync changes), frame pacing (waits on the graphics queue's timeline semaphore for the submission ID of the frame 3 frames back), image acquisition and presentation (semaphores attached to the frame's submission in `OnFrameSubmitting()`), resize/out-of-date recreation, format caps (`vkGetPhysicalDeviceImageFormatProperties`). GPU timestamp queries (`GPUTimestampQueriesVulkan`, a query pool read back on the CPU), device-lost detection and recovery (`IsDeviceLost()`, `RecreateDevice()`). |
 | `VulkanPlatformNVRHI.h` | Interface for what Vulkan leaves to the platform, used by `RendererNVRHIVulkan`: loading the Vulkan loader, the validation layer path, the surface extension and surface creation, the window size and the display modes. `Create()` is defined by the platform's implementation. |
 | `VulkanPlatformNVRHIWin.*` | Windows implementation (in `Synesthesia3D_win.vcxproj`): `vulkan-1.dll`, `VK_ADD_LAYER_PATH`, `VK_KHR_win32_surface`, `GetClientRect()`, `EnumDisplaySettings()`. |
 | `ShaderCompilerNVRHI.*` | Runtime shader compilation and the matching reflection interfaces. FXC for DXBC (D3D11); DXC for DXIL (D3D12) and SPIR-V (Vulkan), from the vendored `dxcompiler.dll`, loaded at runtime; SPIR-V reflection through SPIRV-Reflect. Thread safe. |
@@ -104,9 +104,9 @@ Key design points (details in the history sections):
 - **Shaders:** compiled at runtime by `ShaderCompilerNVRHI`, concurrently on the resource loading threads.
   - D3D11 uses FXC: `vs_5_0`/`ps_5_0` DXBC.
   - D3D12 uses DXC: `vs_6_0`/`ps_6_0` DXIL, signed by `dxil.dll`. Device creation fails if Shader Model 6.0 isn't supported.
-  - Vulkan (step 5) will use DXC's SPIR-V output: Vulkan 1.2, D3D constant buffer packing (`-fvk-use-dx-layout`), descriptor set 0 for vertex shaders and 1 for pixel shaders.
+  - Vulkan uses DXC's SPIR-V output: Vulkan 1.2, D3D constant buffer packing (`-fvk-use-dx-layout`), descriptor set 0 for vertex shaders and 1 for pixel shaders.
   - Debug/Profile builds embed debug information for PIX/RenderDoc (DXC `-Zi -Qembed_debug`, FXC `D3DCOMPILE_DEBUG`). For SPIR-V, `-Zi` emits `OpSource`/`OpLine`.
-  - The engine has no shader abstraction layer. Shaders must use SM4+ syntax on NVRHI, and can identify their target through the defines `HLSL`, `VERTEX`/`PIXEL`, `DEBUG` (Debug/Profile), `NVRHI` and `NVRHI_D3D11`/`NVRHI_D3D12` (`RendererNVRHI::GetShaderTargetDefine()`).
+  - The engine has no shader abstraction layer. Shaders must use SM4+ syntax on NVRHI, and can identify their target through the defines `HLSL`, `VERTEX`/`PIXEL`, `DEBUG` (Debug/Profile), `NVRHI` and `NVRHI_D3D11`/`NVRHI_D3D12`/`NVRHI_VULKAN` (`RendererNVRHI::GetShaderTargetDefine()`).
   - **`D3D9` must not be defined**: the D3D9 backend defines it, and shaders use it to select D3D9 code such as the half-pixel offset fix-up.
   - GITechDemo's shaders work on every backend through the client's own texture sampling layer in `Data/shaders/Common.hlsli`: `Sampler2D` etc. and `SampleTexture()`/`SampleTextureLevel()`. They compile with FXC SM3/SM5 and DXC DXIL/SPIR-V (`Tools/ShaderCheck/check.ps1`).
 - **Constants:** each `cbuffer XResourceTable { XConstantTable XParams; }` variable is reported to the base API as one `IT_STRUCT`/`RT_FLOAT4` constant sized like the SM3 register image (every scalar/vector/matrix column = one 16 byte register, which is the layout the client's C++ structs use). `SetFloat()` repacks it into the SM5 layout using a table built from reflection, converting float→int/uint/bool where the HLSL type requires it. The register index of such a constant is an opaque handle (index in the program's reflection table).
@@ -120,6 +120,9 @@ Key design points (details in the history sections):
 - **Draw:** state is resolved at `DrawVertexBuffer()` time: input layout (VF + VS) → binding sets per stage (VS layout, PS layout) → pipeline (keyed on shaders, input layout, framebuffer formats, render state hash) → `GraphicsState` → draw.
 - **GPU timings:** native timestamp queries (NVRHI timer queries only give durations, but the UI also needs start/end times). Same units as D3D9: start/end in µs relative to the first timestamp, duration in ms. Results become available a few frames later (a ring of 4 frame slots × 512 timestamps). D3D11 brackets each frame slot with a `TIMESTAMP_DISJOINT` query (`GPUTimestampQueriesNVRHI::BeginFrame()`), which provides that frame's frequency; frames reported as disjoint are discarded. Vulkan resets the frame slot's queries in `BeginFrame()`, and reads the results with `vkGetQueryPoolResults()` instead of resolving them on the GPU.
 - **Threading:** resources are loaded on all worker threads (as with D3D9). Uploads from non-render threads go through a mutex-protected upload command list (`ExecuteCommands`); NVRHI's D3D12 descriptor heaps are internally synchronized. Everything else (caches, draw state) is only touched by the render thread.
+  - The upload mutex (`m_tUploadMutex`) also covers every `runGarbageCollection()` and the frame command list's `open()`: NVRHI doesn't synchronize its lists of in-flight command lists (D3D12, Vulkan) or its Vulkan command buffer pool between submissions, garbage collection and `open()` (see "Fixes found by comparing with Donut").
+  - On D3D12 and Vulkan, the upload command list is not an "immediate" one: NVRHI allows only one immediate command list to be open at a time, and uploads can be recorded while the frame's is open.
+  - In-frame uploads (render thread, frame command list) request the resource's usage state again after the write (`setBufferState()`/`setTextureState()`), because `setGraphicsState()` only transitions bindings that changed.
   - **D3D11:** all NVRHI command lists are the same immediate context, and only one may be open at a time. So the render thread holds the upload mutex from `BeginFrame()` to `EndFrame()` (`RendererNVRHI::SupportsConcurrentCommandLists()`), and worker thread uploads are recorded between frames.
   - The D3D11 immediate context is also multithread protected (`ID3D11Multithread`), because the render thread uses it outside of frames (Present, query results, GPU drains).
   - **Vulkan:** queues must be externally synchronized, so `m_tUploadMutex` also serializes everything that uses the queue: `executeCommandList()` (already the case for uploads and the frame), presentation, and `WaitForGPUIdle()` (`vkDeviceWaitIdle()`). Command lists are recorded concurrently, like on D3D12.
@@ -189,6 +192,7 @@ Key design points (details in the history sections):
 - `RenderTargetNVRHI::CopyColorBuffer()` isn't supported: it prints an error and asserts (unused by the client). D3D9's version is a synchronous readback that can be called mid-frame; matching that isn't worth it (see "Assert on unsupported texture formats and features"). For a CPU copy of a render target, copy it to a staging texture and read that back.
 - Alpha test (`RenderState::SetAlphaTestEnabled(true)`) isn't supported: drawing with it enabled prints an error and asserts, instead of silently ignoring it. The client uses `clip()` instead.
 - `VAT_SHORT2/4` vertex attributes assert (D3D9 expands them to float; there's no DXGI equivalent).
+- The vendored NVRHI is header version 21. Upstream (version 25 in Donut, 29 on `main` as of 2026-11) has fixes that matter to this backend: barriers for unchanged bindings after in-frame writes, locking of Vulkan submissions and garbage collection, and no rebinding of Vulkan descriptor sets on every draw. The first two are handled in the backend (see "Fixes found by comparing with Donut"); the last one is only a CPU cost. The owner decided to stay on the vendored version for now; an update would need `synchronization2` enabled on Vulkan (newer versions always use `vkCmdPipelineBarrier2`).
 - NVRHI derives D3D12 semantic indices from attribute array positions; non-contiguous semantic indices assert (see `VertexFormatNVRHI.cpp`).
 - Visual parity with D3D9: confirmed by the owner on a side-by-side capture of the same frame (see "Status" above). Both backends are equally dark in the shadows. That's exposure/colour grading tuning, to be revisited later, not a port issue.
 - Device removal is detected and handled at frame boundaries, on the render thread. A removal while worker threads are loading resources is survived: resource creation failures are tolerated, uploads are skipped, and the first frame after loading recreates everything. A GPU reset during device creation at startup is retried (see "Survive a device removal during resource loading and startup"). Remaining gaps:
@@ -518,7 +522,7 @@ feature level, and resolve the remaining device creation TODOs.
 
 - Removed `if (GetAPI() == API_NVRHI_D3D12 && thId != 0) return;` and its `// TODO: fix multi-threaded resource loading` from `GITechDemo::LoadResources()`.
 - Why it's safe now:
-  - Uploads from non-render threads go through `RendererNVRHI::ExecuteCommands()`: a single upload command list, recorded, executed and garbage collected under a mutex, so only one immediate command list is open at a time (NVRHI validation requires that).
+  - Uploads from non-render threads go through `RendererNVRHI::ExecuteCommands()`: a single upload command list, recorded, executed and garbage collected under a mutex, so only one immediate command list is open at a time (NVRHI validation requires that). (Later correction: that only held because GITechDemo renders no frames while it loads. The frame's command list is immediate too, see "Fixes found by comparing with Donut".)
   - NVRHI's D3D12 descriptor heaps lock internally (`d3d12-descriptor-heap.cpp`). The validation layer's device wrapper has no shared mutable state other than an atomic counter.
   - D3D12 resource creation and FXC compilation are thread-safe. The texture resource id counter is atomic.
   - Backend caches (pipelines, binding sets, samplers, input layouts) and draw state are only used on the render thread.
@@ -1415,7 +1419,7 @@ Derives from `RendererNVRHI` directly (there's no DXGI).
   - 3 images.
   - Created with `VK_SWAPCHAIN_CREATE_MUTABLE_FORMAT_BIT_KHR` and a format list (UNORM + sRGB), so that the sRGB framebuffers are sRGB views of the images, like on D3D11/D3D12.
   - NVRHI texture handles via `createHandleForNativeTexture(VK_Image)`, with the same desc as the DXGI back buffers (initial state Present, kept), and linear + sRGB framebuffers per image.
-  - Recreated by `ApplyDisplayMode()` (window size, vsync), and when acquisition or presentation reports `VK_ERROR_OUT_OF_DATE_KHR`/`VK_SUBOPTIMAL_KHR`.
+  - Recreated by `ApplyDisplayMode()` (window size, vsync), and when acquisition or presentation reports `VK_ERROR_OUT_OF_DATE_KHR`/`VK_SUBOPTIMAL_KHR`. (Later correction: a vsync change on its own doesn't reach `ApplyDisplayMode()`; fixed in "Fixes found by comparing with Donut".)
   - Exclusive fullscreen requests stay windowed (with a warning).
 - **Frame flow:**
   - `WaitForBackBuffer()`:
@@ -1920,3 +1924,89 @@ The switch is at the top of `RendererNVRHIVulkan.h`, set to `(0)`. When enabled,
     - `PF_X8R8G8B8`, switch on: alpha 255 for all 983,664 pixels.
   - Frame comparison of that X8 G-buffer, Vulkan (switch on) vs D3D12 (real `BGRX8`): mean difference 0.52, the same as the `PF_A8R8G8B8` baseline (0.64). It barely tells the two apart, though: X8 vs A8 only differs by 0.05 in this view.
   - Debug Vulkan run with the switch on and the X8 G-buffer: no validation errors.
+
+## Fixes found by comparing with Donut
+
+```
+Fix threading and state bugs found by comparing with Donut
+
+A review of NVIDIA's Donut framework and samples, which use NVRHI the
+way its authors intended, turned up one bug and several latent ones.
+
+Turning vsync on or off at runtime did nothing on Vulkan until the next
+resize, because the present mode is part of the swap chain. It's now
+recreated when vsync changes.
+
+Uploads from loading threads while frames are rendered could fail or
+crash on D3D12 and Vulkan: the upload command list and the frame's were
+both "immediate" command lists, of which NVRHI allows only one open at
+a time, and garbage collection on the render thread wasn't serialized
+with the loading threads' submissions. GITechDemo doesn't render while
+loading, so it never happened in practice.
+
+A buffer or texture updated between two draws that use it was left in
+the copy destination state for the second draw. Uploads now request
+the state the resource is used in.
+
+DXGI's built-in Alt+Enter handling is disabled. It switched to
+exclusive fullscreen mode behind the renderer's back, after which
+every Present() failed.
+
+After a resize, the cached binding sets kept the old render targets
+alive until they expired. The cache is now cleared.
+```
+
+### Background
+
+The owner asked for a final review of the NVRHI usage against NVIDIA's own: the Donut framework and Donut-Samples (`github.com/NVIDIA-RTX/Donut-Samples`, cloned 2026-12-09, Donut `6908263` with NVRHI `ada8a14`, header version 25), and NVRHI's `doc/` (identical in both versions). All of Donut's app, engine and render code, the samples and the docs were read and compared with this backend.
+
+Most of the backend matched Donut or went further: adapter selection, frame pacing, Vulkan semaphores and out-of-date handling, device-loss recovery (Donut has none), shutdown order, exact cache keys (Donut's `BindingCache` only compares hashes), mip generation (cached per mip), volatile constant buffers. The issues below are the exceptions. The threading ones only show up if a client renders while it loads resources, which GITechDemo doesn't (`FrameworkWin::Run()` only starts rendering once the loading threads are done).
+
+### Vulkan: vsync changes (`RendererNVRHIVulkan`)
+
+- **Bug:** `RendererNVRHI::SetDisplayResolution()` stores the vsync setting, but returns early if the size and fullscreen state are unchanged, so `ApplyDisplayMode()` never ran for a vsync change alone. On DXGI that's fine (the sync interval is a `Present()` argument), but on Vulkan the present mode is chosen when the swap chain is created. The "Recreated by `ApplyDisplayMode()` (window size, vsync)" claim in "NVRHI Vulkan backend: bring-up" was wrong.
+- **Fix:** `CreateSwapChain()` remembers the vsync setting it chose the present mode for (`m_bSwapChainVSync`). `WaitForBackBuffer()` marks the swap chain out of date if the setting changed, so the existing out-of-date path recreates it (also deferred while minimized). Donut does the same in `DeviceManager::UpdateWindowSize()`.
+
+### Threading (`RendererNVRHI`, `RendererNVRHIDXGI`)
+
+- **Two immediate command lists.** Both the frame's and the upload command list were created with the default `enableImmediateExecution = true`. NVRHI allows only one open immediate command list (programming guide; its validation layer refuses to open a second one). On D3D12 and Vulkan, loading threads upload while the frame's command list is open, so a frame rendered during loading failed: the validation layer refused to open the frame's command list, and the frame was recorded into an unopened list.
+  - **Fix:** the upload command list is not immediate when `SupportsConcurrentCommandLists()` (D3D12, Vulkan). Outside the validation layer, only D3D11 uses the flag, where both lists must stay immediate (they're the same immediate context, and uploads wait for the end of the frame anyway). Donut's `threaded_rendering` and `async_compute` samples record on worker threads the same way.
+- **Garbage collection.** The render thread called `runGarbageCollection()` without the upload mutex (DXGI `SwapBuffers()` and `ReleaseRenderTargets()`, and `RendererNVRHI::RunGarbageCollection()` from Vulkan's `SwapBuffers()`/`ReleaseSwapChainResources()`), while loading threads submit and collect under it. In the vendored NVRHI, neither is synchronized:
+  - D3D12: `executeCommandLists()` adds to the queue's `commandListsInFlight` deque, which `runGarbageCollection()` pops from (`d3d12-device.cpp`).
+  - Vulkan: `Queue::submit()` adds to `m_CommandBuffersInFlight`, and `retireCommandBuffers()` moves completed ones to the command buffer pool (`vulkan-queue.cpp`), which `open()` takes command buffers from (under NVRHI's own lock, which retiring doesn't take).
+  - D3D11's garbage collection does nothing.
+  - **Fix:** every garbage collection takes `m_tUploadMutex`, and so does the frame command list's `open()` (it was already held there on D3D11). Newer NVRHI versions lock Vulkan submissions and garbage collection internally, but not D3D12's.
+- Donut avoids both issues by submitting only from the render thread: its loading threads only read files, and `TextureCache` creates and uploads the textures on the render thread.
+
+### Resource states after in-frame writes (`VertexBufferNVRHI`, `IndexBufferNVRHI`, `TextureNVRHI`)
+
+- **Bug:** `setGraphicsState()` (vendored NVRHI) only requires the states of the vertex buffers, index buffer and binding sets that differ from the previous draw's. `writeBuffer()`/`writeTexture()` transition the resource to `CopyDest` without invalidating that. So a buffer or texture updated inside the frame (`ExecuteCommands()` on the render thread records into the frame's command list) between two draws that use it was still in `CopyDest` for the second draw. GITechDemo's per-frame updates (the UI's vertex and index buffers) always come after a draw with other buffers, so it didn't happen. Newer NVRHI versions fix this (`m_BindingStatesDirty`).
+- **Fix:** after the write, `Update()` requests the state the resource is drawn with: `setBufferState(VertexBuffer/IndexBuffer)`, and `UploadMip()` `setTextureState(ShaderResource)` for the written subresource. `setGraphicsState()` always commits pending barriers. On the upload command list it's harmless (the state is restored at `close()` anyway, `keepInitialState`).
+
+### DXGI Alt+Enter (`RendererNVRHIDXGI::CreateSwapChain()`)
+
+- DXGI handles Alt+Enter itself unless told not to, by switching the swap chain to exclusive fullscreen mode. The renderer didn't know (`m_bFullscreen` stayed false, nothing resized the buffers), and every `Present()` then failed: "The application has not called ResizeBuffers or re-created the SwapChain after a fullscreen or windowed transition" (`DXGI_ERROR_INVALID_CALL`).
+- **Fix:** `MakeWindowAssociation(hWnd, DXGI_MWA_NO_ALT_ENTER)` after creating the swap chain (also after a device recreation), as in Donut's D3D11 and D3D12 device managers. D3D9 has no such toggle either; display modes only change through `SetDisplayResolution()`. Only that flag: `DXGI_MWA_NO_WINDOW_CHANGES` would also stop DXGI from leaving exclusive fullscreen mode on focus loss, which the alt-tab handling relies on.
+
+### Binding sets of resized render targets (`RendererNVRHI::RebindDynamicRenderTargets()`)
+
+- Binding sets reference their textures. After a resize, the cached binding sets kept the old render targets (sized relative to the back buffer) alive until their entries expired (120 frames unused, purged every 16), or indefinitely while rendering is paused. The cache is now cleared there, as Donut's samples clear their binding caches when the back buffer is resized.
+
+### Other documentation fixes
+
+- "Current state": Vulkan frame pacing waits on the queue's timeline semaphore (it hasn't used event queries since "NVRHI Vulkan backend: device-lost recovery"); Vulkan shaders described in the present tense; `NVRHI_VULKAN` added to the shader target defines (also in `ShaderProgramNVRHI.h`); the threading notes; the NVRHI version note in "Known limitations / TODO".
+- Correction notes in "Multi-threaded resource loading (client change)" (the "only one immediate command list" claim) and "NVRHI Vulkan backend: bring-up" (vsync).
+
+### Testing
+
+Temporary client test code (removed): the vsync setting switched off after 300 frames and back on after 900; a thread started after 60 frames that updates a vertex buffer in a loop for 10 s while frames render; and a full-screen triangle update between two of `DepthDownsamplePass`'s draws with it. Debug builds, vsync on.
+
+| | Before the fix | After the fix |
+|---|---|---|
+| Vulkan | "Two or more immediate command lists cannot be open at the same time" when the thread starts, then the frame recorded into an unopened command list, then an access violation in NVRHI (`GPUTimestampQueriesVulkan::BeginFrame()`) | 6387 uploads during frames, no validation messages, swap chain recreated FIFO → IMMEDIATE → FIFO with the vsync changes, clean exit (the usual 5 VLD leaks) |
+| D3D12 | 3150 GPU-based validation errors: `IASetVertexBuffers` ... `D3D12_RESOURCE_STATE_COPY_DEST` ... invalid for use as a vertex buffer (`INVALID_SUBRESOURCE_STATE`), plus the immediate command list errors | 448 uploads during frames, no debug layer or NVRHI messages (0 breaks); the known VLD access violation at exit |
+| D3D11 | not run | 366 uploads (between frames, as designed), no messages, no leaks |
+
+- Alt+Enter, sent to the window 20–25 s after start (temporary script outside the repo): D3D12 with DXGI's default handling (the `MakeWindowAssociation()` flags temporarily 0) gives the `Present()` error above on every frame; with the fix, D3D12 and D3D11 run on without any message.
+- Resize (`-ResizeSeconds`), D3D12 and Vulkan Debug, with a temporary print: each resize cleared 125–133 cached binding sets, no validation messages.
+- Debug, Profile and Release x64 build without warnings.

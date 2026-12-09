@@ -22,7 +22,7 @@ namespace Synesthesia3D
      *          target they're compiled for through these defines:
      *          - HLSL, and VERTEX or PIXEL (depending on the shader stage);
      *          - DEBUG (Debug and Profile builds);
-     *          - NVRHI, and the graphics API: NVRHI_D3D11 or NVRHI_D3D12 (see @ref RendererNVRHI::GetShaderTargetDefine()).
+     *          - NVRHI, and the graphics API: NVRHI_D3D11, NVRHI_D3D12 or NVRHI_VULKAN (see @ref RendererNVRHI::GetShaderTargetDefine()).
      *          D3D9 is never defined (the D3D9 backend defines it instead of NVRHI).
      *
      *          Constants are declared as structs inside cbuffers, and the CPU side copies of those structs use the

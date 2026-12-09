@@ -113,8 +113,12 @@ void RendererNVRHIDXGI::SwapBuffers()
 
     OnPresented(backBufferHandleIndex);
 
-    // Release resources which are no longer referenced by in-flight command lists
-    m_pDevice->runGarbageCollection();
+    // Release resources which are no longer referenced by in-flight command lists. NB: unlike RunGarbageCollection(),
+    // this also runs on a removed device (D3D fences of removed devices read as completed, so all references are released).
+    {
+        const std::lock_guard<std::recursive_mutex> lock(m_tUploadMutex);
+        m_pDevice->runGarbageCollection();
+    }
 
     Renderer::SwapBuffers();
 }
@@ -463,6 +467,12 @@ const bool RendererNVRHIDXGI::CreateSwapChain(void* hWnd)
     if (FAILED(hr))
         return false;
 
+    // Disable DXGI's Alt+Enter handling (like Donut's device managers): it would toggle exclusive fullscreen mode
+    // behind the renderer's back, which only changes display modes through SetDisplayResolution() (D3D9 has no such
+    // toggle either). DXGI still leaves exclusive fullscreen mode when the window loses focus (see IsFullscreenLost()).
+    hr = m_DxgiFactory2->MakeWindowAssociation((HWND)hWnd, DXGI_MWA_NO_ALT_ENTER);
+    S3D_VALIDATE_HRESULT(hr);
+
     if (!CreateRenderTargets())
         return false;
 
@@ -526,7 +536,8 @@ void RendererNVRHIDXGI::ReleaseRenderTargets()
         if (!IsDeviceLost())
             WaitForGPUIdle();
 
-        // Release all in-flight references to the render targets
+        // Release all in-flight references to the render targets (with the queues locked, see m_tUploadMutex)
+        const std::lock_guard<std::recursive_mutex> lock(m_tUploadMutex);
         m_pDevice->runGarbageCollection();
     }
 

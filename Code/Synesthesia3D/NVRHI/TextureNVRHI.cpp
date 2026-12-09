@@ -155,6 +155,11 @@ void TextureNVRHI::UploadMip(nvrhi::ICommandList* const commandList, const CubeF
         depthPitch = rowPitch * height;
         commandList->writeTexture(m_pTexture, arraySlice, mip, data, rowPitch, depthPitch);
     }
+
+    // The write leaves the texture in the CopyDest state, and setGraphicsState() only transitions the textures of a
+    // binding set if it differs from the previous draw's, so request the state for sampling explicitly (in case the
+    // texture was updated between two draws which use it, within the frame's command list)
+    commandList->setTextureState(m_pTexture, nvrhi::TextureSubresourceSet(mip, 1, arraySlice, 1), nvrhi::ResourceStates::ShaderResource);
 }
 
 void TextureNVRHI::Update()

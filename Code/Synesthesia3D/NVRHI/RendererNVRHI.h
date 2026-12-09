@@ -233,8 +233,9 @@ namespace Synesthesia3D
         // Releases all NVRHI objects created/cached by the renderer (must be called before destroying the device)
         void ReleaseDeviceObjects();
 
-        // NVRHI's runGarbageCollection(), skipped if the device is lost. NVRHI's Vulkan backend throws vk::DeviceLostError
-        // from it on a lost device (it reads the queue's timeline semaphore), which is caught here.
+        // NVRHI's runGarbageCollection() (with the queues locked, see m_tUploadMutex), skipped if the device is lost.
+        // NVRHI's Vulkan backend throws vk::DeviceLostError from it on a lost device (it reads the queue's timeline
+        // semaphore), which is caught here.
         void RunGarbageCollection();
 
         // NVRHI's submission ID of the last frame command list (0 if none was submitted on the current device). On Vulkan,
@@ -273,7 +274,10 @@ namespace Synesthesia3D
         nvrhi::CommandListHandle m_pImmediateGraphicsCommandList;
         nvrhi::CommandListHandle m_pUploadCommandList;
         // Serializes the upload command list (see ExecuteCommands()) and all submissions to the GPU queues: NVRHI's
-        // executeCommandList() and waitForIdle(), and presentation (Vulkan queues must be externally synchronized)
+        // executeCommandList() and waitForIdle(), and presentation (Vulkan queues must be externally synchronized).
+        // Also NVRHI's runGarbageCollection() and the frame command list's open(): NVRHI doesn't synchronize the lists
+        // of in-flight command lists that submissions add to and garbage collection retires (D3D12, Vulkan), nor the
+        // Vulkan command buffer pool that garbage collection refills and open() takes from.
         std::recursive_mutex m_tUploadMutex;
         bool m_bFrameHoldsUploadMutex = false; // See SupportsConcurrentCommandLists()
 

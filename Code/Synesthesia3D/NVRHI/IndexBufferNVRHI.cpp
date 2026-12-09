@@ -47,6 +47,8 @@ void IndexBufferNVRHI::Update()
         [this](nvrhi::ICommandList* commandList)
         {
             commandList->writeBuffer(m_pIndexBuffer, GetData(), GetSize());
+            // Request the state for drawing explicitly, see VertexBufferNVRHI::Update()
+            commandList->setBufferState(m_pIndexBuffer, nvrhi::ResourceStates::IndexBuffer);
         }
     );
 }

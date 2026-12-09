@@ -49,6 +49,10 @@ void VertexBufferNVRHI::Update()
         [this](nvrhi::ICommandList* commandList)
         {
             commandList->writeBuffer(m_pVertexBuffer, GetData(), GetSize());
+            // The write leaves the buffer in the CopyDest state, and setGraphicsState() only transitions the vertex
+            // buffers of a draw if they differ from the previous draw's, so request the state for drawing explicitly
+            // (in case the buffer was updated between two draws which use it, within the frame's command list)
+            commandList->setBufferState(m_pVertexBuffer, nvrhi::ResourceStates::VertexBuffer);
         }
     );
 }

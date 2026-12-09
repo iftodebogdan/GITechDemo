@@ -847,6 +847,7 @@ const bool RendererNVRHIVulkan::CreateSwapChain(const unsigned int width, const 
 
     m_tSwapChainExtent = extent;
     m_bSwapChainOutOfDate = false;
+    m_bSwapChainVSync = GetVSyncStatus();
 
     m_pVk->vkGetSwapchainImagesKHR(m_Device, m_SwapChain, &count, nullptr);
     m_arrSwapChainImages.resize(count);
@@ -962,7 +963,7 @@ const bool RendererNVRHIVulkan::ApplyDisplayMode(const Vec2i size, const bool fu
         S3D_DBGPRINT("Warning: exclusive fullscreen mode is not supported on Vulkan, staying in windowed mode\n");
 
     // The swap chain is recreated (it follows the window's size, and the present mode depends on vsync). If the window
-    // is minimized, that's deferred to WaitForBackBuffer().
+    // is minimized, that's deferred to WaitForBackBuffer(), which also handles vsync changes on their own.
     const bool created = RecreateSwapChain(size[0], size[1]);
 
     S3D_DBGPRINT("Info: display mode %ux%u, windowed (requested %dx%d, %s)\n",
@@ -1035,8 +1036,13 @@ const bool RendererNVRHIVulkan::WaitForBackBuffer()
             return false;
     }
 
+    // Unlike DXGI's sync interval, vsync is part of the swap chain (its present mode), and changing it alone doesn't go
+    // through ApplyDisplayMode() (see RendererNVRHI::SetDisplayResolution())
+    if (m_SwapChain != VK_NULL_HANDLE && m_bSwapChainVSync != GetVSyncStatus())
+        m_bSwapChainOutOfDate = true;
+
     // The swap chain no longer matches the window (e.g. it was resized or minimized, and the client hasn't updated
-    // the display resolution yet), so recreate it at the window's size
+    // the display resolution yet) or the vsync setting, so recreate it at the window's size
     if (m_bSwapChainOutOfDate && !RecreateOutOfDateSwapChain())
         return false;
 

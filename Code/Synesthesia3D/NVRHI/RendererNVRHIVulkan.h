@@ -155,6 +155,7 @@ namespace Synesthesia3D
         std::vector<VkImage> m_arrSwapChainImages;
         std::vector<nvrhi::FramebufferHandle> m_arrSwapChainFramebuffers; // [2 * imageIndex + srgb]
         bool m_bSwapChainOutOfDate = false;
+        bool m_bSwapChainVSync = false; // The vsync setting the swap chain's present mode was chosen for
 
         // Synchronization with the presentation engine: each acquired image is waited for through an acquire
         // semaphore (rotating, since the image index isn't known before acquiring), and presentation waits for the

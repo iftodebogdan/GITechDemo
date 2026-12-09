@@ -186,7 +186,12 @@ void RendererNVRHI::Initialize(void* hWnd)
 void RendererNVRHI::CreateDeviceObjects()
 {
     m_pImmediateGraphicsCommandList = m_pDevice->createCommandList();
-    m_pUploadCommandList = m_pDevice->createCommandList();
+
+    // Only one immediate command list can be open at a time (NVRHI's programming guide), so where uploads can be recorded
+    // while a frame is (see SupportsConcurrentCommandLists()), the upload command list isn't one. On D3D11, all command
+    // lists have to be immediate (they're all the immediate context), and uploads wait for the end of the frame.
+    m_pUploadCommandList = m_pDevice->createCommandList(
+        nvrhi::CommandListParameters().setEnableImmediateExecution(!SupportsConcurrentCommandLists()));
 
     CreateInternalResources();
 }
@@ -372,6 +377,9 @@ void RendererNVRHI::RunGarbageCollection()
     if (!m_pDevice || IsDeviceLost())
         return;
 
+    // Garbage collection retires the command lists that submissions add (see m_tUploadMutex)
+    const std::lock_guard<std::recursive_mutex> lock(m_tUploadMutex);
+
     // The device can still be lost during the call
     try
     {
@@ -514,6 +522,9 @@ void RendererNVRHI::RebindDynamicRenderTargets()
             tex->Bind();
         }
     }
+
+    // Cached binding sets reference the old textures, which would stay alive until the entries expire (see PurgeCaches())
+    m_tBindingSetCache.clear();
 
     // Framebuffers are recreated on demand (see RenderTargetNVRHI::GetFramebuffer())
 }
@@ -685,7 +696,12 @@ const bool RendererNVRHI::BeginFrame()
         m_bFrameHoldsUploadMutex = true;
     }
 
-    m_pImmediateGraphicsCommandList->open();
+    {
+        // Vulkan: opening a command list takes a command buffer from the queue's pool, which garbage collection on other
+        // threads refills (see m_tUploadMutex)
+        const std::lock_guard<std::recursive_mutex> lock(m_tUploadMutex);
+        m_pImmediateGraphicsCommandList->open();
+    }
 
     // The back buffer changes every frame
     if (!RenderTarget::GetActiveRenderTarget())
