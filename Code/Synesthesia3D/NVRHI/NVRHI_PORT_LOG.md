@@ -170,7 +170,7 @@ Key design points (details in the history sections):
 ### Known limitations / TODO
 
 - Exclusive fullscreen mode always uses the primary display (like D3D9's `D3DADAPTER_DEFAULT`). The window offset passed to `SetDisplayResolution()` is ignored: flip model swap chains always present to the whole window, whereas D3D9 could present to a sub-rectangle.
-- Fullscreen focus loss/restore has only been tested by minimizing and restoring the window, not with an actual alt-tab.
+- Fullscreen focus loss/restore has been tested by minimizing/restoring the window and with a real Alt+Tab (D3D12 and D3D11, see "Long-run stability and alt-tab tests"). Not tested: a non-primary display, and refresh rates other than ~60 Hz.
 - Vulkan GPU timestamps don't handle the wrap-around on devices with fewer than 64 valid timestamp bits (`timestampValidBits`; NVIDIA has 64). A marker spanning a wrap reads as 0 ms.
 - **Vulkan:**
   - **After a device loss (TDR), the process often crashes at exit** with an access violation inside the NVIDIA driver's DLL unload code (`nvgpucomp64.dll`, `nvapi64_impl.dll`, `nvppex.dll`, sometimes another DLL). It's an NVIDIA driver bug (drivers 610.88 and 621.47, RTX 3090; rarer with 621.47, which has other TDR crashes of its own, see "NVRHI Vulkan backend: device-lost recovery"):
@@ -183,7 +183,7 @@ Key design points (details in the history sections):
   - It reports fewer supported pixel format/usage/texture type combinations than DXGI (290 vs 314). The client's resources all work; not investigated further.
   - The harness's PrintWindow screenshots work for Vulkan windows too (tested over Remote Desktop). At the console, a Vulkan window covering the whole display (2560×1440) captures as black, with PrintWindow and the GDI screen grab alike: probably presented directly to the display, bypassing the compositor. Resize the window first (`-ResizeSeconds`).
   - VLD reports 5 leaks in Debug, all OS COM allocations (`ole32.dll`, `combase.dll`), like the D3D ones.
-- **D3D11:** exclusive fullscreen comes from the shared DXGI code but hasn't been tested on D3D11 (low priority). Device removal recovery has been tested on D3D11 and D3D12 with real TDRs (`dxcap -forcetdr`).
+- **D3D11:** exclusive fullscreen comes from the shared DXGI code. Entering it and the Alt+Tab round trip have been tested on D3D11; leaving it and display mode changes (e.g. 1920×1080) only on D3D12. Device removal recovery has been tested on D3D11 and D3D12 with real TDRs (`dxcap -forcetdr`).
 - **D3D11 frame pacing** uses `SetMaximumFrameLatency()`, so Present blocks when too many frames are queued. It doesn't use a frame latency waitable object, because DXGI refuses exclusive fullscreen for swap chains created with `DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT`.
 - GPU timings are affected by other applications using the GPU. When measuring, check that no other 3D application is running, e.g. with the `\GPU Engine(*engtype_3D)\Utilization Percentage` performance counters (`Get-Counter`). A background application caused periodic 2× GPU frame time spikes; see the GPU frame time spikes section in the history below.
 - `RenderTargetNVRHI::CopyColorBuffer()` asserts (unused by the client; would need a staging-texture readback).
@@ -1784,3 +1784,54 @@ the uploads during the recreation itself.
 - **Real TDRs, D3D12 Profile:** 5 runs before fixes 6–7 (4 recovered, 1 crash in `CreateDevice()`, fix 6), then 6 runs after them: all recovered with a correct frame.
 - **Startup retry** (first attempt forced to fail), D3D12 and D3D11 Debug: the retry is logged, then the device is created, with no asserts and a correct frame.
 - **Regression** (no removal), Debug with a resize and a minimize/restore: D3D12, D3D11 and Vulkan, with no asserts, no debug layer errors or warnings, and correct frames.
+
+---
+
+## Long-run stability and alt-tab tests
+
+```
+Document long-run stability and alt-tab tests
+
+A 10 minute run with a window resize every minute shows no memory,
+GPU memory or handle growth on D3D12, D3D11 and Vulkan.
+
+Alt-tabbing out of exclusive fullscreen and back works on D3D12 and
+D3D11: the renderer waits while the application is in the background,
+then enters fullscreen mode again.
+```
+
+Documentation only, no code changes.
+
+### Long-run test
+
+- **Method:** a throwaway PowerShell script (not in the repository) started the harness for 10.5 minutes (Profile, 1440p display), and after loading:
+  - sampled every 20 s: private bytes, working set, handle and thread counts (`Get-Process`), and the process's dedicated/shared GPU memory (`\GPU Process Memory(pid_*)\*` performance counters);
+  - resized the window every minute, alternating between 1296×759 and 1936×1119 (`SetWindowPos`). That recreates the swap chain and the render targets sized relative to the back buffer, and creates new pipelines and binding sets for them, exercising the caches.
+- **Results** (steady values per window size, over 9 resize cycles):
+
+  | | Private memory, small / large | GPU dedicated, small / large | Handles | Threads |
+  |---|---|---|---|---|
+  | D3D12 | 1742–1748 / 1870–1878 MB | 842.6 / 992.7 MB | 508–516 | 14–19 |
+  | Vulkan | 1691–1698 / 1845–1959 MB | 852.5 / 1012 MB | 434–439 | 13–18 |
+  | D3D11 | 1593–1603 / 1621–1823 MB | 809.2 / 935.2 MB | 508–525 | 51–57 |
+
+  - No growth: the small-window private memory varies by a few MB from cycle to cycle without a trend, and the GPU memory returns to exactly the same values.
+  - A transient peak of ~500 MB above the steady large-window value right after the switch to the small size, while the old and new render targets coexist (gone by the next sample).
+  - All three runs exited cleanly.
+- The thread count varies with the worker threads (resource loading and the drivers' own threads).
+
+### Alt-tab test
+
+- **Method:**
+  - A temporary trigger in `GITechDemo::Update()` (the `S3D_FULLSCREEN_TEST` environment variable, removed before committing) turned on `RenderConfig::Window::Fullscreen` 8 s after the first update.
+  - A throwaway script (not in the repository) then sent a real Alt+Tab (`keybd_event`), waited 8 s, and sent Alt+Tab again to come back. It logged the foreground window at each step.
+  - The app ran under the harness, which logs the renderer's messages and display mode changes.
+- **D3D12 Debug:**
+  1. exclusive fullscreen entered at 2560×1440 @ 59.95 Hz;
+  2. Alt+Tab away: another window became the foreground window, DXGI left fullscreen mode, and `BeginFrame()` skipped frames (fullscreen lost, and it can't be entered in the background), with no errors;
+  3. Alt+Tab back: the renderer entered fullscreen again by itself (`ChangeDisplayMode()`), within 0.3 s of getting the focus back;
+  - no DXGI/D3D12 errors or warnings, no asserts; the screenshot afterwards shows the correct frame, UI and GPU timings.
+- **D3D11 Debug:** the same sequence and result (exclusive fullscreen hadn't been tested on D3D11 before). The screenshot afterwards shows the frame.
+- **D3D12 Profile:** the same sequence ran with no crash. Profile doesn't log the renderer's messages, and the display mode didn't visibly change (fullscreen at the desktop's 2560×1440), so the Debug runs are the meaningful ones.
+- **Vulkan:** fullscreen requests stay windowed (with the "not supported" warning), so Alt+Tab is a plain window focus change. That run was invalid anyway: another application had the focus when it started, so the two Alt+Tabs switched to the app and away again.
+
