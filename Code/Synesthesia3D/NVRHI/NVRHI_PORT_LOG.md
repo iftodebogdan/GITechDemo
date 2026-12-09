@@ -82,7 +82,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 
 | File | Responsibility |
 |---|---|
-| `RendererNVRHI.*` | API-agnostic NVRHI renderer: frame begin/end, upload command list (`ExecuteCommands`), draw state tracking (active VS/PS, texture slots, viewport), `DrawVertexBuffer`, `Clear`, caches (pipelines, binding sets, samplers), dummy resources, mip generation, internal shader compilation. |
+| `RendererNVRHI.*` | API-agnostic NVRHI renderer: frame begin/end, upload command list (`ExecuteCommands`), draw state tracking (active VS/PS, texture slots, viewport), `DrawVertexBuffer`, `Clear`, caches (pipelines, binding sets, samplers; keyed by structs with == and a hash, like Donut's), dummy resources, mip generation, internal shader compilation. |
 | `RendererNVRHIDXGI.*` | Shared base of the DXGI backends (D3D11/D3D12). DXGI factory, adapter selection (high-performance GPU), swap chain (flip discard, `RGBA8_UNORM`), back buffer framebuffers (linear + sRGB views), present, resize and exclusive fullscreen (`ApplyDisplayMode()`, on the primary display), device removal detection and device recreation (`IsDeviceLost()`, `RecreateDevice()`), and device caps (primary display modes, pixel formats). The API-specific parts are hooks: device creation, back buffer handles, GPU drain, frame pacing and format support. |
 | `RendererNVRHID3D12.*` | D3D12 hooks: device (highest feature level from 12_1 down to 11_0; debug layer, GPU-based validation, info queue), queues, back buffer handles, frame pacing (fence events per back buffer), GPU drain, format support, GPU timestamp queries (`GPUTimestampQueriesD3D12`). |
 | `RendererNVRHID3D11.*` | D3D11 hooks: device (feature level 11_1 or 11_0; debug layer, info queue; multithread protected immediate context), back buffer handle (buffer 0 only), frame pacing (`IDXGIDevice1::SetMaximumFrameLatency(3)`), GPU drain (`ClearState()` + `Flush()`), format support, GPU timestamp queries (`GPUTimestampQueriesD3D11`). `SupportsConcurrentCommandLists()` returns false (see Threading). |
@@ -95,7 +95,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 | `RenderTargetNVRHI.*` | Render target stack integration; framebuffers created lazily, linear + sRGB variants, rebuilt when the attachments' GPU resources change. |
 | `VertexFormatNVRHI.*` | Input layouts per (vertex format, vertex shader), with dummy elements for shader inputs not provided by the vertex format. |
 | `VertexBufferNVRHI.*`, `IndexBufferNVRHI.*` | GPU buffers, uploaded from the CPU copy (owned by the base `Buffer`) on `Update()`. |
-| `RenderStateNVRHI.*` | Converts base render state into `nvrhi::RenderState` + hash; scissor rectangle. |
+| `RenderStateNVRHI.*` | Converts base render state into `nvrhi::RenderState`, plus a compact key of it for the pipeline cache (`RenderStateKey`); scissor rectangle. |
 | `SamplerStateNVRHI.*` | Converts per-slot sampler state into cached `nvrhi::ISampler`s. |
 | `ProfilerNVRHI.*` | PIX markers (`beginMarker`/`endMarker`) and GPU timings through the API-specific `GPUTimestampQueriesNVRHI` interface (declared in `RendererNVRHI.h`). |
 | `MappingsNVRHI.*` | Format/enum mapping tables, sRGB format variants. |
@@ -117,7 +117,7 @@ Key design points (details in the history sections):
     - In SPIR-V, binding numbers are shared by all resources of a stage and can exceed 16, so the index is the sampler's position in binding order.
   - Unpaired textures or samplers assert.
   - 1D textures are real `Texture1D`s.
-- **Draw:** state is resolved at `DrawVertexBuffer()` time: input layout (VF + VS) → binding sets per stage (VS layout, PS layout) → pipeline (keyed on shaders, input layout, framebuffer formats, render state hash) → `GraphicsState` → draw.
+- **Draw:** state is resolved at `DrawVertexBuffer()` time: input layout (VF + VS) → binding sets per stage (VS layout, PS layout) → pipeline (keyed on shaders, input layout, binding layouts, framebuffer formats, render state) → `GraphicsState` → draw.
 - **GPU timings:** native timestamp queries (NVRHI timer queries only give durations, but the UI also needs start/end times). Same units as D3D9: start/end in µs relative to the first timestamp, duration in ms. Results become available a few frames later (a ring of 4 frame slots × 512 timestamps). D3D11 brackets each frame slot with a `TIMESTAMP_DISJOINT` query (`GPUTimestampQueriesNVRHI::BeginFrame()`), which provides that frame's frequency; frames reported as disjoint are discarded. Vulkan resets the frame slot's queries in `BeginFrame()`, and reads the results with `vkGetQueryPoolResults()` instead of resolving them on the GPU.
 - **Threading:** resources are loaded on all worker threads (as with D3D9). Uploads from non-render threads go through a mutex-protected upload command list (`ExecuteCommands`); NVRHI's D3D12 descriptor heaps are internally synchronized. Everything else (caches, draw state) is only touched by the render thread.
   - The upload mutex (`m_tUploadMutex`) also covers every `runGarbageCollection()` and the frame command list's `open()`: NVRHI doesn't synchronize its lists of in-flight command lists (D3D12, Vulkan) or its Vulkan command buffer pool between submissions, garbage collection and `open()` (see "Fixes found by comparing with Donut").
@@ -313,7 +313,7 @@ Findings from reading Base/, D3D9/ and the client before writing code:
 - Mip generation (`GenerateMips()`):
   - Uses an internal full-screen-triangle shader pair compiled from an embedded HLSL string. Each mip is rendered from the previous one with a linear-clamp sampler.
   - Render targets mark their mipped colour textures dirty on `Enable()`. Mips are regenerated lazily when such a texture is next bound for sampling.
-- Caches use 64-bit FNV hashes plus full key vectors (protection against collisions). Keys contain NVRHI object pointers, which is safe because the cached objects hold references to those objects (so their addresses can't be reused).
+- Caches use 64-bit FNV hashes plus full key vectors (protection against collisions). (Later: the sampler cache and the render state part of the pipeline key were only hashed; all caches use typed keys now, see "Donut-style cache keys".) Keys contain NVRHI object pointers, which is safe because the cached objects hold references to those objects (so their addresses can't be reused).
 - `SetDisplayResolution()` stores vsync, presents a pending frame, resizes the back buffers and then recreates only the textures sized relative to the back buffer (`RebindDynamicRenderTargets()`). Fullscreen is ignored.
 - `CheckDeviceCaps()` fills the capability booleans (feature level 11+ guarantees, mips "auto-generated" through emulation).
 - `ReleaseDeviceObjects()` must be called by the derived class before destroying the device.
@@ -2010,3 +2010,55 @@ Temporary client test code (removed): the vsync setting switched off after 300 f
 - Alt+Enter, sent to the window 20–25 s after start (temporary script outside the repo): D3D12 with DXGI's default handling (the `MakeWindowAssociation()` flags temporarily 0) gives the `Present()` error above on every frame; with the fix, D3D12 and D3D11 run on without any message.
 - Resize (`-ResizeSeconds`), D3D12 and Vulkan Debug, with a temporary print: each resize cleared 125–133 cached binding sets, no validation messages.
 - Debug, Profile and Release x64 build without warnings.
+
+## Donut-style cache keys
+
+```
+Key the binding set, pipeline and sampler caches with typed keys
+
+The caches encoded their keys as vectors of 64 bit values, hashed with
+FNV-1a. They now use key structs with == and a hash, as Donut does.
+That reuses NVRHI's own comparison and hashing of binding set descs
+and framebuffer infos, and avoids a heap allocation per lookup.
+
+The sampler cache, and the render state part of the pipeline key,
+were only compared by their hashes. All keys are now compared in full.
+```
+
+### What Donut does
+
+- Its caches are `std::unordered_map`s keyed by structs with `==` and a hash.
+  - `CommonRenderPasses::PsoCacheKey`: `FramebufferInfo`, shader and `BlendState::RenderTarget`, compared and hashed with NVRHI's `operator==` and `std::hash`.
+  - `ForwardShadingPassPipelineKey`: hand-written `==` and `std::hash` over the few inputs the pipeline is built from. The NVRHI states are built from the key, never compared.
+  - `BindingCache`: hashes the `BindingSetDesc` and the layout with `nvrhi::hash_combine()`. It's keyed by the hash only; the `*getDesc() == desc` check is an `assert`, so a collision in Release would return the wrong binding set.
+- No NVRHI version (v21 vendored here, v25 in Donut, v29 on `main`) has `==` or `std::hash` for `SamplerDesc`, `RasterState` or `DepthStencilState`. Donut doesn't need them: its samplers are created once (`CommonRenderPasses`) and its pipeline keys only hold the inputs that vary.
+
+### Before
+
+- `KeyBuilder` (`RendererNVRHI.cpp`): every key field pushed into a `std::vector<unsigned long long>` (a heap allocation per lookup, about three per draw), hashed with FNV-1a.
+- Binding sets and pipelines stored the key vector and compared it on a hit, so they were exact.
+- The sampler cache was keyed by the hash only.
+- The pipeline key contained `RenderStateNVRHI::GetRenderStateHash()`, a hash of the render state, not the state itself.
+- The note in "Key design points" ("64-bit FNV hashes plus full key vectors") was therefore not entirely true.
+
+### After
+
+All in `RendererNVRHI.h`, next to the caches. The maps compare the keys of colliding hashes, so every lookup is exact. `CacheEntry` keeps the handle and the frame it was last used in; the purge of unused binding sets is unchanged.
+- **`BindingSetKey`**: the `nvrhi::BindingSetDesc` and the binding layout. `==` is NVRHI's `BindingSetDesc::operator==` (which compares every binding: resource, slot, type, dimension, format and subresources); the hash is `nvrhi::hash_combine()` of the desc and the layout, as in Donut's `BindingCache`. `GetBindingSet()` builds the desc in the key directly.
+- **`PipelineKey`**: VS, PS, input layout, VS and PS binding layouts, `nvrhi::FramebufferInfo` (NVRHI's `==` and hash; it also includes the sample quality, which the old key didn't), `RenderStateKey`, and the mask of emulated alpha targets (see "Optional X8 emulation on Vulkan").
+- **`RenderStateKey`** (`RenderStateNVRHI.h`, moved out of `RenderStateNVRHI.cpp`): the compact render state that `RenderStateNVRHI::Flush()` builds the NVRHI states from, like `ForwardShadingPassPipelineKey`. Stored instead of its hash (`GetRenderStateKey()`), compared with `memcmp`, hashed as bytes through a `std::hash` specialization (so `nvrhi::hash_combine()` works on it). A `static_assert` checks that it has no padding.
+- **`SamplerKey`**: the `nvrhi::SamplerDesc`, with a hand-written `==` and hash over all of its fields. Keying on the desc rather than on the D3D9 sampler state keeps `GetSampler(const nvrhi::SamplerDesc&)` as it was, and D3D9 states that convert to the same desc (e.g. `SF_MIN_MAG_POINT_MIP_NONE` and `..._MIP_POINT`) share a sampler.
+- Raw pointers in the keys are safe for the same reason as before: the cached objects reference them, so their addresses can't be reused while the entry exists.
+
+### Testing
+
+- Debug, Profile and Release x64 build without warnings.
+- Temporary counters (removed), printed every 300 frames: binding sets, pipelines and samplers created, and cache sizes. Debug, vsync on, with the frame comparison settings (camera and light animation, fog motion and film grain off). The old and the new code give the same numbers, and nothing more is created after warm-up:
+
+  | | Created (binding sets / pipelines / samplers) | Cached binding sets |
+  |---|---|---|
+  | Vulkan, before and after | 201 / 204 / 12 | 133 |
+  | D3D12, before and after | 257 / 204 / 12 | 132 |
+
+- No debug layer, validation layer or NVRHI messages on D3D12, D3D11 and Vulkan (Debug); the usual VLD output at exit.
+- Release, same settings, window resized to 1296×759 before the screenshot: D3D11 vs D3D12 mean max-channel difference 0.61 (0.024% of the pixels differ by more than 8), Vulkan vs D3D12 1.36 (0.086%).

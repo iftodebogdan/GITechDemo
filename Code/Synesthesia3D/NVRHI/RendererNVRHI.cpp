@@ -36,37 +36,6 @@ using namespace Synesthesia3D;
 
 namespace
 {
-    // Builds cache keys out of 64 bit values
-    struct KeyBuilder
-    {
-        std::vector<unsigned long long> key;
-
-        KeyBuilder() { key.reserve(64); }
-
-        void Add(const unsigned long long value) { key.push_back(value); }
-        void AddPtr(const void* const ptr) { key.push_back((unsigned long long)(uintptr_t)ptr); }
-
-        const unsigned long long GetHash() const
-        {
-            // FNV-1a
-            unsigned long long hash = 14695981039346656037ull;
-            const unsigned char* const bytes = (const unsigned char*)key.data();
-            for (size_t i = 0, n = key.size() * sizeof(unsigned long long); i < n; i++)
-            {
-                hash ^= bytes[i];
-                hash *= 1099511628211ull;
-            }
-            return hash;
-        }
-    };
-
-    const unsigned long long FloatBits(const float f)
-    {
-        unsigned int bits;
-        memcpy(&bits, &f, sizeof(bits));
-        return bits;
-    }
-
     // Number of frames after which unused binding sets are released
     const unsigned long long BINDING_SET_CACHE_LIFETIME = 120;
 
@@ -629,26 +598,16 @@ nvrhi::ITexture* const RendererNVRHI::GetDummyTexture(const nvrhi::TextureDimens
 
 nvrhi::ISampler* const RendererNVRHI::GetSampler(const nvrhi::SamplerDesc& desc)
 {
-    KeyBuilder key;
-    key.Add(FloatBits(desc.borderColor.r));
-    key.Add(FloatBits(desc.borderColor.g));
-    key.Add(FloatBits(desc.borderColor.b));
-    key.Add(FloatBits(desc.borderColor.a));
-    key.Add(FloatBits(desc.maxAnisotropy));
-    key.Add(FloatBits(desc.mipBias));
-    key.Add((desc.minFilter ? 1 : 0) | (desc.magFilter ? 2 : 0) | (desc.mipFilter ? 4 : 0));
-    key.Add((unsigned long long)desc.addressU | ((unsigned long long)desc.addressV << 8) | ((unsigned long long)desc.addressW << 16));
-    key.Add((unsigned long long)desc.reductionType);
+    SamplerKey key;
+    key.desc = desc;
 
-    const unsigned long long hash = key.GetHash();
-
-    auto it = m_tSamplerCache.find(hash);
+    auto it = m_tSamplerCache.find(key);
     if (it != m_tSamplerCache.end())
         return it->second;
 
     nvrhi::SamplerHandle sampler = m_pDevice->createSampler(desc);
     assert(sampler);
-    m_tSamplerCache[hash] = sampler;
+    m_tSamplerCache.emplace(std::move(key), sampler);
 
     return sampler;
 }
@@ -792,10 +751,10 @@ nvrhi::IBindingSet* const RendererNVRHI::GetBindingSet(ShaderProgramNVRHI* const
     SamplerStateNVRHI* const ssm = static_cast<SamplerStateNVRHI*>(m_pSamplerStateManager);
     nvrhi::ICommandList* const commandList = m_pImmediateGraphicsCommandList;
 
-    KeyBuilder key;
-    key.AddPtr(layout);
-
-    nvrhi::BindingSetDesc desc;
+    // The binding set desc is the key, see BindingSetKey
+    BindingSetKey key;
+    key.layout = layout;
+    nvrhi::BindingSetDesc& desc = key.desc;
 
     // Constant buffers (volatile buffers need to be written at least once in every command list they're used in)
     for (ShaderProgramNVRHI::ConstantBuffer& cb : program->GetConstantBuffers())
@@ -804,8 +763,6 @@ nvrhi::IBindingSet* const RendererNVRHI::GetBindingSet(ShaderProgramNVRHI* const
             WriteConstantBuffer(commandList, cb);
 
         desc.bindings.push_back(nvrhi::BindingSetItem::ConstantBuffer(cb.nSlot, cb.pBuffer));
-        key.Add(cb.nSlot);
-        key.AddPtr(cb.pBuffer);
     }
 
     // Textures and samplers
@@ -853,19 +810,10 @@ nvrhi::IBindingSet* const RendererNVRHI::GetBindingSet(ShaderProgramNVRHI* const
 
         desc.bindings.push_back(nvrhi::BindingSetItem::Texture_SRV(smp.nTextureSlot, texture, format, subresources));
         desc.bindings.push_back(nvrhi::BindingSetItem::Sampler(smp.nSamplerSlot, sampler));
-
-        key.Add(smp.nTextureSlot);
-        key.AddPtr(texture);
-        key.Add((unsigned long long)format);
-        key.Add((unsigned long long)subresources.baseMipLevel | ((unsigned long long)subresources.numMipLevels << 32));
-        key.Add(smp.nSamplerSlot);
-        key.AddPtr(sampler);
     }
 
-    const unsigned long long hash = key.GetHash();
-
-    auto it = m_tBindingSetCache.find(hash);
-    if (it != m_tBindingSetCache.end() && it->second.key == key.key)
+    auto it = m_tBindingSetCache.find(key);
+    if (it != m_tBindingSetCache.end())
     {
         it->second.lastUsedFrame = m_nFrameIndex;
         return it->second.handle;
@@ -874,10 +822,7 @@ nvrhi::IBindingSet* const RendererNVRHI::GetBindingSet(ShaderProgramNVRHI* const
     nvrhi::BindingSetHandle bindingSet = m_pDevice->createBindingSet(desc, layout);
     assert(bindingSet);
 
-    CacheEntry<nvrhi::BindingSetHandle>& entry = m_tBindingSetCache[hash];
-    entry.key = key.key;
-    entry.handle = bindingSet;
-    entry.lastUsedFrame = m_nFrameIndex;
+    m_tBindingSetCache.emplace(std::move(key), CacheEntry<nvrhi::BindingSetHandle>{ bindingSet, m_nFrameIndex });
 
     return bindingSet;
 }
@@ -888,26 +833,20 @@ nvrhi::IGraphicsPipeline* const RendererNVRHI::GetGraphicsPipeline(
 {
     RenderStateNVRHI* const rsm = static_cast<RenderStateNVRHI*>(m_pRenderStateManager);
 
-    KeyBuilder key;
-    key.AddPtr(vs->GetShaderNVRHI());
-    key.AddPtr(ps->GetShaderNVRHI());
-    key.AddPtr(inputLayout);
-    key.AddPtr(vs->GetBindingLayout());
-    key.AddPtr(ps->GetBindingLayout());
-    key.Add(fbInfo.colorFormats.size());
-    for (const nvrhi::Format fmt : fbInfo.colorFormats)
-        key.Add((unsigned long long)fmt);
-    key.Add((unsigned long long)fbInfo.depthFormat);
-    key.Add(fbInfo.sampleCount);
-    key.Add(rsm->GetRenderStateHash());
-    // Emulated alpha channels have the same formats as real ones (e.g. BGRA8 for X8R8G8B8), see IsAlphaEmulated()
-    const unsigned int alphaEmulatedTargets = GetAlphaEmulatedTargetMask();
-    key.Add(alphaEmulatedTargets);
+    // Everything the pipeline is created from, see PipelineKey
+    PipelineKey key;
+    key.vs = vs->GetShaderNVRHI();
+    key.ps = ps->GetShaderNVRHI();
+    key.inputLayout = inputLayout;
+    key.vsBindingLayout = vs->GetBindingLayout();
+    key.psBindingLayout = ps->GetBindingLayout();
+    key.framebufferInfo = fbInfo;
+    key.renderState = rsm->GetRenderStateKey();
+    key.alphaEmulatedTargets = GetAlphaEmulatedTargetMask();
+    const unsigned int alphaEmulatedTargets = key.alphaEmulatedTargets;
 
-    const unsigned long long hash = key.GetHash();
-
-    auto it = m_tPipelineCache.find(hash);
-    if (it != m_tPipelineCache.end() && it->second.key == key.key)
+    auto it = m_tPipelineCache.find(key);
+    if (it != m_tPipelineCache.end())
     {
         it->second.lastUsedFrame = m_nFrameIndex;
         return it->second.handle;
@@ -941,10 +880,7 @@ nvrhi::IGraphicsPipeline* const RendererNVRHI::GetGraphicsPipeline(
     nvrhi::GraphicsPipelineHandle pipeline = m_pDevice->createGraphicsPipeline(desc, fbInfo);
     assert(pipeline);
 
-    CacheEntry<nvrhi::GraphicsPipelineHandle>& entry = m_tPipelineCache[hash];
-    entry.key = key.key;
-    entry.handle = pipeline;
-    entry.lastUsedFrame = m_nFrameIndex;
+    m_tPipelineCache.emplace(std::move(key), CacheEntry<nvrhi::GraphicsPipelineHandle>{ pipeline, m_nFrameIndex });
 
     return pipeline;
 }

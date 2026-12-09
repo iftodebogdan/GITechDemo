@@ -13,45 +13,10 @@ namespace
     // units of the minimum resolvable difference of the depth buffer (2^-24 for 24 bit depth buffers, which are
     // the only depth buffers used by this backend; see PF_D24S8 and PF_INTZ in MappingsNVRHI.cpp)
     const float DEPTH_BIAS_SCALE = 16777216.f;
-
-    struct RenderStateKey
-    {
-        unsigned char   blendEnable;
-        unsigned char   srcBlend;
-        unsigned char   dstBlend;
-        unsigned char   cullMode;
-        unsigned char   zEnable;
-        unsigned char   zFunc;
-        unsigned char   zWrite;
-        unsigned char   colorWriteMask;
-        unsigned char   stencilEnable;
-        unsigned char   stencilFunc;
-        unsigned char   stencilMask;
-        unsigned char   stencilWriteMask;
-        unsigned char   stencilFail;
-        unsigned char   stencilZFail;
-        unsigned char   stencilPass;
-        unsigned char   fillMode;
-        int             depthBias;
-        float           slopeScaledDepthBias;
-    };
-
-    unsigned long long HashBytes(const void* const data, const size_t size)
-    {
-        // FNV-1a
-        unsigned long long hash = 14695981039346656037ull;
-        const unsigned char* const bytes = (const unsigned char*)data;
-        for (size_t i = 0; i < size; i++)
-        {
-            hash ^= bytes[i];
-            hash *= 1099511628211ull;
-        }
-        return hash;
-    }
 }
 
 RenderStateNVRHI::RenderStateNVRHI()
-    : m_nRenderStateHash(0)
+    : m_tRenderStateKey()
     , m_nStencilRef(0)
     , m_bScissorRectSet(false)
 {
@@ -129,8 +94,7 @@ const bool RenderStateNVRHI::Flush()
     const bool depthEnabled = m_eZEnabled != ZB_DISABLED;
     const int depthBias = (int)(m_fDepthBias * DEPTH_BIAS_SCALE);
 
-    RenderStateKey key;
-    memset(&key, 0, sizeof(key)); // Make sure the padding is deterministic, since the key is hashed
+    RenderStateKey key = {};
     key.blendEnable = m_bColorBlendEnabled;
     key.srcBlend = (unsigned char)srcBlend;
     key.dstBlend = (unsigned char)dstBlend;
@@ -150,7 +114,7 @@ const bool RenderStateNVRHI::Flush()
     key.depthBias = depthBias;
     key.slopeScaledDepthBias = m_fSlopeScaledDepthBias;
 
-    m_nRenderStateHash = HashBytes(&key, sizeof(key));
+    m_tRenderStateKey = key;
 
     // Blend state (D3D9 applies the same blending and color write mask to all render targets)
     nvrhi::BlendState::RenderTarget blendRT;

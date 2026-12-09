@@ -13,6 +13,7 @@
 #include <nvrhi/nvrhi.h>
 
 #include "Renderer.h"
+#include "RenderStateNVRHI.h"
 #include "ShaderCompilerNVRHI.h"
 #include "ShaderProgramNVRHI.h"
 
@@ -306,18 +307,115 @@ namespace Synesthesia3D
         nvrhi::SamplerHandle m_pMipGenSampler;
         std::unordered_map<unsigned long long, nvrhi::GraphicsPipelineHandle> m_tMipGenPipelineCache;
 
-        // Caches
+        // Caches. Like Donut's (e.g. CommonRenderPasses::PsoCacheKey), each one is keyed by a struct with == and a hash,
+        // so lookups are exact: unordered_map compares the keys whose hashes collide. NVRHI provides == and std::hash
+        // for BindingSetDesc and FramebufferInfo, but not for SamplerDesc or the raster and depth-stencil states.
+        // The raw pointers in the keys stay valid as long as the cached objects exist, since those reference them.
         template<typename T>
         struct CacheEntry
         {
-            std::vector<unsigned long long> key;   // Full key, to protect against hash collisions
-            T                               handle;
-            unsigned long long              lastUsedFrame;
+            T                   handle;
+            unsigned long long  lastUsedFrame;
         };
 
-        std::unordered_map<unsigned long long, nvrhi::SamplerHandle> m_tSamplerCache;
-        std::unordered_map<unsigned long long, CacheEntry<nvrhi::GraphicsPipelineHandle>> m_tPipelineCache;
-        std::unordered_map<unsigned long long, CacheEntry<nvrhi::BindingSetHandle>> m_tBindingSetCache;
+        struct BindingSetKey
+        {
+            nvrhi::BindingSetDesc   desc;
+            nvrhi::IBindingLayout*  layout = nullptr;
+
+            bool operator==(const BindingSetKey& other) const { return layout == other.layout && desc == other.desc; }
+
+            struct Hash
+            {
+                size_t operator()(const BindingSetKey& key) const
+                {
+                    // Like Donut's BindingCache
+                    size_t hash = 0;
+                    nvrhi::hash_combine(hash, key.desc);
+                    nvrhi::hash_combine(hash, key.layout);
+                    return hash;
+                }
+            };
+        };
+
+        struct PipelineKey
+        {
+            nvrhi::IShader*         vs = nullptr;
+            nvrhi::IShader*         ps = nullptr;
+            nvrhi::IInputLayout*    inputLayout = nullptr;
+            nvrhi::IBindingLayout*  vsBindingLayout = nullptr;
+            nvrhi::IBindingLayout*  psBindingLayout = nullptr;
+            nvrhi::FramebufferInfo  framebufferInfo;
+            RenderStateKey          renderState = {};
+            unsigned int            alphaEmulatedTargets = 0; // Emulated alpha channels have the same formats as real ones (see IsAlphaEmulated())
+
+            bool operator==(const PipelineKey& other) const
+            {
+                return vs == other.vs && ps == other.ps && inputLayout == other.inputLayout
+                    && vsBindingLayout == other.vsBindingLayout && psBindingLayout == other.psBindingLayout
+                    && framebufferInfo == other.framebufferInfo && renderState == other.renderState
+                    && alphaEmulatedTargets == other.alphaEmulatedTargets;
+            }
+
+            struct Hash
+            {
+                size_t operator()(const PipelineKey& key) const
+                {
+                    size_t hash = 0;
+                    nvrhi::hash_combine(hash, key.vs);
+                    nvrhi::hash_combine(hash, key.ps);
+                    nvrhi::hash_combine(hash, key.inputLayout);
+                    nvrhi::hash_combine(hash, key.vsBindingLayout);
+                    nvrhi::hash_combine(hash, key.psBindingLayout);
+                    nvrhi::hash_combine(hash, key.framebufferInfo);
+                    nvrhi::hash_combine(hash, key.renderState);
+                    nvrhi::hash_combine(hash, key.alphaEmulatedTargets);
+                    return hash;
+                }
+            };
+        };
+
+        struct SamplerKey
+        {
+            nvrhi::SamplerDesc desc;
+
+            bool operator==(const SamplerKey& other) const
+            {
+                const nvrhi::SamplerDesc& a = desc;
+                const nvrhi::SamplerDesc& b = other.desc;
+                return a.borderColor == b.borderColor && a.maxAnisotropy == b.maxAnisotropy && a.mipBias == b.mipBias
+                    && a.minFilter == b.minFilter && a.magFilter == b.magFilter && a.mipFilter == b.mipFilter
+                    && a.addressU == b.addressU && a.addressV == b.addressV && a.addressW == b.addressW
+                    && a.reductionType == b.reductionType;
+            }
+
+            struct Hash
+            {
+                size_t operator()(const SamplerKey& key) const
+                {
+                    const nvrhi::SamplerDesc& d = key.desc;
+                    size_t hash = 0;
+                    nvrhi::hash_combine(hash, d.borderColor.r);
+                    nvrhi::hash_combine(hash, d.borderColor.g);
+                    nvrhi::hash_combine(hash, d.borderColor.b);
+                    nvrhi::hash_combine(hash, d.borderColor.a);
+                    nvrhi::hash_combine(hash, d.maxAnisotropy);
+                    nvrhi::hash_combine(hash, d.mipBias);
+                    nvrhi::hash_combine(hash, d.minFilter);
+                    nvrhi::hash_combine(hash, d.magFilter);
+                    nvrhi::hash_combine(hash, d.mipFilter);
+                    nvrhi::hash_combine(hash, d.addressU);
+                    nvrhi::hash_combine(hash, d.addressV);
+                    nvrhi::hash_combine(hash, d.addressW);
+                    nvrhi::hash_combine(hash, d.reductionType);
+                    return hash;
+                }
+            };
+        };
+
+        std::unordered_map<SamplerKey, nvrhi::SamplerHandle, SamplerKey::Hash> m_tSamplerCache;
+        std::unordered_map<PipelineKey, CacheEntry<nvrhi::GraphicsPipelineHandle>, PipelineKey::Hash> m_tPipelineCache;
+        std::unordered_map<BindingSetKey, CacheEntry<nvrhi::BindingSetHandle>, BindingSetKey::Hash> m_tBindingSetCache;
 
         std::vector<nvrhi::TextureHandle> m_RhiSwapChainBuffers;
 
