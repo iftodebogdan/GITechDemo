@@ -989,6 +989,22 @@ const PixelFormat RendererNVRHIVulkan::GetBackBufferFormat() const
     return m_eSwapChainFormat == nvrhi::Format::BGRA8_UNORM ? PF_A8R8G8B8 : PF_A8B8G8R8;
 }
 
+#if NVRHI_VULKAN_EMULATE_X8_FORMATS
+const nvrhi::Format RendererNVRHIVulkan::GetTextureFormatNVRHI(const PixelFormat pixelFormat) const
+{
+    // Vulkan has no X8 formats (NVRHI converts BGRX8_UNORM to VK_FORMAT_UNDEFINED), see NVRHI_VULKAN_EMULATE_X8_FORMATS
+    if (pixelFormat == PF_X8R8G8B8)
+        return nvrhi::Format::BGRA8_UNORM;
+
+    return RendererNVRHI::GetTextureFormatNVRHI(pixelFormat);
+}
+
+const bool RendererNVRHIVulkan::IsAlphaEmulated(const PixelFormat pixelFormat) const
+{
+    return pixelFormat == PF_X8R8G8B8;
+}
+#endif
+
 ////////////////////////////////////////
 // Frames
 

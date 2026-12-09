@@ -25,6 +25,10 @@ namespace Synesthesia3D
         // are (re)created on demand, since the underlying textures may be recreated (e.g. on resolution change).
         nvrhi::IFramebuffer* const GetFramebuffer(const bool srgb);
 
+        // Bit i is set if the framebuffers' color attachment i has an emulated alpha channel (see
+        // RendererNVRHI::IsAlphaEmulated()). Attachment indices skip the dummy color buffers, like CreateFramebuffers().
+        const unsigned int GetAlphaEmulatedAttachmentMask() const;
+
     protected:
         RenderTargetNVRHI(const unsigned int targetCount, PixelFormat pixelFormat,
             const unsigned int width, const unsigned int height, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat);

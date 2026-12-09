@@ -94,13 +94,10 @@ const bool RenderStateNVRHI::Flush()
 {
     if (m_bAlphaTestEnabled)
     {
-        // Alpha testing is not supported by modern APIs. Use clip() in the pixel shader instead.
-        static bool bWarned = false;
-        if (!bWarned)
-        {
-            S3D_DBGPRINT("Warning: alpha testing is not supported by the NVRHI backend\n");
-            bWarned = true;
-        }
+        // Alpha testing is not supported by modern APIs (it would be silently ignored). Use clip() in the pixel
+        // shader instead, as GITechDemo does (DepthPassAlphaTest.hlsl).
+        S3D_DBGPRINT("Error: alpha testing (RenderState::SetAlphaTestEnabled()) is not supported by the NVRHI backends, use clip() in the pixel shader\n");
+        assert(false);
     }
 
     assert(m_eZEnabled != ZB_USEW); // W-buffering is not supported

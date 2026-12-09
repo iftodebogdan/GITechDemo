@@ -160,6 +160,14 @@ namespace Synesthesia3D
         // Also used to tolerate the errors that a lost device causes (see GetMessageCallback()).
         virtual const bool IsDeviceLost() const { return false; }
 
+        // The NVRHI format of a pixel format's textures (by default, PixelFormatNVRHI). Backends can store formats they
+        // don't support in another format, e.g. RendererNVRHIVulkan with NVRHI_VULKAN_EMULATE_X8_FORMATS.
+        virtual const nvrhi::Format GetTextureFormatNVRHI(const PixelFormat pixelFormat) const;
+        // Whether the pixel format has no alpha channel, but is stored in a format with one (see GetTextureFormatNVRHI()).
+        // Its alpha then reads as 1, like on D3D9/DXGI: uploads set it to 1 (TextureNVRHI), render targets are cleared
+        // with an alpha of 1 (Clear()), and pipelines don't write it (GetGraphicsPipeline()).
+        virtual const bool IsAlphaEmulated(const PixelFormat pixelFormat) const { return false; }
+
     protected:
         // Receives NVRHI's messages (prints them, and asserts on errors), see nvrhi::IMessageCallback
         static nvrhi::IMessageCallback* const GetMessageCallback();
@@ -248,6 +256,9 @@ namespace Synesthesia3D
 
         // Recreates the GPU resources of render targets which are sized relative to the back buffer
         void RebindDynamicRenderTargets();
+
+        // Bit i is set if color attachment i of the active framebuffer has an emulated alpha channel (see IsAlphaEmulated())
+        const unsigned int GetAlphaEmulatedTargetMask() const;
 
         void CreateInternalResources();
 

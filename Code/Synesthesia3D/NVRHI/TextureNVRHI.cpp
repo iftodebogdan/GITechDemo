@@ -13,6 +13,15 @@ using namespace Synesthesia3D;
 namespace
 {
     std::atomic<unsigned long long> g_nTextureResourceIdCounter(0);
+
+    // Whether the device caps list the pixel format for this texture type and usage (see RendererNVRHI::CheckDeviceCaps())
+    const bool IsFormatSupported(const PixelFormat pixelFormat, const TextureType texType, const BufferUsage usage)
+    {
+        for (const DeviceCaps::SupportedPixelFormat& spf : Renderer::GetInstance()->GetDeviceCaps().arrSupportedPixelFormats)
+            if (spf.ePixelFormat == pixelFormat && spf.eTextureType == texType && spf.eResourceUsage == usage)
+                return true;
+        return false;
+    }
 }
 
 TextureNVRHI::TextureNVRHI(
@@ -86,7 +95,7 @@ void TextureNVRHI::Unlock()
 
 const nvrhi::Format TextureNVRHI::GetFormatNVRHI(const bool srgb) const
 {
-    const nvrhi::Format fmt = PixelFormatNVRHI[GetPixelFormat()];
+    const nvrhi::Format fmt = RendererNVRHI::GetInstance()->GetTextureFormatNVRHI(GetPixelFormat());
     return srgb ? GetSRGBFormatNVRHI(fmt) : fmt;
 }
 
@@ -128,6 +137,18 @@ void TextureNVRHI::UploadMip(nvrhi::ICommandList* const commandList, const CubeF
         depthPitch = rowPitch * height;
         commandList->writeTexture(m_pTexture, arraySlice, mip, expanded.data(), rowPitch, depthPitch);
     }
+    else if (RendererNVRHI::GetInstance()->IsAlphaEmulated(GetPixelFormat()))
+    {
+        // X8 formats stored in formats with alpha (see RendererNVRHI::IsAlphaEmulated()): the X byte becomes an alpha
+        // of 1, like the alpha that D3D9/DXGI read from X8 formats
+        assert(GetBytesPerPixel(GetPixelFormat()) == 4);
+        std::vector<s3dByte> opaque(data, data + width * height * depth * 4u);
+        for (unsigned int i = 0, n = width * height * depth; i < n; i++)
+            opaque[i * 4u + 3] = 0xFF;
+        rowPitch = width * 4u;
+        depthPitch = rowPitch * height;
+        commandList->writeTexture(m_pTexture, arraySlice, mip, opaque.data(), rowPitch, depthPitch);
+    }
     else
     {
         rowPitch = width * GetBytesPerPixel(GetPixelFormat());
@@ -167,7 +188,17 @@ void TextureNVRHI::Bind()
     if (m_pTexture)
         return;
 
-    const nvrhi::Format format = PixelFormatNVRHI[GetPixelFormat()];
+    // Textures loaded from files keep the pixel format stored in the file, without Texture::ValidatePixelFormat()
+    // (see ResourceSerialization.cpp), so an unsupported format would only fail here. E.g. Vulkan has no X8 formats
+    // (PF_X8R8G8B8), unless NVRHI_VULKAN_EMULATE_X8_FORMATS is enabled (see RendererNVRHIVulkan.h).
+    if (!IsFormatSupported(GetPixelFormat(), GetTextureType(), m_eBufferUsage))
+    {
+        S3D_DBGPRINT("Error: pixel format %s isn't supported by %s for this texture type and usage (%s)\n",
+            Renderer::GetEnumString(GetPixelFormat()), renderContext->GetAPIName(), GetSourceFile().c_str());
+        assert(false);
+    }
+
+    const nvrhi::Format format = renderContext->GetTextureFormatNVRHI(GetPixelFormat());
     const nvrhi::FormatInfo& formatInfo = nvrhi::getFormatInfo(format);
     const bool isDepthStencil = formatInfo.hasDepth || formatInfo.hasStencil;
     const bool isRenderTarget = IsRenderTarget() || IsDepthStencil();

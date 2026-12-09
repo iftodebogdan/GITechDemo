@@ -31,6 +31,8 @@ The app must have been built for the given configuration (x64). Outputs go to `O
 
 Screenshots use `PrintWindow` with `PW_RENDERFULLCONTENT`, which only works for flip-model swap chains (the NVRHI backends). D3D9 windows come out blank.
 
+At the console session, Vulkan windows that cover the whole display can come out black in both screenshots (seen in Release builds, NVIDIA), although they're rendered correctly on screen. Use `-ResizeSeconds` (with `-ShotSeconds` after it) to take the screenshot of a smaller window.
+
 ## events.ps1
 
 Lists the draw/clear events (with their global IDs) under a profile marker in a PIX event list. Use a Profile build, which has the markers.

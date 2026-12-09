@@ -25,7 +25,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 - **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far the only `Base/` changes made for the port are in `ResourceData.h`: enabling `ENABLE_NVRHI_D3D11` and `ENABLE_NVRHI_VULKAN`, and an `API_MAX` value at the end of `Synesthesia3D::API` (requested by the owner).
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
 - **Client/shader changes** are kept to a minimum and must stay D3D9-compatible. They are listed explicitly in each section.
-- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (done, including real-TDR recovery tests on D3D11 and D3D12) > **NVRHI Vulkan backend (in progress, see "Vulkan backend plan" below)**. The owner prefers focused iterations over large unrelated changes at once, and **reviews every step before it is committed**: finish a step, report, and wait for the go-ahead.
+- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (done, including real-TDR recovery tests on D3D11 and D3D12) > NVRHI Vulkan backend (done, see "Vulkan backend plan" below) > stability pass (done: long-run, alt-tab, device removal during loading, asserts on unsupported formats and features). The owner prefers focused iterations over large unrelated changes at once, and **reviews every step before it is committed**: finish a step, report, and wait for the go-ahead.
 - **Vulkan backend plan** (agreed with the owner; one commit per step):
   1. Vendor DXC (with SPIR-V code generation), the Khronos validation layer and SPIRV-Reflect under `External/`, so that a GitHub checkout needs no Vulkan SDK. **Done**, see "Vendor DXC, the Vulkan validation layer and SPIRV-Reflect".
   2. Shaders that DXC can compile, still D3D9-compatible. **Done**, see "Shaders compile with DXC: client texture sampling layer, real 1D textures".
@@ -180,14 +180,14 @@ Key design points (details in the history sections):
     - Details in "NVRHI Vulkan backend: device-lost recovery".
   - Exclusive fullscreen mode isn't supported: fullscreen requests stay windowed, with a warning.
   - No `D24S8` fallback: devices without `D24_UNORM_S8_UINT` (AMD) aren't handled (see the Vulkan plan in "Goal and constraints").
-  - It reports fewer supported pixel format/usage/texture type combinations than DXGI (290 vs 314). The client's resources all work; not investigated further.
-  - The harness's PrintWindow screenshots work for Vulkan windows too (tested over Remote Desktop). At the console, a Vulkan window covering the whole display (2560×1440) captures as black, with PrintWindow and the GDI screen grab alike: probably presented directly to the display, bypassing the compositor. Resize the window first (`-ResizeSeconds`).
+  - It reports fewer supported pixel format/usage/texture type combinations than DXGI (290 vs 314): no `B5G6R5`/`B5G5R5A1` render targets (NVIDIA driver), and no `PF_X8R8G8B8` at all (Vulkan has no X8 formats). Programmatically created textures fall back to another format; a texture file with an unsupported format asserts (see "Assert on unsupported texture formats and features"). X8 can optionally be emulated with `NVRHI_VULKAN_EMULATE_X8_FORMATS` (`RendererNVRHIVulkan.h`, off by default).
+  - The harness's PrintWindow screenshots work for Vulkan windows too (tested over Remote Desktop). At the console, a Vulkan window covering the whole display (2560×1440) captures as black, with PrintWindow and the GDI screen grab alike: probably presented directly to the display, bypassing the compositor. Seen in Release builds; Debug builds captured correctly. Resize the window first (`-ResizeSeconds`).
   - VLD reports 5 leaks in Debug, all OS COM allocations (`ole32.dll`, `combase.dll`), like the D3D ones.
 - **D3D11:** exclusive fullscreen comes from the shared DXGI code. Entering it and the Alt+Tab round trip have been tested on D3D11; leaving it and display mode changes (e.g. 1920×1080) only on D3D12. Device removal recovery has been tested on D3D11 and D3D12 with real TDRs (`dxcap -forcetdr`).
 - **D3D11 frame pacing** uses `SetMaximumFrameLatency()`, so Present blocks when too many frames are queued. It doesn't use a frame latency waitable object, because DXGI refuses exclusive fullscreen for swap chains created with `DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT`.
 - GPU timings are affected by other applications using the GPU. When measuring, check that no other 3D application is running, e.g. with the `\GPU Engine(*engtype_3D)\Utilization Percentage` performance counters (`Get-Counter`). A background application caused periodic 2× GPU frame time spikes; see the GPU frame time spikes section in the history below.
-- `RenderTargetNVRHI::CopyColorBuffer()` asserts (unused by the client; would need a staging-texture readback).
-- Alpha test (`RenderState::SetAlphaTestEnabled`) only prints a warning. The client uses `clip()` instead.
+- `RenderTargetNVRHI::CopyColorBuffer()` isn't supported: it prints an error and asserts (unused by the client). D3D9's version is a synchronous readback that can be called mid-frame; matching that isn't worth it (see "Assert on unsupported texture formats and features"). For a CPU copy of a render target, copy it to a staging texture and read that back.
+- Alpha test (`RenderState::SetAlphaTestEnabled(true)`) isn't supported: drawing with it enabled prints an error and asserts, instead of silently ignoring it. The client uses `clip()` instead.
 - `VAT_SHORT2/4` vertex attributes assert (D3D9 expands them to float; there's no DXGI equivalent).
 - NVRHI derives D3D12 semantic indices from attribute array positions; non-contiguous semantic indices assert (see `VertexFormatNVRHI.cpp`).
 - Visual parity with D3D9: confirmed by the owner on a side-by-side capture of the same frame (see "Status" above). Both backends are equally dark in the shadows. That's exposure/colour grading tuning, to be revisited later, not a port issue.
@@ -1835,3 +1835,88 @@ Documentation only, no code changes.
 - **D3D12 Profile:** the same sequence ran with no crash. Profile doesn't log the renderer's messages, and the display mode didn't visibly change (fullscreen at the desktop's 2560×1440), so the Debug runs are the meaningful ones.
 - **Vulkan:** fullscreen requests stay windowed (with the "not supported" warning), so Alt+Tab is a plain window focus change. That run was invalid anyway: another application had the focus when it started, so the two Alt+Tabs switched to the app and away again.
 
+
+---
+
+## Assert on unsupported texture formats and features
+
+```
+Assert on unsupported texture formats and features
+
+Textures loaded from files keep the pixel format stored in the file,
+without the format fallback that programmatically created textures
+get. On Vulkan, which has no equivalent of the X8R8G8B8 format, such a
+texture would silently fail to be created.
+
+Creating a texture now reports an error and asserts if the device
+doesn't support its pixel format for its texture type and usage.
+Drawing with alpha testing enabled, which the NVRHI backends can't do,
+now asserts too, instead of printing a warning once.
+
+Vulkan can optionally emulate the X8R8G8B8 format with a compile time
+switch, off by default. Textures and render targets then behave as if
+their alpha channel was always 1, like on Direct3D.
+```
+
+### Why Vulkan reports 290 combinations instead of 314
+
+Found by logging `QueryFormatSupport()` per pixel format on D3D12, D3D11 and Vulkan (temporary). The 24 missing combinations:
+
+| Pixel format | D3D11/D3D12 | Vulkan | Missing |
+|---|---|---|---|
+| `PF_R5G6B5`, `PF_A1R5G5B5` (`B5G6R5_UNORM`, `B5G5R5A1_UNORM`) | sampled + render target | sampled only (no colour attachment support in the NVIDIA driver) | 2 formats × 4 texture types = 8 |
+| `PF_X8R8G8B8` (`BGRX8_UNORM`) | everything | nothing: Vulkan has no X8 formats, and NVRHI converts `BGRX8_UNORM` to `VK_FORMAT_UNDEFINED` | 4 texture types × 4 usages = 16 |
+
+- Vulkan also reports 3D support for `D24S8`, which adds nothing: depth-stencil combinations are 2D only.
+- Programmatically created textures are fine: `Texture::ValidatePixelFormat()` (Base, at construction) replaces an unsupported format with a supported one, e.g. `PF_X8R8G8B8` with a 32 bit format with alpha.
+- **Textures loaded from files** skip that: the deserialization (`ResourceSerialization.cpp`) reads the pixel format from the file. On Vulkan, a `PF_X8R8G8B8` texture file would fail to be created. None of the current data uses X8; the client's `SceneGeometryPass` allows it for diffuse textures.
+- **No emulation by default:** mapping X8 to `BGRA8` on Vulkan and forcing alpha to 1 on upload is enough for sampled textures. An X8 render target, though, would then store the alpha written by shaders, unlike on D3D9/DXGI, where it's ignored; with destination alpha blending, that would differ silently. At the owner's request, unsupported formats assert, and the emulation, including render targets, is an opt-in switch (see "Optional X8 emulation on Vulkan" below).
+
+### Change (`TextureNVRHI::Bind()`)
+
+- Before creating the texture, it checks that the device caps (`DeviceCaps::arrSupportedPixelFormats`, see `RendererNVRHI::CheckDeviceCaps()`) list its pixel format for its texture type and usage. If not, it prints an error (format, backend, source file) and asserts.
+- That covers every backend, and every texture (resources, render targets, depth buffers). The creation is still attempted, so Release builds behave as before.
+
+### Other unsupported features
+
+- **Alpha test** (`RenderStateNVRHI::Flush()`): drawing with `RenderState::SetAlphaTestEnabled(true)` used to print a warning once and render without alpha testing. It now prints an error (use `clip()` in the pixel shader) and asserts at every draw. Nothing calls it with `true`: the client does its alpha testing with `clip()` (`DepthPassAlphaTest.hlsl`), and `RenderState::Reset()` only disables it.
+- **`RenderTarget::CopyColorBuffer()`** stays unsupported (owner's decision). It now prints an error before asserting, and the comment explains why: D3D9's version is a synchronous readback into the texture's CPU copy that can be called mid-frame. Matching that on NVRHI would mean submitting the frame command list early:
+  - rewriting the volatile constant buffers in the next command list (they're tracked per frame);
+  - splitting open profile markers;
+  - on Vulkan, waiting for the acquired swap chain image in the first submission of the frame instead of the last.
+  - The comment also names the alternative: copy to a staging texture (`copyTexture()`) and read that back (`mapStagingTexture()`).
+- The other unsupported features (`VAT_SHORT2/4`, non-contiguous semantic indices, W-buffering) already asserted.
+
+### Optional X8 emulation on Vulkan (`NVRHI_VULKAN_EMULATE_X8_FORMATS`)
+
+The switch is at the top of `RendererNVRHIVulkan.h`, set to `(0)`. When enabled, `PF_X8R8G8B8` is stored as `BGRA8_UNORM`, with an alpha that reads as 1 like D3D9/DXGI's X8 formats:
+- **Format**: `RendererNVRHI::GetTextureFormatNVRHI()` (new virtual, default: the `PixelFormatNVRHI` table) is the pixel format → NVRHI format mapping for textures, used by the device caps, texture creation and framebuffers. The Vulkan override maps X8 to `BGRA8`, so the device caps list X8 (306 combinations instead of 290) and the format check passes. The pixel format of the texture stays `PF_X8R8G8B8`.
+- **Which formats are emulated**: `RendererNVRHI::IsAlphaEmulated()` (new virtual, default: none; Vulkan override: X8).
+- **Uploads** (`TextureNVRHI::UploadMip()`): the X bytes are set to `0xFF` in a copy of the data.
+- **Render targets**: `RenderTargetNVRHI::GetAlphaEmulatedAttachmentMask()` gives the framebuffer attachments (dummy colour buffers skipped) with an emulated alpha. `RendererNVRHI::Clear()` clears those with an alpha of 1, and `GetGraphicsPipeline()` removes alpha from their colour write mask (the mask is part of the pipeline key, since emulated and real alpha targets have the same format). The back buffer is never emulated.
+- Limitation, documented at the switch: a render target that's drawn to without a clear first has an undefined alpha instead of 1.
+- Off, the code compiles out except for the two default hooks and the checks that call them: `IsAlphaEmulated()` returns false, so uploads, clears and pipelines behave as before.
+
+### Debug harness
+
+- README: the black screenshots of a Vulkan window covering the whole display (see "Known limitations / TODO") are now documented there too, with the workaround (`-ResizeSeconds` before the screenshot). The X8 tests below hit it again in Release builds, while the owner saw correct frames on screen; Debug builds captured correctly.
+
+### Testing
+
+- Debug, Profile and Release x64 build.
+- Debug runs on D3D12, D3D11 and Vulkan (with a resize): no format errors, no asserts (the alpha test one included), correct frames. So every texture, render target and depth buffer the client creates passes the check.
+- A temporary check of the lookup: `PF_X8R8G8B8` 2D textures are reported as unsupported on Vulkan and supported on D3D12.
+- X8 emulation (temporary test code, removed):
+  - A 4×4 X8 texture uploaded with X bytes of 0, and a 4×4 X8 render target cleared with an alpha of 0, both read back through staging textures:
+
+    | | Formats | Emulated mask | Texture bytes (B G R X/A) | Render target bytes |
+    |---|---|---|---|---|
+    | D3D12 | `BGRX8` | 0 | 10 20 30 0 | 153 102 51 0 |
+    | Vulkan, switch off | fallback to `PF_A8R8G8B8` | 0 | 10 20 30 0 | 153 102 51 0 |
+    | Vulkan, switch on | `PF_X8R8G8B8` stored as `BGRA8` | 1 | 10 20 30 **255** | 153 102 51 **255** |
+
+  - Pipelines, with the client's G-buffer RT0 temporarily changed to `PF_X8R8G8B8` (its alpha holds the specular intensity), read back after a frame on Vulkan (Release, 1296×759):
+    - `PF_A8R8G8B8`, control run: alpha from 12 to 255, with 143k pixels below 255;
+    - `PF_X8R8G8B8`, switch on: alpha 255 for all 983,664 pixels.
+  - Frame comparison of that X8 G-buffer, Vulkan (switch on) vs D3D12 (real `BGRX8`): mean difference 0.52, the same as the `PF_A8R8G8B8` baseline (0.64). It barely tells the two apart, though: X8 vs A8 only differs by 0.05 in this view.
+  - Debug Vulkan run with the switch on and the X8 G-buffer: no validation errors.

@@ -72,8 +72,34 @@ void RenderTargetNVRHI::Disable()
 
 void RenderTargetNVRHI::CopyColorBuffer(const unsigned int colorBufferIdx, Texture* texture)
 {
-    // Not used by the client yet. Would require a readback through a staging texture.
+    // Not supported on NVRHI. D3D9's version is a synchronous readback into the texture's CPU copy, which can be called
+    // in the middle of a frame. Matching that would mean submitting the frame command list early (re-writing the
+    // volatile constant buffers in the next command list, splitting open profile markers, and on Vulkan, waiting for
+    // the acquired swap chain image in the first submission). Not used by the client.
+    // For a CPU copy of a render target, copy it to a staging texture (nvrhi::ICommandList::copyTexture()) and read
+    // that back (nvrhi::IDevice::mapStagingTexture()) once the GPU has finished.
+    (void)colorBufferIdx;
+    (void)texture;
+    S3D_DBGPRINT("Error: RenderTarget::CopyColorBuffer() is not supported by the NVRHI backends\n");
     assert(false);
+}
+
+const unsigned int RenderTargetNVRHI::GetAlphaEmulatedAttachmentMask() const
+{
+    const RendererNVRHI* const renderer = RendererNVRHI::GetInstance();
+    unsigned int mask = 0;
+    unsigned int attachment = 0;
+    for (unsigned int i = 0; i < m_nTargetCount; i++)
+    {
+        const TextureNVRHI* const colorBufferTex = static_cast<const TextureNVRHI*>(m_pColorBuffer[i]);
+        if (!colorBufferTex || !colorBufferTex->GetTextureNVRHI())
+            continue; // Dummy color target (PF_NONE), not an attachment (see CreateFramebuffers())
+
+        if (renderer->IsAlphaEmulated(colorBufferTex->GetPixelFormat()))
+            mask |= 1u << attachment;
+        attachment++;
+    }
+    return mask;
 }
 
 const bool RenderTargetNVRHI::AreFramebuffersValid() const

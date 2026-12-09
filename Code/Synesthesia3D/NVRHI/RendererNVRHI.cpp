@@ -749,8 +749,14 @@ void RendererNVRHI::Clear(const Vec4f rgba, const float z, const unsigned int st
 
     const nvrhi::FramebufferDesc& desc = framebuffer->getDesc();
 
-    for (const nvrhi::FramebufferAttachment& attachment : desc.colorAttachments)
-        m_pImmediateGraphicsCommandList->clearTextureFloat(attachment.texture, attachment.subresources, nvrhi::Color(rgba[0], rgba[1], rgba[2], rgba[3]));
+    // Targets whose alpha channel is emulated (see IsAlphaEmulated()) are cleared with an alpha of 1
+    const unsigned int alphaEmulatedTargets = GetAlphaEmulatedTargetMask();
+    for (unsigned int i = 0; i < (unsigned int)desc.colorAttachments.size(); i++)
+    {
+        const nvrhi::FramebufferAttachment& attachment = desc.colorAttachments[i];
+        const float alpha = (alphaEmulatedTargets & (1u << i)) ? 1.f : rgba[3];
+        m_pImmediateGraphicsCommandList->clearTextureFloat(attachment.texture, attachment.subresources, nvrhi::Color(rgba[0], rgba[1], rgba[2], alpha));
+    }
 
     if (desc.depthAttachment.valid())
     {
@@ -878,6 +884,9 @@ nvrhi::IGraphicsPipeline* const RendererNVRHI::GetGraphicsPipeline(
     key.Add((unsigned long long)fbInfo.depthFormat);
     key.Add(fbInfo.sampleCount);
     key.Add(rsm->GetRenderStateHash());
+    // Emulated alpha channels have the same formats as real ones (e.g. BGRA8 for X8R8G8B8), see IsAlphaEmulated()
+    const unsigned int alphaEmulatedTargets = GetAlphaEmulatedTargetMask();
+    key.Add(alphaEmulatedTargets);
 
     const unsigned long long hash = key.GetHash();
 
@@ -894,6 +903,11 @@ nvrhi::IGraphicsPipeline* const RendererNVRHI::GetGraphicsPipeline(
     desc.VS = vs->GetShaderNVRHI();
     desc.PS = ps->GetShaderNVRHI();
     desc.renderState = rsm->GetRenderStateNVRHI();
+
+    // Emulated alpha channels aren't written, so that they keep reading as 1 (see IsAlphaEmulated())
+    for (unsigned int i = 0; i < nvrhi::c_MaxRenderTargets; i++)
+        if (alphaEmulatedTargets & (1u << i))
+            desc.renderState.blendState.targets[i].colorWriteMask = desc.renderState.blendState.targets[i].colorWriteMask & ~nvrhi::ColorMask::Alpha;
 
     // Without a depth buffer, D3D9 behaves as if depth testing is disabled
     if (fbInfo.depthFormat == nvrhi::Format::UNKNOWN)
@@ -1073,6 +1087,18 @@ void RendererNVRHI::GenerateMips(TextureNVRHI* const texture)
     m_pImmediateGraphicsCommandList->endMarker();
 }
 
+const nvrhi::Format RendererNVRHI::GetTextureFormatNVRHI(const PixelFormat pixelFormat) const
+{
+    return PixelFormatNVRHI[pixelFormat];
+}
+
+const unsigned int RendererNVRHI::GetAlphaEmulatedTargetMask() const
+{
+    // The back buffer is never emulated (see GetBackBufferFormat())
+    const RenderTargetNVRHI* const renderTarget = static_cast<const RenderTargetNVRHI*>(RenderTarget::GetActiveRenderTarget());
+    return renderTarget ? renderTarget->GetAlphaEmulatedAttachmentMask() : 0u;
+}
+
 void RendererNVRHI::CheckDeviceCaps()
 {
     // Feature level 11+ guarantees
@@ -1122,7 +1148,7 @@ void RendererNVRHI::CheckDeviceCaps()
         if (pf == PF_R8G8B8)
             continue;
 
-        const nvrhi::Format format = PixelFormatNVRHI[pf];
+        const nvrhi::Format format = GetTextureFormatNVRHI((PixelFormat)pf);
         const nvrhi::FormatInfo& formatInfo = nvrhi::getFormatInfo(format);
         const bool isDepthStencil = formatInfo.hasDepth || formatInfo.hasStencil;
         const unsigned int support = QueryFormatSupport(format);

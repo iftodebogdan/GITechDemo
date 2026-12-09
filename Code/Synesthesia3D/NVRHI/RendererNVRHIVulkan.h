@@ -16,6 +16,20 @@
 #include "RendererNVRHI.h"
 #include "VulkanPlatformNVRHI.h"
 
+/**
+ * @brief   Emulates the X8 pixel formats (PF_X8R8G8B8) on Vulkan, which has no formats without alpha.
+ *
+ * @details Off by default: textures with an X8 format then aren't supported on Vulkan (the device caps don't list them,
+ *          and creating one from a file asserts, see TextureNVRHI::Bind()).
+ *          When enabled, they're stored as BGRA8, with their alpha reading as 1 like on D3D9/DXGI:
+ *          - uploads set the alpha bytes to 0xFF (TextureNVRHI::UploadMip());
+ *          - render targets are cleared with an alpha of 1 (RendererNVRHI::Clear()), and pipelines don't write their
+ *            alpha (RendererNVRHI::GetGraphicsPipeline());
+ *          - see RendererNVRHI::GetTextureFormatNVRHI() and RendererNVRHI::IsAlphaEmulated().
+ *          A render target that's rendered to without being cleared first has an undefined alpha, rather than 1.
+ */
+#define NVRHI_VULKAN_EMULATE_X8_FORMATS (0)
+
 namespace Synesthesia3D
 {
     /**
@@ -71,6 +85,10 @@ namespace Synesthesia3D
         void SwapBuffers() override;
 
         const PixelFormat GetBackBufferFormat() const override;
+#if NVRHI_VULKAN_EMULATE_X8_FORMATS
+        const nvrhi::Format GetTextureFormatNVRHI(const PixelFormat pixelFormat) const override;
+        const bool IsAlphaEmulated(const PixelFormat pixelFormat) const override;
+#endif
         const char* const GetShaderTargetDefine() const override { return "NVRHI_VULKAN"; }
         const ShaderBytecodeFormat GetShaderBytecodeFormat() const override { return ShaderBytecodeFormat::SPIRV; }
 
