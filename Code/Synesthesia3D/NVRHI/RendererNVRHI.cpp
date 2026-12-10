@@ -11,6 +11,8 @@ using namespace Synesthesia3D;
 #include "renderdoc_app.h"
 #endif
 
+#include <nvrhi/utils.h>
+
 #include "ShaderCompilerNVRHI.h"
 
 #include "ResourceManagerNVRHI.h"
@@ -208,20 +210,23 @@ void RendererNVRHI::RecreateGPUResources()
 
 void RendererNVRHI::CreateInternalResources()
 {
+    // The internal resources are written once, and then only read. So, unlike the client's resources (which can be
+    // updated at any time, see TextureNVRHI and VertexBufferNVRHI), their states are permanent: NVRHI doesn't track them
+    // (cheaper on the CPU), but can't transition them anymore either. As in Donut, the command list is told which state
+    // they start in (beginTracking*State()) for the writes: Common for the textures (CommonRenderPasses; on Vulkan, an
+    // undefined layout), and the CopyDest state the buffer is created in (the vertex_buffer sample).
+
     // Dummy textures, bound to the texture slots for which no texture has been set
+    static const char* const dummyTextureNames[TT_MAX] = { "DummyTexture1D", "DummyTexture2D", "DummyTexture3D", "DummyTextureCube" };
     for (unsigned int tt = 0; tt < TT_MAX; tt++)
     {
         nvrhi::TextureDesc desc;
         desc.setWidth(1)
             .setHeight(1)
-            .setDepth(1)
             .setArraySize(tt == TT_CUBE ? 6 : 1)
-            .setMipLevels(1)
             .setFormat(nvrhi::Format::RGBA8_UNORM)
             .setDimension(TextureTypeNVRHI[tt])
-            .setDebugName("DummyTexture")
-            .setInitialState(nvrhi::ResourceStates::ShaderResource)
-            .setKeepInitialState(true);
+            .setDebugName(dummyTextureNames[tt]);
         m_pDummyTexture[tt] = m_pDevice->createTexture(desc);
         assert(m_pDummyTexture[tt]);
     }
@@ -231,8 +236,7 @@ void RendererNVRHI::CreateInternalResources()
     vbDesc.setByteSize(VertexFormatNVRHI::DummyVertexBufferSize)
         .setIsVertexBuffer(true)
         .setDebugName("ZeroVertexBuffer")
-        .setInitialState(nvrhi::ResourceStates::VertexBuffer)
-        .setKeepInitialState(true);
+        .setInitialState(nvrhi::ResourceStates::CopyDest);
     m_pZeroVertexBuffer = m_pDevice->createBuffer(vbDesc);
     assert(m_pZeroVertexBuffer);
 
@@ -240,11 +244,20 @@ void RendererNVRHI::CreateInternalResources()
         [this](nvrhi::ICommandList* commandList)
         {
             const unsigned char zeros[VertexFormatNVRHI::DummyVertexBufferSize] = {};
+
+            commandList->beginTrackingBufferState(m_pZeroVertexBuffer, nvrhi::ResourceStates::CopyDest);
             commandList->writeBuffer(m_pZeroVertexBuffer, zeros, sizeof(zeros));
+            commandList->setPermanentBufferState(m_pZeroVertexBuffer, nvrhi::ResourceStates::VertexBuffer);
 
             for (unsigned int tt = 0; tt < TT_MAX; tt++)
+            {
+                commandList->beginTrackingTextureState(m_pDummyTexture[tt], nvrhi::AllSubresources, nvrhi::ResourceStates::Common);
                 for (unsigned int slice = 0; slice < (tt == TT_CUBE ? 6u : 1u); slice++)
                     commandList->writeTexture(m_pDummyTexture[tt], slice, 0, zeros, 4, 4);
+                commandList->setPermanentTextureState(m_pDummyTexture[tt], nvrhi::ResourceStates::ShaderResource);
+            }
+
+            commandList->commitBarriers();
         }
     );
 
@@ -847,10 +860,7 @@ nvrhi::IGraphicsPipeline* const RendererNVRHI::GetGraphicsPipeline(
 
     auto it = m_tPipelineCache.find(key);
     if (it != m_tPipelineCache.end())
-    {
-        it->second.lastUsedFrame = m_nFrameIndex;
-        return it->second.handle;
-    }
+        return it->second;
 
     nvrhi::GraphicsPipelineDesc desc;
     desc.primType = nvrhi::PrimitiveType::TriangleList;
@@ -880,7 +890,7 @@ nvrhi::IGraphicsPipeline* const RendererNVRHI::GetGraphicsPipeline(
     nvrhi::GraphicsPipelineHandle pipeline = m_pDevice->createGraphicsPipeline(desc, fbInfo);
     assert(pipeline);
 
-    m_tPipelineCache.emplace(std::move(key), CacheEntry<nvrhi::GraphicsPipelineHandle>{ pipeline, m_nFrameIndex });
+    m_tPipelineCache.emplace(std::move(key), pipeline);
 
     return pipeline;
 }
@@ -1018,7 +1028,7 @@ void RendererNVRHI::GenerateMips(TextureNVRHI* const texture)
         pipeline = handle;
     }
 
-    m_pImmediateGraphicsCommandList->beginMarker("GenerateMips");
+    const nvrhi::utils::ScopedMarker marker(m_pImmediateGraphicsCommandList.Get(), "GenerateMips");
 
     for (unsigned int mip = 1; mip < mipCount; mip++)
     {
@@ -1035,8 +1045,6 @@ void RendererNVRHI::GenerateMips(TextureNVRHI* const texture)
         args.vertexCount = 3;
         m_pImmediateGraphicsCommandList->draw(args);
     }
-
-    m_pImmediateGraphicsCommandList->endMarker();
 }
 
 const nvrhi::Format RendererNVRHI::GetTextureFormatNVRHI(const PixelFormat pixelFormat) const

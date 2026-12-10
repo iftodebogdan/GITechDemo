@@ -414,7 +414,9 @@ namespace Synesthesia3D
         };
 
         std::unordered_map<SamplerKey, nvrhi::SamplerHandle, SamplerKey::Hash> m_tSamplerCache;
-        std::unordered_map<PipelineKey, CacheEntry<nvrhi::GraphicsPipelineHandle>, PipelineKey::Hash> m_tPipelineCache;
+        // Pipelines are kept for the lifetime of the device, like in Donut: unlike binding sets (see PurgeCaches()), they
+        // only depend on shaders, formats and states, of which there's a limited number, and they're expensive to create.
+        std::unordered_map<PipelineKey, nvrhi::GraphicsPipelineHandle, PipelineKey::Hash> m_tPipelineCache;
         std::unordered_map<BindingSetKey, CacheEntry<nvrhi::BindingSetHandle>, BindingSetKey::Hash> m_tBindingSetCache;
 
         std::vector<nvrhi::TextureHandle> m_RhiSwapChainBuffers;

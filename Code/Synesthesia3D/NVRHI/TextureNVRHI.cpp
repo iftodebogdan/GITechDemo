@@ -226,20 +226,16 @@ void TextureNVRHI::Bind()
         .setDepth(GetDepth())
         .setArraySize(GetTextureType() == TT_CUBE ? 6 : 1)
         .setMipLevels(GetMipCount())
-        .setSampleCount(1)
-        .setSampleQuality(0)
         .setFormat(format)
         .setDimension(TextureTypeNVRHI[GetTextureType()])
         .setDebugName(debugName)
         .setIsRenderTarget(isRenderTarget)
-        .setIsUAV(false)
         // Typeless resources allow for both linear and sRGB views (sRGB reads/writes are toggled at runtime)
         // and depth-stencil textures need to be typeless in order to be sampled
         .setIsTypeless(HasSRGBFormatNVRHI(format) || isDepthStencil)
-        .setIsVirtual(false)
-        .setInitialState(initialState)
-        .setKeepInitialState(true)
-        .setSharedResourceFlags(nvrhi::SharedResourceFlags::None);
+        // The texture returns to this state at the end of every command list it's used in (it can be written to at any
+        // time, see Update(), unlike the renderer's internal textures, whose state is permanent)
+        .enableAutomaticStateTracking(initialState);
 
     if (isRenderTarget)
     {

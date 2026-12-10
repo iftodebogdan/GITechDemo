@@ -5,6 +5,8 @@ using namespace Synesthesia3D;
 
 #if ENABLE_NVRHI
 
+#include <string>
+
 #include "RendererNVRHI.h"
 #include "MappingsNVRHI.h"
 
@@ -67,9 +69,8 @@ void IndexBufferNVRHI::Bind()
     indexBufferDesc
         .setByteSize(GetSize())
         .setIsIndexBuffer(true)
-        .setInitialState(nvrhi::ResourceStates::IndexBuffer)
-        .setKeepInitialState(true)
-        .setDebugName("IndexBufferNVRHI");
+        .setDebugName("IndexBuffer (" + std::to_string(GetElementCount()) + " indices)")
+        .enableAutomaticStateTracking(nvrhi::ResourceStates::IndexBuffer);
     m_pIndexBuffer = RendererNVRHI::GetInstance()->GetDevice()->createBuffer(indexBufferDesc);
     // Fails if the device was removed: the buffer stays unbound until the device is recreated (Update() checks for it)
     assert(m_pIndexBuffer || RendererNVRHI::GetInstance()->IsDeviceLost());

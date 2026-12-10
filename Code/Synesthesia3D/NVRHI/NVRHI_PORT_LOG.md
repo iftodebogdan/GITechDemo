@@ -25,7 +25,7 @@ It is written so that a new session (human or AI) can pick up the work without r
 - **Where changes go:** `Code/Synesthesia3D/NVRHI/`. `Code/Synesthesia3D/Base/` (the abstract API, fully documented in its headers) only under exceptional circumstances and only if D3D9 compatibility is guaranteed. So far the only `Base/` changes made for the port are in `ResourceData.h`: enabling `ENABLE_NVRHI_D3D11` and `ENABLE_NVRHI_VULKAN`, and an `API_MAX` value at the end of `Synesthesia3D::API` (requested by the owner).
 - **Do not modify `Code/Synesthesia3D/External/NVRHI`:** it is prebuilt (`External/NVRHI/bin`, `lib`) and the owner wants to stay on baseline NVRHI. Work around NVRHI limitations in the backend and `assert` where the workaround can't cover a case.
 - **Client/shader changes** are kept to a minimum and must stay D3D9-compatible. They are listed explicitly in each section.
-- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (done, including real-TDR recovery tests on D3D11 and D3D12) > NVRHI Vulkan backend (done, see "Vulkan backend plan" below) > stability pass (done: long-run, alt-tab, device removal during loading, asserts on unsupported formats and features). The owner prefers focused iterations over large unrelated changes at once, and **reviews every step before it is committed**: finish a step, report, and wait for the go-ahead.
+- **Priorities:** GPU profiler timings (done) > window resize polish (done) > exclusive fullscreen (done) > device removal/TDR recovery (done) > NVRHI D3D11 backend (done, including real-TDR recovery tests on D3D11 and D3D12) > NVRHI Vulkan backend (done, see "Vulkan backend plan" below) > stability pass (done: long-run, alt-tab, device removal during loading, asserts on unsupported formats and features) > review against NVIDIA's Donut framework and samples (done: "Fixes found by comparing with Donut", "Donut-style cache keys", "Compile time switch for GPU-based validation", "NVRHI idioms from Donut"). The owner prefers focused iterations over large unrelated changes at once, and **reviews every step before it is committed**: finish a step, report, and wait for the go-ahead.
 - **Vulkan backend plan** (agreed with the owner; one commit per step):
   1. Vendor DXC (with SPIR-V code generation), the Khronos validation layer and SPIRV-Reflect under `External/`, so that a GitHub checkout needs no Vulkan SDK. **Done**, see "Vendor DXC, the Vulkan validation layer and SPIRV-Reflect".
   2. Shaders that DXC can compile, still D3D9-compatible. **Done**, see "Shaders compile with DXC: client texture sampling layer, real 1D textures".
@@ -2082,3 +2082,42 @@ in Debug builds by default.
 - Debug, Profile and Release x64 build without warnings.
 - D3D12 Debug, default: "Info: GPU-based validation enabled", and the debug layer's "GPU-Based Validation is enabled" startup message; the client applied its display mode after the first frame at 27.9 s.
 - D3D12 Debug, switch temporarily set to `(0)`: neither message, the display mode applied at 3.0 s, no debug layer messages.
+
+## NVRHI idioms from Donut
+
+```
+Use NVRHI's idioms for resource states, markers and debug names
+
+The renderer's internal resources (the dummy textures and the zero
+vertex buffer) are only written once, so their states are now
+permanent, as in Donut: NVRHI no longer tracks them. The client's
+resources keep the automatic state tracking, now set up with NVRHI's
+enableAutomaticStateTracking() helper, since they can be updated at
+any time.
+
+Also: a scoped marker for mip generation, descriptive debug names for
+the internal resources and the vertex and index buffers, no setters
+that only restate NVRHI's defaults, and no unused last-use frame in
+the pipeline cache.
+```
+
+### Changes
+
+- **Permanent states** (`RendererNVRHI::CreateInternalResources()`), as in Donut's `CommonRenderPasses` (textures) and `vertex_buffer` sample (buffers). The command list is told which state the resource starts in (`beginTrackingTextureState()`/`beginTrackingBufferState()`), the resource is written, and its state made permanent (`setPermanentTextureState(ShaderResource)`/`setPermanentBufferState(VertexBuffer)`, then `commitBarriers()`). Permanent resources aren't tracked by NVRHI (cheaper on the CPU), but they can't be transitioned anymore, which is fine since they're never written again.
+  - The textures are created without an initial state and tracked from `Common` (like Donut's): on Vulkan, a new image's layout is undefined. A first version created them in `CopyDest` and tracked them from there, and the Vulkan validation layer reported `VUID-vkCmdCopyBufferToImage-dstImageLayout-00180` (the layout was still `UNDEFINED`, since NVRHI didn't transition it). Buffers have no layout, so the zero vertex buffer is created and tracked in `CopyDest`, as in the sample.
+  - The client's textures, vertex and index buffers keep NVRHI's automatic state tracking: D3D9 allows `Lock()`/`Update()` at any time, and writing to a resource whose state is permanent is an error.
+- **`enableAutomaticStateTracking(state)`** (NVRHI's helper, from its tutorial) replaces `setInitialState(state)` + `setKeepInitialState(true)` in `TextureNVRHI::Bind()`, `VertexBufferNVRHI::Bind()` and `IndexBufferNVRHI::Bind()`.
+- **Defaults:** `TextureNVRHI::Bind()` and the dummy textures no longer set sample count/quality, UAV, virtual and shared resource flags, depth or mip count to their default values.
+- **`nvrhi::utils::ScopedMarker`** replaces the `beginMarker()`/`endMarker()` pair in `GenerateMips()`.
+- **Debug names:** `DummyTexture1D`/`2D`/`3D`/`Cube` (were all `DummyTexture`), `VertexBuffer (N vertices)` and `IndexBuffer (N indices)` (were `VertexBufferNVRHI`/`IndexBufferNVRHI`). NVRHI command lists can't be named in this version.
+- **Pipeline cache:** the entries no longer have a last-use frame, which nothing read: pipelines are kept for the lifetime of the device, like in Donut (they only depend on shaders, formats and states, and they're expensive to create). Binding sets are still purged when unused.
+
+### Not done: releasing the upload command list after loading
+
+NVRHI's programming guide says that its upload managers never shrink, and that releasing the command list is the only way to free their memory; Donut releases its texture loading command list once loading is done (`TextureCache::LoadingFinished()`). Measured first, with temporary code (removed) that replaced the upload command list at frame 300 after loading, in Release builds: process private bytes before and 120 frames later were 2010.5 → 2016.5 MB on D3D12 (control run without the replacement: 2011.3 → 2011.3 MB) and 2005.1 → 2005.1 MB on Vulkan (control: 1987.1 → 1989.1 MB). Nothing measurable is freed: the upload chunks are reused once their uploads have completed, so the pool stays small. Dropped.
+
+### Testing
+
+- Debug, Profile and Release x64 build without warnings.
+- Debug runs on D3D12, D3D11 and Vulkan, with a resize: no debug layer, validation layer or NVRHI messages (after the fix above); the usual VLD output at exit.
+- Release runs on all three backends render normally.

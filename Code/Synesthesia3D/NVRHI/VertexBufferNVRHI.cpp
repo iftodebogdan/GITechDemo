@@ -5,6 +5,8 @@ using namespace Synesthesia3D;
 
 #if ENABLE_NVRHI
 
+#include <string>
+
 #include "RendererNVRHI.h"
 
 #include "VertexFormatNVRHI.h"
@@ -66,9 +68,8 @@ void VertexBufferNVRHI::Bind()
     vertexBufferDesc
         .setByteSize(GetSize())
         .setIsVertexBuffer(true)
-        .setDebugName("VertexBufferNVRHI")
-        .setInitialState(nvrhi::ResourceStates::VertexBuffer)
-        .setKeepInitialState(true);
+        .setDebugName("VertexBuffer (" + std::to_string(GetElementCount()) + " vertices)")
+        .enableAutomaticStateTracking(nvrhi::ResourceStates::VertexBuffer);
     m_pVertexBuffer = RendererNVRHI::GetInstance()->GetDevice()->createBuffer(vertexBufferDesc);
     // Fails if the device was removed: the buffer stays unbound until the device is recreated (Update() checks for it)
     assert(m_pVertexBuffer || RendererNVRHI::GetInstance()->IsDeviceLost());
