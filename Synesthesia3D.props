@@ -5,39 +5,43 @@
 
     Provides:
       S3DPublicIncludeDirs      the engine's public header surface (see below)
-      CopySynesthesia3DRuntime  copies the engine DLL next to the built output
+      CopySynesthesia3DRuntime  copies the engine DLL next to the built output,
+                                plus the Visual Leak Detector runtime in Debug
 
     The engine is a DLL. Its public API is the set of declarations marked
-    SYNESTHESIA3D_DLL in the Base\ headers (dllexport while the engine is built,
-    dllimport for consumers such as this one).
+    SYNESTHESIA3D_DLL (see include\Synesthesia3D\Export.h): dllexport while the
+    engine is built, dllimport for consumers such as this one.
   -->
   <PropertyGroup>
     <!-- Engine root = the directory containing this props file (trailing slash included). -->
     <S3DRoot>$(MSBuildThisFileDirectory)</S3DRoot>
     <!--
-      The engine's public header surface - exactly what the DLL exposes:
-        Base\           the exported API (SYNESTHESIA3D_DLL-marked classes/functions)
-        <root>          so prefix-qualified <Utility/...> includes resolve
-        External\gmtl   the math library the public headers depend on
+      The engine's public header surface:
+        include\                 the public headers, included as <Synesthesia3D/...>
+        external\gmtl\include    the math library the public headers depend on
 
-      D3D9\ and the other External libraries (assimp, bullet, gloox) are
-      deliberately excluded: they are implementation details that the DLL does
-      not export, so consumers must not depend on their headers.
+      src\ and the other vendored libraries are deliberately excluded: they are
+      implementation details that consumers must not depend on.
     -->
-    <S3DPublicIncludeDirs>$(S3DRoot)Base;$(S3DRoot);$(S3DRoot)External\gmtl\include</S3DPublicIncludeDirs>
+    <S3DPublicIncludeDirs>$(S3DRoot)include;$(S3DRoot)external\gmtl\include</S3DPublicIncludeDirs>
   </PropertyGroup>
 
   <!--
     Copy the engine runtime DLL next to this project's output so the built
-    executable can run. The paths are resolved inside the target so that
-    $(PlatformTarget) and $(Configuration) are fully evaluated. This is a no-op
-    for non-application projects, and when the engine DLL has not been built yet.
+    executable can run. Debug builds of the engine also link against Visual Leak
+    Detector, whose runtime files have to sit there too. The paths are resolved
+    inside the target so that $(PlatformTarget) and $(Configuration) are fully
+    evaluated. This is a no-op for non-application projects.
   -->
   <Target Name="CopySynesthesia3DRuntime" AfterTargets="Build" Condition="'$(ConfigurationType)' == 'Application'">
     <PropertyGroup>
-      <S3DEngineBinDir>$(S3DRoot)Bin\$(PlatformTarget)\$(Configuration)\</S3DEngineBinDir>
+      <S3DEngineBinDir>$(S3DRoot)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</S3DEngineBinDir>
       <S3DEngineDll>$(S3DEngineBinDir)Synesthesia3D_$(PlatformTarget)_$(Configuration).dll</S3DEngineDll>
     </PropertyGroup>
-    <Copy SourceFiles="$(S3DEngineDll)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" Condition="Exists('$(S3DEngineDll)')" />
+    <ItemGroup>
+      <S3DRuntimeFile Include="$(S3DEngineDll)" Condition="Exists('$(S3DEngineDll)')" />
+      <S3DRuntimeFile Include="$(S3DRoot)external\vld\bin\$(PlatformTarget)\*.*" Condition="'$(Configuration)' == 'Debug'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(S3DRuntimeFile)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

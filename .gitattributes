@@ -65,4 +65,5 @@
 *.c                 linguist-language=C++
 *.h                 linguist-language=C++
 *.inl               linguist-language=C++
-GITechDemo/Tools/** linguist-vendored
+external/**         linguist-vendored
+tools/external/**   linguist-vendored

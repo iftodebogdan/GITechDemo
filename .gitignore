@@ -16,29 +16,18 @@
 [Dd]ebugPublic/
 [Rr]elease/
 ## x64/
-#build/
 bld/
 
 # Project-specific
-!/[Bb]uild/**
-/[Bb]uild/**/
-/[Bb]in/
-/[Dd]ata/[Mm]odels/
-/[Dd]ata/[Tt]extures/
+/build/
 [Oo]bj/
-[Bb]in[Tt]emp/
 [Ll]ogs/
-*.pyc
 
 # Synesthesia3D files
-**/Synesthesia3D/Doc/html/
-**/Synesthesia3D/Doc/*.chm
+/docs/html/
+/docs/*.chm
 *.s3dmdl
 *.s3dtex
-
-# Shader microcode
-*.vsasm
-*.psasm
 
 # Roslyn cache directories
 *.ide/

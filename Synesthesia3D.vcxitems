@@ -9,147 +9,147 @@
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(MSBuildThisFileDirectory)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(MSBuildThisFileDirectory)include;$(MSBuildThisFileDirectory)src</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ProjectCapability Include="SourceItemsFromImports" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\Buffer.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\IndexBuffer.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\Profiler.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\Renderer.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\RenderState.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\RenderTarget.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\ResourceManager.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\ResourceSerialization.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\SamplerState.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\ShaderInput.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\ShaderProgram.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\Texture.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\VertexBuffer.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Base\VertexFormat.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)dllmain.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\Buffer.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\IndexBuffer.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\Profiler.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\Renderer.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\RenderState.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\RenderTarget.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\ResourceManager.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\ResourceSerialization.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\SamplerState.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\ShaderInput.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\ShaderProgram.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\Texture.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\VertexBuffer.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\core\VertexFormat.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\dllmain.cpp">
       <CompileAsManaged>false</CompileAsManaged>
       <PrecompiledHeader>
       </PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)External\lz4\lz4.c">
+    <ClCompile Include="$(MSBuildThisFileDirectory)external\lz4\lz4.c">
       <CompileAs>CompileAsCpp</CompileAs>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)External\lz4\lz4hc.c">
+    <ClCompile Include="$(MSBuildThisFileDirectory)external\lz4\lz4hc.c">
       <CompileAs>CompileAsCpp</CompileAs>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)NULL\IndexBufferNULL.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)NULL\ProfilerNULL.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)NULL\RendererNULL.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)NULL\RenderStateNULL.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)NULL\RenderTargetNULL.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)NULL\ResourceManagerNULL.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)NULL\SamplerStateNULL.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)NULL\ShaderProgramNULL.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)NULL\TextureNULL.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)NULL\VertexBufferNULL.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)NULL\VertexFormatNULL.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)stdafx.cpp">
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\backends\null\IndexBufferNULL.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\backends\null\ProfilerNULL.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\backends\null\RendererNULL.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\backends\null\RenderStateNULL.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\backends\null\RenderTargetNULL.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\backends\null\ResourceManagerNULL.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\backends\null\SamplerStateNULL.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\backends\null\ShaderProgramNULL.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\backends\null\TextureNULL.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\backends\null\VertexBufferNULL.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\backends\null\VertexFormatNULL.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\stdafx.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Utility\ColorUtility.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Utility\Debug.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)Utility\HalfFloat.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\utils\ColorUtility.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\utils\Debug.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\utils\HalfFloat.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\Buffer.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\IndexBuffer.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\Profiler.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\Renderer.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\RenderState.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\RenderTarget.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\ResourceData.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\ResourceManager.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\SamplerState.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\ShaderInput.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\ShaderProgram.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\Texture.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\VertexBuffer.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Base\VertexFormat.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\AABox.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\AABoxOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\AxisAngle.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\AxisAngleOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Comparitors.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Config.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Containment.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Coord.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\CoordOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Defines.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\EulerAngle.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\EulerAngleOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\External\OpenSGConvert.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Fit\GaussPointsFit.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Frustum.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\FrustumOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Generate.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\gmtl.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Helpers.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Intersection.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\LineSeg.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\LineSegOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Math.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Matrix.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\MatrixOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Misc\MatrixConvert.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Numerics\Eigen.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\OOBox.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Output.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\ParametricCurve.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Plane.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\PlaneOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Point.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Quat.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\QuatOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Ray.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\RayOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Sphere.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\SphereOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Tri.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\TriOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Util\Assert.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Util\Meta.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Util\StaticAssert.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Vec.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\VecBase.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\VecExprMeta.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\VecOps.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\VecOpsMeta.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Version.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\gmtl\include\gmtl\Xforms.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\lz4\lz4.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\lz4\lz4hc.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)External\lz4\lz4opt.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)NULL\IndexBufferNULL.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)NULL\ProfilerNULL.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)NULL\RendererNULL.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)NULL\RenderStateNULL.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)NULL\RenderTargetNULL.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)NULL\ResourceManagerNULL.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)NULL\SamplerStateNULL.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)NULL\ShaderProgramNULL.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)NULL\TextureNULL.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)NULL\VertexBufferNULL.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)NULL\VertexFormatNULL.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)stdafx.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Utility\ThreadSafeList.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Utility\ColorUtility.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Utility\Debug.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Utility\HalfFloat.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Utility\Hash.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Utility\Mutex.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\Buffer.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\Export.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\IndexBuffer.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\Profiler.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\Renderer.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\RenderState.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\RenderTarget.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\ResourceData.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\ResourceManager.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\SamplerState.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\ShaderInput.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\ShaderProgram.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\Texture.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\VertexBuffer.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\VertexFormat.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\AABox.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\AABoxOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\AxisAngle.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\AxisAngleOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Comparitors.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Config.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Containment.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Coord.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\CoordOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Defines.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\EulerAngle.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\EulerAngleOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\External\OpenSGConvert.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Fit\GaussPointsFit.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Frustum.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\FrustumOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Generate.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\gmtl.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Helpers.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Intersection.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\LineSeg.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\LineSegOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Math.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Matrix.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\MatrixOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Misc\MatrixConvert.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Numerics\Eigen.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\OOBox.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Output.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\ParametricCurve.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Plane.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\PlaneOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Point.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Quat.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\QuatOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Ray.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\RayOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Sphere.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\SphereOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Tri.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\TriOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Util\Assert.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Util\Meta.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Util\StaticAssert.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Vec.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\VecBase.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\VecExprMeta.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\VecOps.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\VecOpsMeta.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Version.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\gmtl\include\gmtl\Xforms.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\lz4\lz4.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\lz4\lz4hc.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)external\lz4\lz4opt.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\IndexBufferNULL.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\ProfilerNULL.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\RendererNULL.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\RenderStateNULL.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\RenderTargetNULL.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\ResourceManagerNULL.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\SamplerStateNULL.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\ShaderProgramNULL.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\TextureNULL.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\VertexBufferNULL.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\VertexFormatNULL.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\stdafx.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\utils\ThreadSafeList.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\utils\ColorUtility.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\utils\Debug.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\utils\HalfFloat.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\utils\Hash.h" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)Base\ShaderInput.inl" />
-    <None Include="$(MSBuildThisFileDirectory)Base\VertexBuffer.inl" />
+    <None Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\ShaderInput.inl" />
+    <None Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\VertexBuffer.inl" />
     <None Include="$(MSBuildThisFileDirectory)Synesthesia3D.licenseheader" />
   </ItemGroup>
 </Project>
