@@ -33,4 +33,4 @@ MSBuild.exe Synesthesia3DTools.sln -m -p:Configuration=<Debug|Release> -p:Platfo
 
 ## Git
 
-No commits or pushes unless asked.
+No commits or pushes unless asked. No AI attribution in commit messages or pull request descriptions (no `Co-Authored-By` or "generated with" lines): the journal records what agents did.
