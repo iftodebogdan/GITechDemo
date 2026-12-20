@@ -22,7 +22,7 @@
 #ifndef APP_RESOURCES_H_
 #define APP_RESOURCES_H_
 
-#include <Renderer.h>
+#include <Synesthesia3D/Renderer.h>
 #include "RenderResource.h"
 
 //////////////////////////

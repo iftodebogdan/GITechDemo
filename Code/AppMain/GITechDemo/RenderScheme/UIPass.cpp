@@ -24,18 +24,18 @@
 #include <imgui.h>
 #include <gainput/gainput.h>
 
-#include <Renderer.h>
-#include <Profiler.h>
-#include <ResourceManager.h>
-#include <Texture.h>
-#include <RenderState.h>
-#include <VertexFormat.h>
-#include <IndexBuffer.h>
-#include <VertexBuffer.h>
-#include <RenderTarget.h>
+#include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/Profiler.h>
+#include <Synesthesia3D/ResourceManager.h>
+#include <Synesthesia3D/Texture.h>
+#include <Synesthesia3D/RenderState.h>
+#include <Synesthesia3D/VertexFormat.h>
+#include <Synesthesia3D/IndexBuffer.h>
+#include <Synesthesia3D/VertexBuffer.h>
+#include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
 
-#include <Utility/Hash.h>
+#include <Synesthesia3D/utils/Hash.h>
 
 #include "Framework.h"
 using namespace AppFramework;

@@ -23,14 +23,14 @@
 
 #include "PerlinNoise.h"
 
-#include <Renderer.h>
-#include <RenderState.h>
-#include <ResourceManager.h>
-#include <Texture.h>
-#include <VertexBuffer.h>
-#include <VertexFormat.h>
-#include <RenderTarget.h>
-#include <Profiler.h>
+#include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/RenderState.h>
+#include <Synesthesia3D/ResourceManager.h>
+#include <Synesthesia3D/Texture.h>
+#include <Synesthesia3D/VertexBuffer.h>
+#include <Synesthesia3D/VertexFormat.h>
+#include <Synesthesia3D/RenderTarget.h>
+#include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
 #include "ShadowMapDirectionalLightPass.h"

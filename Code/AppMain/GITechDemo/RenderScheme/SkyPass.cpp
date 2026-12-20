@@ -21,14 +21,14 @@
 
 #include "stdafx.h"
 
-#include <Renderer.h>
-#include <RenderState.h>
-#include <Texture.h>
-#include <ResourceManager.h>
-#include <IndexBuffer.h>
-#include <VertexBuffer.h>
-#include <VertexFormat.h>
-#include <RenderTarget.h>
+#include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/RenderState.h>
+#include <Synesthesia3D/Texture.h>
+#include <Synesthesia3D/ResourceManager.h>
+#include <Synesthesia3D/IndexBuffer.h>
+#include <Synesthesia3D/VertexBuffer.h>
+#include <Synesthesia3D/VertexFormat.h>
+#include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
 
 #include "GITechDemo.h"

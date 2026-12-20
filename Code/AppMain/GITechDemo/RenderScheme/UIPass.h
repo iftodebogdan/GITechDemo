@@ -26,10 +26,10 @@
 #include <string>
 #include <unordered_map>
 
-#include <ResourceData.h>
-#include <Utility/Hash.h>
+#include <Synesthesia3D/ResourceData.h>
+#include <Synesthesia3D/utils/Hash.h>
 
-#include <gmtl\gmtl.h>
+#include <gmtl/gmtl.h>
 using namespace gmtl;
 
 #include "RenderPass.h"

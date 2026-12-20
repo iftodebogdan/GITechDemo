@@ -21,12 +21,12 @@
 
 #include "stdafx.h"
 
-#include <Renderer.h>
-#include <ResourceManager.h>
-#include <Texture.h>
-#include <RenderState.h>
-#include <RenderTarget.h>
-#include <Profiler.h>
+#include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/ResourceManager.h>
+#include <Synesthesia3D/Texture.h>
+#include <Synesthesia3D/RenderState.h>
+#include <Synesthesia3D/RenderTarget.h>
+#include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
 #include "BloomPass.h"

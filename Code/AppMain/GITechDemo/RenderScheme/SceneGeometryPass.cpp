@@ -21,11 +21,11 @@
 
 #include "stdafx.h"
 
-#include <Renderer.h>
-#include <RenderState.h>
-#include <ResourceManager.h>
-#include <Texture.h>
-#include <Profiler.h>
+#include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/RenderState.h>
+#include <Synesthesia3D/ResourceManager.h>
+#include <Synesthesia3D/Texture.h>
+#include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
 #include "SceneGeometryPass.h"

@@ -21,16 +21,16 @@
 
 #include "stdafx.h"
 
-#include <Renderer.h>
-#include <ShaderProgram.h>
-#include <ShaderInput.h>
-#include <RenderTarget.h>
-#include <ResourceManager.h>
-#include <Texture.h>
-#include <Profiler.h>
+#include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/ShaderProgram.h>
+#include <Synesthesia3D/ShaderInput.h>
+#include <Synesthesia3D/RenderTarget.h>
+#include <Synesthesia3D/ResourceManager.h>
+#include <Synesthesia3D/Texture.h>
+#include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
-#include <Utility/Hash.h>
+#include <Synesthesia3D/utils/Hash.h>
 
 #include "Framework.h"
 using namespace AppFramework;

@@ -21,11 +21,11 @@
 
 #include "stdafx.h"
 
-#include "Renderer.h"
-#include "ResourceManager.h"
-#include "IndexBuffer.h"
-#include "VertexFormat.h"
-#include "VertexBuffer.h"
+#include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/ResourceManager.h>
+#include <Synesthesia3D/IndexBuffer.h>
+#include <Synesthesia3D/VertexFormat.h>
+#include <Synesthesia3D/VertexBuffer.h>
 using namespace Synesthesia3D;
 
 #include "AppResources.h"

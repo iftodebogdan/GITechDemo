@@ -24,7 +24,7 @@
 // This will prevent the inclusion of Shaders.h for the moment
 #define INCLUDED_FROM_APP_RESOURCES_CPP
 
-#include <Utility/Hash.h>
+#include <Synesthesia3D/utils/Hash.h>
 
 #include "GITechDemo.h"
 #include "AppResources.h"

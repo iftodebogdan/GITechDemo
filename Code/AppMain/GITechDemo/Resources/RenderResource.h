@@ -25,13 +25,13 @@
 #include <string>
 using namespace std;
 
-#include <gmtl\gmtl.h>
+#include <gmtl/gmtl.h>
 using namespace gmtl;
 
-#include <ResourceData.h>
-#include <Renderer.h>
-#include <ResourceManager.h>
-#include <Texture.h>
+#include <Synesthesia3D/ResourceData.h>
+#include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/ResourceManager.h>
+#include <Synesthesia3D/Texture.h>
 namespace Synesthesia3D
 {
     class ShaderProgram;
@@ -40,8 +40,7 @@ namespace Synesthesia3D
     class RenderTarget;
 }
 
-#include <Utility/Mutex.h>
-#include <Utility/ThreadSafeList.h>
+#include <Synesthesia3D/utils/ThreadSafeList.h>
 
 namespace GITechDemoApp
 {

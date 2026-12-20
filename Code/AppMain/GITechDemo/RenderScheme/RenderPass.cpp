@@ -21,9 +21,9 @@
 
 #include "stdafx.h"
 
-#include <Renderer.h>
-#include <Profiler.h>
-#include <Utility/Hash.h>
+#include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/Profiler.h>
+#include <Synesthesia3D/utils/Hash.h>
 using namespace Synesthesia3D;
 
 #include "Framework.h"

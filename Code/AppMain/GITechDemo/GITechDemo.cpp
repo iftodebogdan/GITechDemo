@@ -28,13 +28,13 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
-#include <Renderer.h>
-#include <ResourceManager.h>
-#include <Texture.h>
-#include <VertexBuffer.h>
-#include <IndexBuffer.h>
-#include <VertexFormat.h>
-#include <Profiler.h>
+#include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/ResourceManager.h>
+#include <Synesthesia3D/Texture.h>
+#include <Synesthesia3D/VertexBuffer.h>
+#include <Synesthesia3D/IndexBuffer.h>
+#include <Synesthesia3D/VertexFormat.h>
+#include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
 #include "Framework.h"

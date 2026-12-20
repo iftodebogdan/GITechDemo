@@ -24,7 +24,7 @@
 
 #include <mutex>
 
-#include <gmtl\gmtl.h>
+#include <gmtl/gmtl.h>
 
 #include "App.h"
 using namespace AppFramework;

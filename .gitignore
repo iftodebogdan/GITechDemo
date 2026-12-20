@@ -31,8 +31,6 @@ bld/
 *.pyc
 
 # Synesthesia3D files
-**/Synesthesia3D/Doc/html/
-**/Synesthesia3D/Doc/*.chm
 *.s3dmdl
 *.s3dtex
 

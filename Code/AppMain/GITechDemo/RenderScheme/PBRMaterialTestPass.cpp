@@ -21,9 +21,9 @@
 
 #include "stdafx.h"
 
-#include <Renderer.h>
-#include <Texture.h>
-#include <Profiler.h>
+#include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/Texture.h>
+#include <Synesthesia3D/Profiler.h>
 
 #include "PBRMaterialTestPass.h"
 #include "AppResources.h"
