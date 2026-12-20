@@ -51,7 +51,7 @@ for opt in sys.argv:
 # Set paths
 pathToTextureFiles = scriptAbsPath + "/textures/"
 outputPath = scriptAbsPath + "/../Data/textures/"
-textureCompilerExe = scriptAbsPath + "/../Bin/" + defaultArchitecture + "/Release/Synesthesia3DTools/TextureCompiler.exe"
+textureCompilerExe = scriptAbsPath + "/../Code/Synesthesia3D/Bin/" + defaultArchitecture + "/Release/TextureCompiler.exe"
 
 # Set custom arguments for individual files
 customArgs = defaultdict(lambda: "-q -f A8R8G8B8", \

@@ -53,12 +53,12 @@ for opt in sys.argv:
 rootModelDir = scriptAbsPath + "/models/pbr-test/"
 modelFiles = ["sphere.obj"]
 modelOutputPath = scriptAbsPath + "/../Data/models/pbr-test/"
-modelCompilerExe = scriptAbsPath + "/../Bin/" + defaultArchitecture + "/Release/Synesthesia3DTools/ModelCompiler.exe"
+modelCompilerExe = scriptAbsPath + "/../Code/Synesthesia3D/Bin/" + defaultArchitecture + "/Release/ModelCompiler.exe"
 
 # Set paths for texture compilation
 pathToTextureFiles = scriptAbsPath + "/models/pbr-test/textures/"
 textureOutputPath = scriptAbsPath + "/../Data/models/pbr-test/textures/"
-textureCompilerExe = scriptAbsPath + "/../Bin/" + defaultArchitecture + "/Release/Synesthesia3DTools/TextureCompiler.exe"
+textureCompilerExe = scriptAbsPath + "/../Code/Synesthesia3D/Bin/" + defaultArchitecture + "/Release/TextureCompiler.exe"
 
 # Set custom arguments for individual texture files
 customArgs = defaultdict(lambda: "-q -f A8R8G8B8", \

@@ -47,7 +47,7 @@ def Run():
 
     # List of .sln files for tools that are required for building data
     toolsName = [
-        "Synesthesia3DTools"
+        "Synesthesia3D/Synesthesia3DTools"
         ]
 
     defaultForceRebuild = False

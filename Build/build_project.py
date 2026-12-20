@@ -116,7 +116,7 @@ def Run():
     logging.info("")
 
     startProjectBuild = time.clock()
-    if utils.BuildSLN(projectName, buildEnvPath, defaultPlatform + "_" + defaultArchitecture, defaultBuildConfiguration, defaultForceRebuild) != 0:
+    if utils.BuildSLN("Solutions/" + projectName, buildEnvPath, defaultPlatform + "_" + defaultArchitecture, defaultBuildConfiguration, defaultForceRebuild) != 0:
         logging.error("Could not complete project build process")
         return 1
     else:

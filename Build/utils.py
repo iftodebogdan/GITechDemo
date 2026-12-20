@@ -109,7 +109,7 @@ def BuildSLN(slnName, pathToTools, platform, buildConfig, forceRebuild):
         cmd += " /t:rebuild "
     else:
         cmd += " "
-    cmd += "\"" + os.path.realpath(GetScriptAbsolutePath() + "/../Code/Solutions/") + "/"
+    cmd += "\"" + os.path.realpath(GetScriptAbsolutePath() + "/../Code/") + "/"
     cmd += slnName + ".sln\""
     
     proc = subprocess.Popen( \
