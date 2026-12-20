@@ -11,7 +11,7 @@ Synesthesia3D: a Direct3D 9 rendering engine (C++, Windows DLL) and its two asse
 
 - **Update `docs/ARCHITECTURE.md` in the same change** whenever files, structure, public API, build settings, file formats or behaviour change. If it disagrees with the code, the code wins: fix the document.
 - Known defects are in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md). Delete an entry when you fix it; add defects you find and do not fix.
-- When you finish a task, add a journal entry from the template in `docs/ai/journal/README.md`.
+- Journal entries are the **exception**, not the norm: add one (template in `docs/ai/journal/README.md`) only for a large or complex task. Not for builds, checks, commits or small fixes.
 - This repository is public. No user names, email addresses or machine-specific paths in documents.
 
 ## Conventions
@@ -25,10 +25,10 @@ Synesthesia3D: a Direct3D 9 rendering engine (C++, Windows DLL) and its two asse
 ## Build and verify
 
 ```text
-MSBuild.exe Synesthesia3DTools.sln -m -p:Configuration=<Debug|Profile|Release> -p:Platform=<Windows_x64|Windows_x86>
+MSBuild.exe Synesthesia3DTools.sln -m -p:Configuration=<Debug|Release> -p:Platform=<Windows_x64|Windows_x86>
 ```
 
-- A change to project files, headers or folders needs all three configurations on both platforms, in this repository and in the client repo.
+- A change to project files, headers or folders needs a build on both platforms of `Debug` and `Release` here, and of all three configurations in the client repo. The engine's `Profile` configuration is only built through the client.
 - There are no automated tests. A change in behaviour is verified by running the client.
 
 ## Git

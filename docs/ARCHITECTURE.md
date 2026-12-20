@@ -123,7 +123,7 @@ Visual Studio 2022 or later, toolset v143. There is no CMake build yet.
 | `tools/*_win.vcxproj` | the two tools |
 | `Synesthesia3DTools.sln` | engine and tools |
 
-Solution configurations are `Debug`, `Profile` and `Release`, on `Windows_x86` and `Windows_x64` (`Win32` and `x64` in the projects).
+`Synesthesia3DTools.sln` has `Debug` and `Release`, on `Windows_x86` and `Windows_x64` (`Win32` and `x64` in the projects). The engine project also has `Profile`, which only consuming solutions build (the client repo does); from this repository, build `Synesthesia3D_win.vcxproj` directly to get it.
 
 ```text
 MSBuild.exe Synesthesia3DTools.sln -m -p:Configuration=Release -p:Platform=Windows_x64
@@ -536,7 +536,7 @@ Loading a mesh creates and binds the three resources through the `ResourceManage
 
 Shared code is `tools/common/Logging.h` (`Synesthesia3DTools::mstream`, which writes to a log file, the console and, in `_DEBUG`, the debugger).
 
-The tool projects have only `Debug` and `Release`; the solution's `Profile` configuration builds them as `Release`.
+The tool projects and `Synesthesia3DTools.sln` have only `Debug` and `Release`.
 
 ### Command lines
 

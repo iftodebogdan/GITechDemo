@@ -1,7 +1,7 @@
 # Reorganize the engine folders
 
-- **Date:** 2026-12-20
-- **Agent:** Claude
+- **Date:** 2026-12-16 to 2026-12-20
+- **Agent:** local Qwen model (first stage), then Claude
 
 ## Request
 Take over from a local Qwen model that was going in circles: check its work, then plan and carry out the folder reorganization it had attempted.
@@ -18,6 +18,16 @@ Take over from a local Qwen model that was going in circles: check its work, the
 - Vendored code lives in folders named `external/`.
 - Checkpoints are git stashes, not commits.
 
+## First stage: flattening
+On 2026-12-16 Qwen removed the nesting left over from [the split](2026-12-15-repo-split.md):
+
+- The contents of `Synesthesia3D/` and `Solutions/` moved to the repository root.
+- `Synesthesia3D.props` was added, so that the engine, not the client, states which include directories are public and copies its DLL next to the consuming application.
+- The junction was renamed to `Code\Synesthesia3D`, which restored the client's original relative paths.
+- Outputs stopped including `$(SolutionName)`, which had put the engine DLL in a different folder depending on the solution that built it.
+
+It was only built as Release x64. The public include path (then the engine root) and the output folders (`Bin/`, `BinTemp/`) have since changed again.
+
 ## Review of the earlier work
 Qwen had moved no files for the reorganization, and its analysis was wrong or incomplete where it mattered:
 
@@ -32,11 +42,12 @@ Qwen had moved no files for the reorganization, and its analysis was wrong or in
 - The client's Release and Debug x64 builds started and rendered correctly.
 
 ## Open items
-- `msbuild -t:Rebuild -m` on `Synesthesia3DTools.sln` fails with `LNK1181`. It did so before the reorganization too.
+- `msbuild -t:Rebuild -m` on `Synesthesia3DTools.sln` fails with `LNK1181`. It did so before the reorganization too. (Fixed later the same day.)
 - Older engine paths remain in the client's history; decide whether to filter them before its first push.
 - Replace the junction with a git submodule, and update the client's `appveyor.yml` to match.
-- The engine's `README.md` still describes the demo application.
+- The engine's `README.md` still describes the demo application. (Rewritten later the same day.)
 
 ## Lessons
+- Moving a project up a level silently changes where `$(ProjectDir)..\` points: one build wrote outside the repository before this was caught. After moving projects, check where the outputs landed.
 - A baseline build of every configuration before moving anything is what exposed the breakage left by the split.
 - Renaming vendored folders means updating `.gitattributes` too. This was missed at first and pointed out by the user.

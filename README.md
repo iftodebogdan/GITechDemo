@@ -23,16 +23,16 @@ You will need a PC running Windows 10 or newer and equipped with a DirectX 9.0c 
 ###### Software requirements
 You will need Visual Studio 2022 (or a newer version with the v143 platform toolset installed) in order to compile the code. You can [grab the free Community Edition](https://www.visualstudio.com/) from their official website. If you do end up using another toolset, make sure that all projects that link against Synesthesia3D are built with the same platform toolset as the latter, because of the presence of some STL objects on the DLL boundary (will be resolved at a later time).
 
-The DirectX headers and libraries needed for compilation are included in the repository. To run anything built on the engine, you will need the [DirectX End-User Runtimes (June 2010)](https://www.microsoft.com/en-us/download/confirmation.aspx?id=8109).
+The DirectX headers and libraries needed for compilation are included in the repository. To run anything built on the engine, you will need the [DirectX End-User Runtimes (June 2010)](https://www.microsoft.com/en-us/download/confirmation.aspx?id=8109). The third party libraries used by the asset tools additionally need the [Visual C++ 2005 and 2013 redistributables](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) for the platform you are running.
 
 ###### Compiling from source code guide
-Open "Synesthesia3DTools.sln", choose a configuration ('Debug', 'Profile' or 'Release') and a platform ('Windows_x86' or 'Windows_x64') and build the solution. Alternatively, from a Developer Command Prompt:
+Open "Synesthesia3DTools.sln", choose a configuration ('Debug' or 'Release') and a platform ('Windows_x86' or 'Windows_x64') and build the solution. Alternatively, from a Developer Command Prompt:
 
 ```
 msbuild Synesthesia3DTools.sln -m -p:Configuration=Release -p:Platform=Windows_x64
 ```
 
-This builds the engine and the asset tools into "build\msvc\bin\\<platform>\\<configuration>". The 'Profile' and 'Debug' configurations have profiling markers enabled, which aid tools such as [PIX for Windows](https://devblogs.microsoft.com/pix/) or [Intel GPA](https://www.intel.com/content/www/us/en/developer/tools/graphics-performance-analyzers/overview.html) in organizing captured draw calls.
+This builds the engine and the asset tools into "build\msvc\bin\\<platform>\\<configuration>". The engine project also has a 'Profile' configuration, meant for use from your own solution. It and 'Debug' have profiling markers enabled, which aid tools such as [PIX for Windows](https://devblogs.microsoft.com/pix/) or [Intel GPA](https://www.intel.com/content/www/us/en/developer/tools/graphics-performance-analyzers/overview.html) in organizing captured draw calls.
 
 ###### Using the engine in your project
 1. Add this repository to yours, for example as a git submodule.

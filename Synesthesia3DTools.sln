@@ -23,8 +23,6 @@ Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Windows_x64 = Debug|Windows_x64
 		Debug|Windows_x86 = Debug|Windows_x86
-		Profile|Windows_x64 = Profile|Windows_x64
-		Profile|Windows_x86 = Profile|Windows_x86
 		Release|Windows_x64 = Release|Windows_x64
 		Release|Windows_x86 = Release|Windows_x86
 	EndGlobalSection
@@ -33,10 +31,6 @@ Global
 		{E0EAEA76-90F3-4D19-B1C7-DA8148DEA215}.Debug|Windows_x64.Build.0 = Debug|x64
 		{E0EAEA76-90F3-4D19-B1C7-DA8148DEA215}.Debug|Windows_x86.ActiveCfg = Debug|Win32
 		{E0EAEA76-90F3-4D19-B1C7-DA8148DEA215}.Debug|Windows_x86.Build.0 = Debug|Win32
-		{E0EAEA76-90F3-4D19-B1C7-DA8148DEA215}.Profile|Windows_x64.ActiveCfg = Release|x64
-		{E0EAEA76-90F3-4D19-B1C7-DA8148DEA215}.Profile|Windows_x64.Build.0 = Release|x64
-		{E0EAEA76-90F3-4D19-B1C7-DA8148DEA215}.Profile|Windows_x86.ActiveCfg = Release|Win32
-		{E0EAEA76-90F3-4D19-B1C7-DA8148DEA215}.Profile|Windows_x86.Build.0 = Release|Win32
 		{E0EAEA76-90F3-4D19-B1C7-DA8148DEA215}.Release|Windows_x64.ActiveCfg = Release|x64
 		{E0EAEA76-90F3-4D19-B1C7-DA8148DEA215}.Release|Windows_x64.Build.0 = Release|x64
 		{E0EAEA76-90F3-4D19-B1C7-DA8148DEA215}.Release|Windows_x86.ActiveCfg = Release|Win32
@@ -45,10 +39,6 @@ Global
 		{42B90F7F-E5D8-4B7F-BE74-CAC4DA86C76F}.Debug|Windows_x64.Build.0 = Debug|x64
 		{42B90F7F-E5D8-4B7F-BE74-CAC4DA86C76F}.Debug|Windows_x86.ActiveCfg = Debug|Win32
 		{42B90F7F-E5D8-4B7F-BE74-CAC4DA86C76F}.Debug|Windows_x86.Build.0 = Debug|Win32
-		{42B90F7F-E5D8-4B7F-BE74-CAC4DA86C76F}.Profile|Windows_x64.ActiveCfg = Profile|x64
-		{42B90F7F-E5D8-4B7F-BE74-CAC4DA86C76F}.Profile|Windows_x64.Build.0 = Profile|x64
-		{42B90F7F-E5D8-4B7F-BE74-CAC4DA86C76F}.Profile|Windows_x86.ActiveCfg = Profile|Win32
-		{42B90F7F-E5D8-4B7F-BE74-CAC4DA86C76F}.Profile|Windows_x86.Build.0 = Profile|Win32
 		{42B90F7F-E5D8-4B7F-BE74-CAC4DA86C76F}.Release|Windows_x64.ActiveCfg = Release|x64
 		{42B90F7F-E5D8-4B7F-BE74-CAC4DA86C76F}.Release|Windows_x64.Build.0 = Release|x64
 		{42B90F7F-E5D8-4B7F-BE74-CAC4DA86C76F}.Release|Windows_x86.ActiveCfg = Release|Win32
@@ -57,10 +47,6 @@ Global
 		{DF734DC0-15BC-4CFF-B55E-D76D0ABC8B86}.Debug|Windows_x64.Build.0 = Debug|x64
 		{DF734DC0-15BC-4CFF-B55E-D76D0ABC8B86}.Debug|Windows_x86.ActiveCfg = Debug|Win32
 		{DF734DC0-15BC-4CFF-B55E-D76D0ABC8B86}.Debug|Windows_x86.Build.0 = Debug|Win32
-		{DF734DC0-15BC-4CFF-B55E-D76D0ABC8B86}.Profile|Windows_x64.ActiveCfg = Release|x64
-		{DF734DC0-15BC-4CFF-B55E-D76D0ABC8B86}.Profile|Windows_x64.Build.0 = Release|x64
-		{DF734DC0-15BC-4CFF-B55E-D76D0ABC8B86}.Profile|Windows_x86.ActiveCfg = Release|Win32
-		{DF734DC0-15BC-4CFF-B55E-D76D0ABC8B86}.Profile|Windows_x86.Build.0 = Release|Win32
 		{DF734DC0-15BC-4CFF-B55E-D76D0ABC8B86}.Release|Windows_x64.ActiveCfg = Release|x64
 		{DF734DC0-15BC-4CFF-B55E-D76D0ABC8B86}.Release|Windows_x64.Build.0 = Release|x64
 		{DF734DC0-15BC-4CFF-B55E-D76D0ABC8B86}.Release|Windows_x86.ActiveCfg = Release|Win32
