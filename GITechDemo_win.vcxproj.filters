@@ -16,51 +16,45 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <Image Include="Framework\Windows\Framework.ico">
+    <Image Include="framework\src\platform\windows\Framework.ico">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="Framework\Windows\small.ico">
+    <Image Include="framework\src\platform\windows\small.ico">
       <Filter>Resource Files</Filter>
     </Image>
   </ItemGroup>
   <ItemGroup>
-    <None Include="GITechDemo\Framework.ico">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="GITechDemo\small.ico">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="GITechDemo\UtahTeapot.ico">
+    <None Include="src\platform\windows\UtahTeapot.ico">
       <Filter>Resource Files</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="GITechDemo\GITechDemo.rc">
+    <ResourceCompile Include="src\platform\windows\GITechDemo.rc">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
-    <ResourceCompile Include="Framework\Windows\Framework.rc">
+    <ResourceCompile Include="framework\src\platform\windows\Framework.rc">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Framework\Windows\FrameworkWin.cpp">
+    <ClCompile Include="framework\src\platform\windows\FrameworkWin.cpp">
       <Filter>Framework\Windows</Filter>
     </ClCompile>
-    <ClCompile Include="Framework\Windows\stdafx.cpp">
+    <ClCompile Include="framework\src\platform\windows\stdafx.cpp">
       <Filter>Framework\Windows\Precompiled Headers</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Framework\Windows\FrameworkWin.h">
+    <ClInclude Include="framework\src\platform\windows\FrameworkWin.h">
       <Filter>Framework\Windows</Filter>
     </ClInclude>
-    <ClInclude Include="GITechDemo\Resource.h">
+    <ClInclude Include="src\platform\windows\Resource.h">
       <Filter>Framework\Windows</Filter>
     </ClInclude>
-    <ClInclude Include="Framework\Windows\targetver.h">
+    <ClInclude Include="framework\src\platform\windows\targetver.h">
       <Filter>Framework\Windows</Filter>
     </ClInclude>
-    <ClInclude Include="Framework\Windows\stdafx.h">
+    <ClInclude Include="framework\src\platform\windows\stdafx.h">
       <Filter>Framework\Windows\Precompiled Headers</Filter>
     </ClInclude>
   </ItemGroup>

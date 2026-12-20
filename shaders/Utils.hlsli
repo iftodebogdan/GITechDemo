@@ -22,7 +22,7 @@
 #ifndef UTILS_HLSLI
 #define UTILS_HLSLI
 
-#include "Common.hlsli"
+#include "AppFramework/Common.hlsli"
 #include "CSMUtils.hlsli"
 
 CBUFFER_RESOURCE(Frame,

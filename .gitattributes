@@ -65,5 +65,5 @@
 *.c                 linguist-language=C++
 *.h                 linguist-language=C++
 *.inl               linguist-language=C++
-Tools/**                 linguist-vendored
-Code/AppMain/External/** linguist-vendored
+framework/tools/**       linguist-vendored
+framework/external/**    linguist-vendored

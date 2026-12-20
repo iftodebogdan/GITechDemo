@@ -3,7 +3,7 @@
 
 :: Set up some variables
 set start=%time%
-set py_exec="..\Tools\Python27\python.exe"
+set py_exec="..\framework\tools\Python27\python.exe"
 set then="&& cd %~dp0 && echo. && ^"
 
 :: Change the working directory to where the script lies

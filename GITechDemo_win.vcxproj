@@ -75,7 +75,7 @@
     <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
-  <Import Project="..\Synesthesia3D\Synesthesia3D.props" Condition="Exists('..\Synesthesia3D\Synesthesia3D.props')" />
+  <Import Project="framework\external\Synesthesia3D\Synesthesia3D.props" Condition="Exists('framework\external\Synesthesia3D\Synesthesia3D.props')" />
   <ImportGroup Label="ExtensionSettings">
   </ImportGroup>
   <ImportGroup Label="Shared">
@@ -100,45 +100,49 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)build\run\</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(SolutionDir)..\..\Bin\$(PlatformTarget)\$(Configuration)\$(SolutionName)\</OutDir>
-    <IntDir>$(SolutionDir)..\..\BinTemp\$(SolutionName)\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(SolutionDir)..\..\Bin\$(PlatformTarget)\$(Configuration)\$(SolutionName)\</OutDir>
-    <IntDir>$(SolutionDir)..\..\BinTemp\$(SolutionName)\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(SolutionDir)..\..\Bin\$(PlatformTarget)\$(Configuration)\$(SolutionName)\</OutDir>
-    <IntDir>$(SolutionDir)..\..\BinTemp\$(SolutionName)\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(SolutionDir)..\..\Bin\$(PlatformTarget)\$(Configuration)\$(SolutionName)\</OutDir>
-    <IntDir>$(SolutionDir)..\..\BinTemp\$(SolutionName)\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Profile|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(SolutionDir)..\..\Bin\$(PlatformTarget)\$(Configuration)\$(SolutionName)\</OutDir>
-    <IntDir>$(SolutionDir)..\..\BinTemp\$(SolutionName)\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Profile|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(SolutionDir)..\..\Bin\$(PlatformTarget)\$(Configuration)\$(SolutionName)\</OutDir>
-    <IntDir>$(SolutionDir)..\..\BinTemp\$(SolutionName)\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
@@ -148,7 +152,7 @@
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>WIN32;_CONFIGURATION="$(Configuration)";_PLATFORM="$(PlatformTarget)";_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)Framework;$(ProjectDir)Framework\Windows;$(ProjectDir)GITechDemo;$(ProjectDir)GITechDemo\RenderScheme;$(ProjectDir)GITechDemo\Resources;$(ProjectDir)GITechDemo\Utilities;$(S3DPublicIncludeDirs);$(ProjectDir)External\gainput\include;$(ProjectDir)External\ImGui\include;$(SolutionDir)..\..\Data\shaders\</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)framework\include\AppFramework;$(ProjectDir)framework\src\platform\windows;$(ProjectDir)src;$(ProjectDir)src\render;$(ProjectDir)src\resources;$(S3DPublicIncludeDirs);$(ProjectDir)framework\external\gainput\include;$(ProjectDir)framework\external\imgui\include;$(ProjectDir)shaders;$(ProjectDir)framework\shaders</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
     <Link>
@@ -163,10 +167,10 @@
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)..\..\Build"
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(SolutionDir)scripts"
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_data.py" $(PlatformTarget)</Command>
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
@@ -185,7 +189,7 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>WIN32;_CONFIGURATION="$(Configuration)";_PLATFORM="$(PlatformTarget)";_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)Framework;$(ProjectDir)Framework\Windows;$(ProjectDir)GITechDemo;$(ProjectDir)GITechDemo\RenderScheme;$(ProjectDir)GITechDemo\Resources;$(ProjectDir)GITechDemo\Utilities;$(S3DPublicIncludeDirs);$(ProjectDir)External\gainput\include;$(ProjectDir)External\ImGui\include;$(SolutionDir)..\..\Data\shaders\</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)framework\include\AppFramework;$(ProjectDir)framework\src\platform\windows;$(ProjectDir)src;$(ProjectDir)src\render;$(ProjectDir)src\resources;$(S3DPublicIncludeDirs);$(ProjectDir)framework\external\gainput\include;$(ProjectDir)framework\external\imgui\include;$(ProjectDir)shaders;$(ProjectDir)framework\shaders</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
     <Link>
@@ -199,10 +203,10 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)..\..\Build"
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(SolutionDir)scripts"
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_data.py" $(PlatformTarget)</Command>
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
@@ -225,7 +229,7 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>WIN32;_CONFIGURATION="$(Configuration)";_PLATFORM="$(PlatformTarget)";NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)Framework;$(ProjectDir)Framework\Windows;$(ProjectDir)GITechDemo;$(ProjectDir)GITechDemo\RenderScheme;$(ProjectDir)GITechDemo\Resources;$(ProjectDir)GITechDemo\Utilities;$(S3DPublicIncludeDirs);$(ProjectDir)External\gainput\include;$(ProjectDir)External\ImGui\include;$(SolutionDir)..\..\Data\shaders\</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)framework\include\AppFramework;$(ProjectDir)framework\src\platform\windows;$(ProjectDir)src;$(ProjectDir)src\render;$(ProjectDir)src\resources;$(S3DPublicIncludeDirs);$(ProjectDir)framework\external\gainput\include;$(ProjectDir)framework\external\imgui\include;$(ProjectDir)shaders;$(ProjectDir)framework\shaders</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
     <Link>
@@ -242,10 +246,10 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)..\..\Build"
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(SolutionDir)scripts"
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_data.py" $(PlatformTarget)</Command>
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
@@ -266,7 +270,7 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>WIN32;_CONFIGURATION="$(Configuration)";_PLATFORM="$(PlatformTarget)";NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)Framework;$(ProjectDir)Framework\Windows;$(ProjectDir)GITechDemo;$(ProjectDir)GITechDemo\RenderScheme;$(ProjectDir)GITechDemo\Resources;$(ProjectDir)GITechDemo\Utilities;$(S3DPublicIncludeDirs);$(ProjectDir)External\gainput\include;$(ProjectDir)External\ImGui\include;$(SolutionDir)..\..\Data\shaders\</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)framework\include\AppFramework;$(ProjectDir)framework\src\platform\windows;$(ProjectDir)src;$(ProjectDir)src\render;$(ProjectDir)src\resources;$(S3DPublicIncludeDirs);$(ProjectDir)framework\external\gainput\include;$(ProjectDir)framework\external\imgui\include;$(ProjectDir)shaders;$(ProjectDir)framework\shaders</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
     <Link>
@@ -282,10 +286,10 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)..\..\Build"
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(SolutionDir)scripts"
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_data.py" $(PlatformTarget)</Command>
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
@@ -306,7 +310,7 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>WIN32;_CONFIGURATION="$(Configuration)";_PLATFORM="$(PlatformTarget)";_PROFILE;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)Framework;$(ProjectDir)Framework\Windows;$(ProjectDir)GITechDemo;$(ProjectDir)GITechDemo\RenderScheme;$(ProjectDir)GITechDemo\Resources;$(ProjectDir)GITechDemo\Utilities;$(S3DPublicIncludeDirs);$(ProjectDir)External\gainput\include;$(ProjectDir)External\ImGui\include;$(SolutionDir)..\..\Data\shaders\</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)framework\include\AppFramework;$(ProjectDir)framework\src\platform\windows;$(ProjectDir)src;$(ProjectDir)src\render;$(ProjectDir)src\resources;$(S3DPublicIncludeDirs);$(ProjectDir)framework\external\gainput\include;$(ProjectDir)framework\external\imgui\include;$(ProjectDir)shaders;$(ProjectDir)framework\shaders</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
     <Link>
@@ -324,10 +328,10 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)..\..\Build"
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(SolutionDir)scripts"
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_data.py" $(PlatformTarget)</Command>
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
@@ -348,7 +352,7 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>WIN32;_CONFIGURATION="$(Configuration)";_PLATFORM="$(PlatformTarget)";_PROFILE;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)Framework;$(ProjectDir)Framework\Windows;$(ProjectDir)GITechDemo;$(ProjectDir)GITechDemo\RenderScheme;$(ProjectDir)GITechDemo\Resources;$(ProjectDir)GITechDemo\Utilities;$(S3DPublicIncludeDirs);$(ProjectDir)External\gainput\include;$(ProjectDir)External\ImGui\include;$(SolutionDir)..\..\Data\shaders\</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)framework\include\AppFramework;$(ProjectDir)framework\src\platform\windows;$(ProjectDir)src;$(ProjectDir)src\render;$(ProjectDir)src\resources;$(S3DPublicIncludeDirs);$(ProjectDir)framework\external\gainput\include;$(ProjectDir)framework\external\imgui\include;$(ProjectDir)shaders;$(ProjectDir)framework\shaders</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
     <Link>
@@ -365,10 +369,10 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)..\..\Build"
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(SolutionDir)scripts"
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\build_data.py" $(PlatformTarget)</Command>
+call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
@@ -382,7 +386,7 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
     <CustomBuildStep />
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ResourceCompile Include="Framework\Windows\Framework.rc">
+    <ResourceCompile Include="framework\src\platform\windows\Framework.rc">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Profile|Win32'">true</ExcludedFromBuild>
@@ -390,38 +394,36 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Profile|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
     </ResourceCompile>
-    <ResourceCompile Include="GITechDemo\GITechDemo.rc">
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)Framework\Windows</AdditionalIncludeDirectories>
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)Framework\Windows</AdditionalIncludeDirectories>
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Profile|Win32'">$(ProjectDir)Framework\Windows</AdditionalIncludeDirectories>
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)Framework\Windows</AdditionalIncludeDirectories>
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)Framework\Windows</AdditionalIncludeDirectories>
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Profile|x64'">$(ProjectDir)Framework\Windows</AdditionalIncludeDirectories>
+    <ResourceCompile Include="src\platform\windows\GITechDemo.rc">
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)framework\src\platform\windows</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)framework\src\platform\windows</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Profile|Win32'">$(ProjectDir)framework\src\platform\windows</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)framework\src\platform\windows</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)framework\src\platform\windows</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Profile|x64'">$(ProjectDir)framework\src\platform\windows</AdditionalIncludeDirectories>
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <Image Include="Framework\Windows\Framework.ico" />
-    <Image Include="Framework\Windows\small.ico" />
+    <Image Include="framework\src\platform\windows\Framework.ico" />
+    <Image Include="framework\src\platform\windows\small.ico" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="GITechDemo\Framework.ico" />
-    <None Include="GITechDemo\small.ico" />
-    <None Include="GITechDemo\UtahTeapot.ico" />
+    <None Include="src\platform\windows\UtahTeapot.ico" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="External\gainput\gainput_win.vcxproj">
+    <ProjectReference Include="framework\external\gainput\gainput_win.vcxproj">
       <Project>{84a40273-6042-41ce-8da8-cd1d538e1fc1}</Project>
     </ProjectReference>
-    <ProjectReference Include="External\imgui\ImGui_win.vcxproj">
+    <ProjectReference Include="framework\external\imgui\ImGui_win.vcxproj">
       <Project>{1f3a97ea-bad7-498e-bcb1-5cc3a2c316ad}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\Synesthesia3D\Synesthesia3D_win.vcxproj">
+    <ProjectReference Include="framework\external\Synesthesia3D\Synesthesia3D_win.vcxproj">
       <Project>{42b90f7f-e5d8-4b7f-be74-cac4da86c76f}</Project>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Framework\Windows\FrameworkWin.cpp" />
-    <ClCompile Include="Framework\Windows\stdafx.cpp">
+    <ClCompile Include="framework\src\platform\windows\FrameworkWin.cpp" />
+    <ClCompile Include="framework\src\platform\windows\stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Profile|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Profile|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
@@ -431,12 +433,13 @@ call "$(SolutionDir)..\..\Tools\Python27\python.exe" "$(SolutionDir)..\..\Build\
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Framework\Windows\FrameworkWin.h" />
-    <ClInclude Include="Framework\Windows\stdafx.h" />
-    <ClInclude Include="Framework\Windows\targetver.h" />
-    <ClInclude Include="GITechDemo\Resource.h" />
+    <ClInclude Include="framework\src\platform\windows\FrameworkWin.h" />
+    <ClInclude Include="framework\src\platform\windows\stdafx.h" />
+    <ClInclude Include="framework\src\platform\windows\targetver.h" />
+    <ClInclude Include="src\platform\windows\Resource.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="framework\Framework.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
 </Project>

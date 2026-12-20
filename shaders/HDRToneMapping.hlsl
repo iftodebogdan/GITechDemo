@@ -19,7 +19,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
 =============================================================================*/
 
-#include "Common.hlsli"
+#include "AppFramework/Common.hlsli"
 #include "Utils.hlsli"
 #include "PostProcessingUtils.hlsli"
 

@@ -28,6 +28,8 @@ import subprocess
 # Prevent compiling imported .py into .pyc
 sys.dont_write_bytecode = True
 
+sys.path.append(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "framework", "scripts"))
+
 import utils
 import build_tools
 import build_data
@@ -116,7 +118,7 @@ def Run():
     logging.info("")
 
     startProjectBuild = time.clock()
-    if utils.BuildSLN("Solutions/" + projectName, buildEnvPath, defaultPlatform + "_" + defaultArchitecture, defaultBuildConfiguration, defaultForceRebuild) != 0:
+    if utils.BuildSLN(os.path.join(utils.ROOT_DIR, projectName + ".sln"), buildEnvPath, defaultPlatform + "_" + defaultArchitecture, defaultBuildConfiguration, defaultForceRebuild) != 0:
         logging.error("Could not complete project build process")
         return 1
     else:
@@ -133,14 +135,14 @@ def Run():
 
     # Create directory structure
     logging.info("Creating directory structure...")
-    rootBuildDir = os.path.realpath(utils.GetScriptAbsolutePath() + "/" + defaultPlatform + "/" + projectName + "/")
+    rootBuildDir = os.path.realpath(utils.ROOT_DIR + "/build/package/" + defaultPlatform + "/" + projectName + "/")
     utils.MakeDir(rootBuildDir)
 
     # Copy binaries
     logging.info("Copying binaries...")
     pathToBinaries = [
-        utils.GetScriptAbsolutePath() +
-        "/../Bin/" + defaultArchitecture + "/" + defaultBuildConfiguration + "/" + projectName + "/",
+        utils.ROOT_DIR +
+        "/build/msvc/bin/" + defaultArchitecture + "/" + defaultBuildConfiguration + "/",
         rootBuildDir
         ]
     utils.CopyFiles(pathToBinaries[0], pathToBinaries[1], "*.exe")
@@ -148,7 +150,7 @@ def Run():
 
     # Copy data
     logging.info("Copying data...")
-    utils.CopyTree(utils.GetScriptAbsolutePath() + "/../Data/", rootBuildDir)
+    utils.CopyTree(utils.ROOT_DIR + "/build/run/", rootBuildDir)
 
     logging.info("")
 

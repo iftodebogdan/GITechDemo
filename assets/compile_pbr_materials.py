@@ -52,13 +52,13 @@ for opt in sys.argv:
 # Set paths for model compilation
 rootModelDir = scriptAbsPath + "/models/pbr-test/"
 modelFiles = ["sphere.obj"]
-modelOutputPath = scriptAbsPath + "/../Data/models/pbr-test/"
-modelCompilerExe = scriptAbsPath + "/../Code/Synesthesia3D/build/msvc/bin/" + defaultArchitecture + "/Release/ModelCompiler.exe"
+modelOutputPath = scriptAbsPath + "/../build/run/models/pbr-test/"
+modelCompilerExe = scriptAbsPath + "/../framework/external/Synesthesia3D/build/msvc/bin/" + defaultArchitecture + "/Release/ModelCompiler.exe"
 
 # Set paths for texture compilation
 pathToTextureFiles = scriptAbsPath + "/models/pbr-test/textures/"
-textureOutputPath = scriptAbsPath + "/../Data/models/pbr-test/textures/"
-textureCompilerExe = scriptAbsPath + "/../Code/Synesthesia3D/build/msvc/bin/" + defaultArchitecture + "/Release/TextureCompiler.exe"
+textureOutputPath = scriptAbsPath + "/../build/run/models/pbr-test/textures/"
+textureCompilerExe = scriptAbsPath + "/../framework/external/Synesthesia3D/build/msvc/bin/" + defaultArchitecture + "/Release/TextureCompiler.exe"
 
 # Set custom arguments for individual texture files
 customArgs = defaultdict(lambda: "-q -f A8R8G8B8", \
@@ -90,7 +90,7 @@ for file in modelFiles:
     compiledFileExists = os.path.isfile(modelOutputPath + os.path.splitext(file)[0] + ".s3dmdl")
     if sourceFileIsNewer or not compiledFileExists or forceRebuildModels:
         print "Compiling model \"" + rootModelDir.replace(scriptAbsPath + "/", "") + file + "\""
-        subprocess.call([modelCompilerExe, "-q", "-d", modelOutputPath, "-log", scriptAbsPath + "/Logs", rootModelDir + file])
+        subprocess.call([modelCompilerExe, "-q", "-d", modelOutputPath, "-log", scriptAbsPath + "/../build/logs", rootModelDir + file])
     else:
         print "Model \"" + rootModelDir.replace(scriptAbsPath + "/", "") + file + "\" is up-to-date"
 
@@ -110,7 +110,7 @@ for root_, dirs_, files_ in os.walk(pathToTextureFiles):
                     compiledFileExists = os.path.isfile(textureOutputPath + dir + "/" + os.path.splitext(name)[0] + ".s3dtex")
                     if sourceFileIsNewer or not compiledFileExists or forceRebuildTextures:
                         print "Compiling texture \"" + os.path.join(root, name).replace(scriptAbsPath + "/", "") + "\""
-                        subprocess.call(textureCompilerExe + " " + customArgs[dir + "/" + name] + " -d " + textureOutputPath + dir + "/" + " -log " + scriptAbsPath + "/Logs " + os.path.join(root, name))
+                        subprocess.call(textureCompilerExe + " " + customArgs[dir + "/" + name] + " -d " + textureOutputPath + dir + "/" + " -log " + scriptAbsPath + "/../build/logs " + os.path.join(root, name))
                     else:
                         print "Texture \"" + os.path.join(root, name).replace(scriptAbsPath + "/", "") + "\" is up-to-date"
 

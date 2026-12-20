@@ -22,7 +22,7 @@
 #ifndef BRDFUTILS_HLSLI_
 #define BRDFUTILS_HLSLI_
 
-#include "Common.hlsli"
+#include "AppFramework/Common.hlsli"
 #include "Utils.hlsli"
 
 TEXTURE_CUBE_RESOURCE(BRDF_IrradianceMap);   // Irradiance map for Cook-Torrance BRDF

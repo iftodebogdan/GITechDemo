@@ -28,6 +28,8 @@ import sys
 # Prevent compiling imported .py into .pyc
 sys.dont_write_bytecode = True
 
+sys.path.append(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "framework", "scripts"))
+
 import utils
 
 
@@ -48,7 +50,7 @@ def Run():
     #################
 
     # Path to folder with data build scripts (relative to this script's folder)
-    dataSrcDir = "/../DataSrc/"
+    dataSrcDir = "/../assets/"
 
     # List of scripts to run for building data
     dataBuildScript = [
