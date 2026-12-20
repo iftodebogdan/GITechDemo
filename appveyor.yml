@@ -1,0 +1,17 @@
+version: '{build}'
+branches:
+  only:
+  - master
+  - refactor/multirepo
+image: Visual Studio 2022
+configuration:
+  - Debug
+  - Release
+platform:
+  - Windows_x86
+  - Windows_x64
+shallow_clone: true
+build_script:
+  - msbuild Synesthesia3DTools.sln /m /verbosity:minimal /p:Configuration=%CONFIGURATION% /p:Platform=%PLATFORM% /logger:"C:\Program Files\AppVeyor\BuildAgent\Appveyor.MSBuildLogger.dll"
+test: off
+deploy: off

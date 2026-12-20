@@ -67,6 +67,7 @@ external/                     vendored: d3d9, d3d9on12, gmtl, lz4, vld
 tools/                        ModelCompiler, TextureCompiler, common code
 tools/external/               vendored: assimp, devil
 docs/                         this document, AI journal, Doxygen config and logo
+appveyor.yml                  CI: builds the tools solution, Debug and Release, x86 and x64
 build/                        generated, ignored by git
 ```
 
