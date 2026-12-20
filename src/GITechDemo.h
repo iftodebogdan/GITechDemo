@@ -26,7 +26,7 @@
 
 #include <gmtl/gmtl.h>
 
-#include "App.h"
+#include <AppFramework/App.h>
 using namespace AppFramework;
 
 namespace gainput
@@ -36,8 +36,6 @@ namespace gainput
 
 namespace GITechDemoApp
 {
-    class RenderPass;
-
     class GITechDemo : public App
     {
     public:
@@ -54,7 +52,6 @@ namespace GITechDemoApp
         };
 
         Camera& GetCamera() { return m_tCamera; }
-        const float GetDeltaTime() const { return m_fDeltaTime; }
         const bool IsUIInFocus() const { return m_bUIHasFocus; }
 
         static bool GetSupportedResolutionList(void* data, unsigned int idx, const char** out_text);
@@ -70,7 +67,6 @@ namespace GITechDemoApp
         void BuildSupportedRefreshRateList(const Vec2i resolution);
 
         Camera m_tCamera;
-        float m_fDeltaTime;
         gainput::InputMap* m_pInputMap;
         int m_nLastFrameRes, m_nLastFrameRefreshRate;
         Vec2i m_vLastFrameViewport;

@@ -51,7 +51,7 @@ void PostProcessingPass::Update(const float fDeltaTime)
 void PostProcessingPass::Draw()
 {
     if (RenderConfig::PostProcessing::Enabled)
-        DrawChildren();
+        DrawSubpasses();
 }
 
 void PostProcessingPass::AllocateResources()

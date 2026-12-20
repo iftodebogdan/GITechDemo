@@ -22,7 +22,7 @@
 #ifndef DIRECTIONAL_LIGHT_PASS_H_
 #define DIRECTIONAL_LIGHT_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

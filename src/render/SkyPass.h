@@ -22,7 +22,7 @@
 #ifndef SKY_PASS_H_
 #define SKY_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace Synesthesia3D
 {

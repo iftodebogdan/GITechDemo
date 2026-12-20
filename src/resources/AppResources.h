@@ -23,28 +23,10 @@
 #define APP_RESOURCES_H_
 
 #include <Synesthesia3D/Renderer.h>
-#include "RenderResource.h"
+#include "FrameworkTypes.h"
 
-//////////////////////////
-// Some handy defines   //
-//////////////////////////
-#define CREATE_MODEL_HANDLE(NAME) extern GITechDemoApp::Model NAME
-#define CREATE_TEXTURE_HANDLE(NAME) extern GITechDemoApp::Texture NAME
-#define CREATE_SHADER_HANDLE(NAME) extern GITechDemoApp::Shader NAME
-#define CREATE_SHADER_CONSTANT_HANDLE(NAME, TYPE) extern GITechDemoApp::ShaderConstantTemplate<TYPE> NAME;
-#define CREATE_RENDER_TARGET_HANDLE(NAME) extern GITechDemoApp::RenderTarget NAME
-#define SWAP_RENDER_TARGET_HANDLES(RT1, RT2) { GITechDemoApp::RenderTarget* const TEMP = RT1; RT1 = RT2; RT2 = TEMP; }
-
-#define TEXTURE_1D_RESOURCE(TEX_NAME) CREATE_SHADER_CONSTANT_HANDLE(TEX_NAME, s3dSampler1D)
-#define TEXTURE_2D_RESOURCE(TEX_NAME) CREATE_SHADER_CONSTANT_HANDLE(TEX_NAME, s3dSampler2D)
-#define TEXTURE_3D_RESOURCE(TEX_NAME) CREATE_SHADER_CONSTANT_HANDLE(TEX_NAME, s3dSampler3D)
-#define TEXTURE_CUBE_RESOURCE(TEX_NAME) CREATE_SHADER_CONSTANT_HANDLE(TEX_NAME, s3dSamplerCUBE)
-#define CBUFFER_RESOURCE(CBUFFER_NAME, CBUFFER_BODY) \
-struct CBUFFER_NAME##ConstantTable \
-{ \
-    CBUFFER_BODY \
-}; \
-CREATE_SHADER_CONSTANT_HANDLE(CBUFFER_NAME##Params, CBUFFER_NAME##ConstantTable)
+// The macros for declaring render resources, also used by the shaders to declare their textures and constants
+#include <AppFramework/ResourceDeclarations.h>
 
 // Only include Shaders.h in translation units other than AppResources.cpp or we won't be able
 // to repurpose the XXX_RESOURCE() macros above to actually declare shader constant and textures.

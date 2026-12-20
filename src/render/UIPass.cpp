@@ -37,14 +37,14 @@ using namespace Synesthesia3D;
 
 #include <Synesthesia3D/utils/Hash.h>
 
-#include "Framework.h"
+#include <AppFramework/Framework.h>
 using namespace AppFramework;
 
 #include "UIPass.h"
-#include "App.h"
+#include <AppFramework/App.h>
 #include "AppResources.h"
 #include "GITechDemo.h"
-#include "ArtistParameter.h"
+#include "FrameworkTypes.h"
 #include "RenderScheme.h"
 using namespace GITechDemoApp;
 
@@ -477,9 +477,9 @@ void UIPass::DrawGPUProfileBars(const RenderPass* pass, const unsigned int level
             ImGui::PopStyleColor();
         }
 
-        for (unsigned int i = 0; i < (unsigned int)pass->GetChildren().size(); i++)
+        for (unsigned int i = 0; i < (unsigned int)pass->GetSubpasses().size(); i++)
         {
-            DrawGPUProfileBars(pass->GetChildren()[i], level + 1);
+            DrawGPUProfileBars(pass->GetSubpasses()[i], level + 1);
         }
     }
 }
@@ -510,10 +510,10 @@ void UIPass::DrawCPUProfileDetails(const RenderPass* pass, const unsigned int le
 
         ImGui::Text("%s%s: %5.3f ms (min/avg/max %5.3f/%5.3f/%5.3f ms)", pass->GetPassName(), cpuSuffix, timing, min, average, max);
 
-        for (unsigned int i = 0; i < (unsigned int)pass->GetChildren().size(); i++)
+        for (unsigned int i = 0; i < (unsigned int)pass->GetSubpasses().size(); i++)
         {
             ImGui::Indent();
-            DrawCPUProfileDetails(pass->GetChildren()[i], level + 1);
+            DrawCPUProfileDetails(pass->GetSubpasses()[i], level + 1);
             ImGui::Unindent();
         }
     }
@@ -546,10 +546,10 @@ void UIPass::DrawGPUProfileDetails(const RenderPass* pass, const unsigned int le
 
         ImGui::Text("%s%s: %5.3f ms (min/avg/max %5.3f/%5.3f/%5.3f ms)", pass->GetPassName(), gpuSuffix, timing, min, average, max);
 
-        for (unsigned int i = 0; i < (unsigned int)pass->GetChildren().size(); i++)
+        for (unsigned int i = 0; i < (unsigned int)pass->GetSubpasses().size(); i++)
         {
             ImGui::Indent();
-            DrawGPUProfileDetails(pass->GetChildren()[i], level + 1);
+            DrawGPUProfileDetails(pass->GetSubpasses()[i], level + 1);
             ImGui::Unindent();
         }
     }

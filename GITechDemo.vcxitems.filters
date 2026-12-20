@@ -1,392 +1,335 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="App">
-      <UniqueIdentifier>{38b7c7e0-933a-4602-8a65-da0886622970}</UniqueIdentifier>
+    <Filter Include="assets">
+      <UniqueIdentifier>{2d9e2d47-19da-5d6a-a69a-b7ca7ff6d207}</UniqueIdentifier>
     </Filter>
-    <Filter Include="App\Utilities">
-      <UniqueIdentifier>{00a10c0e-fac8-48af-931d-79c91f752b20}</UniqueIdentifier>
+    <Filter Include="scripts">
+      <UniqueIdentifier>{057517f1-bfdf-5965-9ad3-427852c333d7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="App\Render Schemes">
-      <UniqueIdentifier>{374ccb98-703b-4e62-a216-355dcff7118f}</UniqueIdentifier>
+    <Filter Include="shaders">
+      <UniqueIdentifier>{e81d5800-a2b9-59d0-b1cc-d4b8935a0ac9}</UniqueIdentifier>
     </Filter>
-    <Filter Include="App\Resources">
-      <UniqueIdentifier>{377a3e42-fe0e-4996-a9b3-b5a6b61116b0}</UniqueIdentifier>
+    <Filter Include="src">
+      <UniqueIdentifier>{817f3dfe-47fe-55ce-a0eb-b9959f6439ba}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Shaders">
-      <UniqueIdentifier>{60e3bb2f-2a95-41db-9c08-f1907f4fa60c}</UniqueIdentifier>
+    <Filter Include="src\render">
+      <UniqueIdentifier>{2a173152-96b6-5e44-ae14-4130e4b170fd}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Shaders\Include">
-      <UniqueIdentifier>{4565f845-86be-4757-a4fd-dd41fdf33843}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Framework">
-      <UniqueIdentifier>{da82000c-bc99-47ba-a9e5-3702e062196e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Build">
-      <UniqueIdentifier>{1b6cbcc1-4811-46b3-9db3-3bd30d9c16c4}</UniqueIdentifier>
+    <Filter Include="src\resources">
+      <UniqueIdentifier>{f72bd476-664d-5b86-a8b6-641b47145385}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="$(MSBuildThisFileDirectory)src\GITechDemo.cpp">
-      <Filter>App</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)framework\src\utils\GaussianFilter.cpp">
-      <Filter>App\Utilities</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)framework\src\utils\PerlinNoise.cpp">
-      <Filter>App\Utilities</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)framework\src\utils\Poisson.cpp">
-      <Filter>App\Utilities</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\CopyToBackBufferPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\DepthDownsamplePass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\DirectionalLightVolumePass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\HDRDownsampleForBloomPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\PBRMaterialTestPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\ResolveDepthBufferPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\SceneGeometryPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\ScreenSpaceReflectionPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\SSAOPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\BloomPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\DepthOfFieldPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\DirectionalIndirectLightPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\DirectionalLightPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\HDRDownsamplePass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\FXAAPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\GBufferPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\HDRToneMappingPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\UIPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\LensFlarePass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\LightingPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\MotionBlurPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\PostProcessingPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\RenderPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\RenderScheme.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\RSMDirectionalLightPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\ShadowMapDirectionalLightPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\SkyPass.cpp">
-      <Filter>App\Render Schemes</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\resources\AppResources.cpp">
-      <Filter>App\Resources</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\resources\ArtistParameter.cpp">
-      <Filter>App\Resources</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\resources\RenderResource.cpp">
-      <Filter>App\Resources</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)framework\src\app\main.cpp">
-      <Filter>Framework</Filter>
-    </ClCompile>
-    <ClCompile Include="$(MSBuildThisFileDirectory)framework\src\app\Timestamp.cpp">
-      <Filter>Framework</Filter>
+      <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\ASCIIPass.cpp">
-      <Filter>App\Render Schemes</Filter>
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\BloomPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\CopyToBackBufferPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\DepthDownsamplePass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\DepthOfFieldPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\DirectionalIndirectLightPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\DirectionalLightPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\DirectionalLightVolumePass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\FXAAPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\GBufferPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\HDRDownsampleForBloomPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\HDRDownsamplePass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\HDRToneMappingPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\LensFlarePass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\LightingPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\MotionBlurPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\PBRMaterialTestPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\PostProcessingPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\RenderScheme.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\ResolveDepthBufferPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\RSMDirectionalLightPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\SceneGeometryPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\ScreenSpaceReflectionPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\ShadowMapDirectionalLightPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\SkyPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\SSAOPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\UIPass.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\resources\AppResources.cpp">
+      <Filter>src\resources</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\resources\PBRMaterial.cpp">
+      <Filter>src\resources</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="$(MSBuildThisFileDirectory)src\GITechDemo.h">
-      <Filter>App</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\GaussianFilter.h">
-      <Filter>App\Utilities</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\PerlinNoise.h">
-      <Filter>App\Utilities</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\Poisson.h">
-      <Filter>App\Utilities</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\CopyToBackBufferPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\DepthDownsamplePass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\DirectionalLightVolumePass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\HDRDownsampleForBloomPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\PBRMaterialTestPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\ResolveDepthBufferPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\SceneGeometryPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\ScreenSpaceReflectionPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\SSAOPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\BloomPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\DepthOfFieldPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\DirectionalIndirectLightPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\DirectionalLightPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\HDRDownsamplePass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\FXAAPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\GBufferPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\HDRToneMappingPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\UIPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\LensFlarePass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\LightingPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\MotionBlurPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\PostProcessingPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\RenderPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\RenderScheme.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\RSMDirectionalLightPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\ShadowMapDirectionalLightPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\SkyPass.h">
-      <Filter>App\Render Schemes</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\AppResources.h">
-      <Filter>App\Resources</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\ArtistParameter.h">
-      <Filter>App\Resources</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\Shaders.h">
-      <Filter>App\Resources</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\RenderResource.h">
-      <Filter>App\Resources</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\App.h">
-      <Filter>Framework</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\Framework.h">
-      <Filter>Framework</Filter>
-    </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\Timestamp.h">
-      <Filter>Framework</Filter>
+      <Filter>src</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\ASCIIPass.h">
-      <Filter>App\Render Schemes</Filter>
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\BloomPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\CopyToBackBufferPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\DepthDownsamplePass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\DepthOfFieldPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\DirectionalIndirectLightPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\DirectionalLightPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\DirectionalLightVolumePass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\FXAAPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\GBufferPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\HDRDownsampleForBloomPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\HDRDownsamplePass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\HDRToneMappingPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\LensFlarePass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\LightingPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\MotionBlurPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\PBRMaterialTestPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\PostProcessingPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\RenderScheme.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\ResolveDepthBufferPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\RSMDirectionalLightPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\SceneGeometryPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\ScreenSpaceReflectionPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\ShadowMapDirectionalLightPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\SkyPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\SSAOPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\UIPass.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\FrameworkTypes.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\AppResources.h">
+      <Filter>src\resources</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\PBRMaterial.h">
+      <Filter>src\resources</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\Shaders.h">
+      <Filter>src\resources</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)shaders\BRDFUtils.hlsli">
-      <Filter>Shaders\Include</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)framework\shaders\AppFramework\Common.hlsli">
-      <Filter>Shaders\Include</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)shaders\CSMUtils.hlsli">
-      <Filter>Shaders\Include</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)shaders\PostProcessingUtils.hlsli">
-      <Filter>Shaders\Include</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)shaders\RSMCommon.hlsli">
-      <Filter>Shaders\Include</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)shaders\Utils.hlsli">
-      <Filter>Shaders\Include</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)GITechDemo.licenseheader" />
-    <None Include="$(MSBuildThisFileDirectory)scripts\build_all.bat">
-      <Filter>Build</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)scripts\build_project.py">
-      <Filter>Build</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)framework\scripts\build_tools.py">
-      <Filter>Build</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)scripts\build_data.py">
-      <Filter>Build</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)framework\scripts\utils.py">
-      <Filter>Build</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)assets\compile_sponza_model.py">
-      <Filter>Build</Filter>
-    </None>
-    <None Include="$(MSBuildThisFileDirectory)assets\compile_utility_textures.py">
-      <Filter>Build</Filter>
-    </None>
-  </ItemGroup>
-  <ItemGroup>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\AnamorphicLensFlareBlur.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\AnamorphicLensFlareFeatures.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
     <AppShader Include="$(MSBuildThisFileDirectory)shaders\BilateralBlur.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\Bloom.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\BokehDoF.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\ColorCopy.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\DepthCopy.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\DepthPass.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\DepthPassAlphaTest.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\DirectionalLight.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\DirectionalLightVolume.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\Downsample.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\FXAA.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\GBufferGeneration.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\HDRToneMapping.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\LensFlareApply.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\LumaAdapt.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\LumaCapture.hlsl">
-      <Filter>Shaders</Filter>
-    </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\MotionBlur.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>shaders</Filter>
     </AppShader>
     <AppShader Include="$(MSBuildThisFileDirectory)shaders\NearestDepthUpscale.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>shaders</Filter>
     </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\RSMApply.hlsl">
-      <Filter>Shaders</Filter>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\AnamorphicLensFlareFeatures.hlsl">
+      <Filter>shaders</Filter>
     </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\RSMCapture.hlsl">
-      <Filter>Shaders</Filter>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\AnamorphicLensFlareBlur.hlsl">
+      <Filter>shaders</Filter>
     </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\RSMUpscale.hlsl">
-      <Filter>Shaders</Filter>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\DirectionalLight.hlsl">
+      <Filter>shaders</Filter>
     </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\ScreenSpaceReflection.hlsl">
-      <Filter>Shaders</Filter>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\DepthCopy.hlsl">
+      <Filter>shaders</Filter>
     </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\Skybox.hlsl">
-      <Filter>Shaders</Filter>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\DepthPass.hlsl">
+      <Filter>shaders</Filter>
     </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\SphericalLensFlareFeatures.hlsl">
-      <Filter>Shaders</Filter>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\GBufferGeneration.hlsl">
+      <Filter>shaders</Filter>
     </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\SSAO.hlsl">
-      <Filter>Shaders</Filter>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\ColorCopy.hlsl">
+      <Filter>shaders</Filter>
     </AppShader>
     <AppShader Include="$(MSBuildThisFileDirectory)shaders\UI.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\MotionBlur.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\SphericalLensFlareFeatures.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\LensFlareApply.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\LumaAdapt.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\DirectionalLightVolume.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\Skybox.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\RSMUpscale.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\ScreenSpaceReflection.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\RSMCapture.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\RSMApply.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\Downsample.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\LumaCapture.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\HDRToneMapping.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\Bloom.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\FXAA.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\SSAO.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\BokehDoF.hlsl">
+      <Filter>shaders</Filter>
+    </AppShader>
+    <AppShader Include="$(MSBuildThisFileDirectory)shaders\DepthPassAlphaTest.hlsl">
+      <Filter>shaders</Filter>
     </AppShader>
     <AppShader Include="$(MSBuildThisFileDirectory)shaders\ASCIIEffect.hlsl">
-      <Filter>Shaders</Filter>
+      <Filter>shaders</Filter>
     </AppShader>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)scripts\build_all.bat">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)scripts\build_data.py">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)scripts\build_project.py">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)assets\compile_sponza_model.py">
+      <Filter>assets</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)assets\compile_utility_textures.py">
+      <Filter>assets</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)shaders\BRDFUtils.hlsli">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)shaders\CSMUtils.hlsli">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)shaders\PostProcessingUtils.hlsli">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)shaders\RSMCommon.hlsli">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)shaders\Utils.hlsli">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)GITechDemo.licenseheader" />
   </ItemGroup>
 </Project>

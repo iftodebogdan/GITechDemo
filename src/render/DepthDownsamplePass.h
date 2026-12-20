@@ -22,7 +22,7 @@
 #ifndef DEPTH_DOWNSAMPLE_PASS_H_
 #define DEPTH_DOWNSAMPLE_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

@@ -32,7 +32,7 @@
 #include <gmtl/gmtl.h>
 using namespace gmtl;
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace gainput
 {
@@ -53,8 +53,6 @@ namespace GITechDemoApp
 {
     // Buffering should be handled internally via BU_DYNAMIC vertex and index buffers and BL_WRITE_ONLY locking
     #define UI_BUFFER_COUNT (1)
-
-    class ArtistParameter;
 
     struct UIDrawData
     {

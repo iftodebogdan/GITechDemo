@@ -22,7 +22,7 @@
 #ifndef GBUFFER_PASS_H_
 #define GBUFFER_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

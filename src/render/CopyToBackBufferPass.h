@@ -22,7 +22,7 @@
 #ifndef COPY_TO_BACK_BUFFER_PASS_H_
 #define COPY_TO_BACK_BUFFER_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace Synesthesia3D
 {

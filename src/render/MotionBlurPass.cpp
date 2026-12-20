@@ -29,7 +29,7 @@
 #include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
-#include "Framework.h"
+#include <AppFramework/Framework.h>
 using namespace AppFramework;
 
 #include "MotionBlurPass.h"

@@ -22,7 +22,7 @@
 #ifndef HDR_TONE_MAPPING_PASS_H_
 #define HDR_TONE_MAPPING_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

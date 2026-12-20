@@ -84,7 +84,7 @@ void LightingPass::Draw()
     RenderContext->GetRenderStateManager()->SetColorDstBlend(BLEND_ONE);
     RenderContext->GetRenderStateManager()->SetColorSrcBlend(BLEND_ONE);
 
-    DrawChildren();
+    DrawSubpasses();
 
     // Reset the render states
     RenderContext->GetRenderStateManager()->SetZWriteEnabled(zWrite);

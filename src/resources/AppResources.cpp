@@ -28,7 +28,8 @@
 
 #include "GITechDemo.h"
 #include "AppResources.h"
-#include "ArtistParameter.h"
+#include "FrameworkTypes.h"
+#include "PBRMaterial.h"
 #include "PBRMaterialTestPass.h"
 
 #include "LensFlarePass.h"
@@ -38,66 +39,11 @@
 using namespace GITechDemoApp;
 using namespace Synesthesia3D;
 
-//////////////////
-// DO NOT USE!  //
-//////////////////
+// The macros for creating render resources and artist parameters,
+// also used by the shaders to declare their textures and constants
+#include <AppFramework/ResourceDefinitions.h>
 
-#define DROPDOWN_TYPE_HASH S3DHASH("DROPDOWN")
-
-ThreadSafeList<RenderResource*> RenderResource::ms_arrResources; // Moved from RenderResource.cpp
-vector<ArtistParameter*> ArtistParameter::ms_arrParams; // Moved from ArtistParameter.cpp
-const unsigned long long ArtistParameter::ms_TypeHash[ArtistParameter::ArtistParameterDataType::APDT_MAX] =
-{
-    typeid(float).hash_code(),
-    typeid(int).hash_code(),
-    //typeid(unsigned int).hash_code(),
-    typeid(bool).hash_code(),
-    typeid(Vec4f).hash_code(),
-    DROPDOWN_TYPE_HASH
-};
-
-#define CONCAT2(x, y) x##y
-#define CONCAT(x, y) CONCAT2(x, y)
-#define CREATE_UNIQUE_NAME CONCAT(ArtistParam, __COUNTER__)
-#define EXPAND( x ) x
-#define SHADER_CONSTANT_WITH_INITIALIZE(Name, Type, Val) ShaderConstantTemplate<Type> Name(#Name, Val)
-#define SHADER_CONSTANT_NO_INITIALIZE(Name, Type) ShaderConstantTemplate<Type> Name(#Name)
-#define INFER_SHADER_CONSTANT_FUNC(_1, _2, _3, Func, ...) Func
-#define STATIC_RENDER_TARGET unsigned int
-#define DYNAMIC_RENDER_TARGET float
-#define RENDER_TARGET_FUNC_ONE(Name, RT0, Width, Height, DepthFormat, RTType) RenderTarget Name(#Name, 1, RT0, PF_NONE, PF_NONE, PF_NONE, (RTType)Width, (RTType)Height, DepthFormat)
-#define RENDER_TARGET_FUNC_TWO(Name, RT0, RT1, Width, Height, DepthFormat, RTType) RenderTarget Name(#Name, 2, RT0, RT1, PF_NONE, PF_NONE, (RTType)Width, (RTType)Height, DepthFormat)
-#define RENDER_TARGET_FUNC_THREE(Name, RT0, RT1, RT2, Width, Height, DepthFormat, RTType) RenderTarget Name(#Name, 3, RT0, RT1, RT2, PF_NONE, (RTType)Width, (RTType)Height, DepthFormat)
-#define RENDER_TARGET_FUNC_FOUR(Name, RT0, RT1, RT2, RT3, Width, Height, DepthFormat, RTType) RenderTarget Name(#Name, 4, RT0, RT1, RT2, RT3, (RTType)Width, (RTType)Height, DepthFormat)
-#define INFER_RENDER_TARGET_FUNC(_1, _2, _3, _4, _5, _6, _7, _8, Func, ...) Func
-
-///////////////////////////////////////////////////////////
-
-//////////////////////////
-// Some handy defines   //
-//////////////////////////
-
-#define CREATE_MODEL_OBJECT(Name, Filepath) Model Name(Filepath)
-#define CREATE_TEXTURE_OBJECT(Name, Filepath) Texture Name(Filepath)
-#define CREATE_SHADER_OBJECT(Name, Filepath) Shader Name(Filepath)
 #define CREATE_PBR_MATERIAL(Name, FolderPath) PBRMaterial Name(FolderPath)
-#define CREATE_SHADER_CONSTANT_OBJECT(... /* Name, Type, Val[opt] */) EXPAND(EXPAND(INFER_SHADER_CONSTANT_FUNC(__VA_ARGS__, SHADER_CONSTANT_WITH_INITIALIZE, SHADER_CONSTANT_NO_INITIALIZE))(__VA_ARGS__));
-#define CREATE_STATIC_RENDER_TARGET_OBJECT(... /* Name, RT0, RT1[opt], RT2[opt], RT3[opt], Width, Height, DepthFormat */) EXPAND(EXPAND(INFER_RENDER_TARGET_FUNC(__VA_ARGS__, RENDER_TARGET_FUNC_FOUR, RENDER_TARGET_FUNC_THREE, RENDER_TARGET_FUNC_TWO, RENDER_TARGET_FUNC_ONE))(__VA_ARGS__, STATIC_RENDER_TARGET))
-#define CREATE_DYNAMIC_RENDER_TARGET_OBJECT(... /* Name, RT0, RT1[opt], RT2[opt], RT3[opt], WidthRatio, HeightRatio, DepthFormat */) EXPAND(EXPAND(INFER_RENDER_TARGET_FUNC(__VA_ARGS__, RENDER_TARGET_FUNC_FOUR, RENDER_TARGET_FUNC_THREE, RENDER_TARGET_FUNC_TWO, RENDER_TARGET_FUNC_ONE))(__VA_ARGS__, DYNAMIC_RENDER_TARGET))
-#define CREATE_ARTIST_PARAMETER_OBJECT(Name, Desc, Category, Param, StepVal, DefaultVal) ArtistParameter CREATE_UNIQUE_NAME (Name, Desc, Category, & Param, nullptr, StepVal, typeid(Param).hash_code(), DefaultVal)
-#define CREATE_ARTIST_BOOLPARAM_OBJECT(Name, Desc, Category, Param, DefaultVal) CREATE_ARTIST_PARAMETER_OBJECT(Name, Desc, Category, Param, 1.f, DefaultVal)
-#define CREATE_ARTIST_DROPDOWN_OBJECT(Name, Desc, Category, ItemList, SelectedItemIdx) ArtistParameter CREATE_UNIQUE_NAME (Name, Desc, Category, & ItemList, & SelectedItemIdx, 0.f, DROPDOWN_TYPE_HASH, 0.f)
-
-#define TEXTURE_1D_RESOURCE(textureName) CREATE_SHADER_CONSTANT_OBJECT(textureName, s3dSampler1D)
-#define TEXTURE_2D_RESOURCE(textureName) CREATE_SHADER_CONSTANT_OBJECT(textureName, s3dSampler2D)
-#define TEXTURE_3D_RESOURCE(textureName) CREATE_SHADER_CONSTANT_OBJECT(textureName, s3dSampler3D)
-#define TEXTURE_CUBE_RESOURCE(textureName) CREATE_SHADER_CONSTANT_OBJECT(textureName, s3dSamplerCUBE)
-#define CBUFFER_RESOURCE(CBUFFER_NAME, CBUFFER_BODY) \
-struct CBUFFER_NAME##ConstantTable \
-{ \
-    CBUFFER_BODY \
-}; \
-CREATE_SHADER_CONSTANT_OBJECT(CBUFFER_NAME##Params, CBUFFER_NAME##ConstantTable)
 
 ///////////////////////////////////////////////////////////
 

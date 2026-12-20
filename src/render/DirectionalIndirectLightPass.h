@@ -25,7 +25,7 @@
 #include "gmtl/gmtl.h"
 using namespace gmtl;
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

@@ -22,7 +22,7 @@
 #ifndef MOTION_BLUR_PASS_H_
 #define MOTION_BLUR_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

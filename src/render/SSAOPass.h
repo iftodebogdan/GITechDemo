@@ -22,7 +22,7 @@
 #ifndef SSAO_PASS_H_
 #define SSAO_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

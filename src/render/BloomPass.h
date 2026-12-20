@@ -22,7 +22,7 @@
 #ifndef BLOOM_PASS_H_
 #define BLOOM_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

@@ -29,7 +29,7 @@
 #include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
-#include "App.h"
+#include <AppFramework/App.h>
 
 #include "GBufferPass.h"
 using namespace GITechDemoApp;
@@ -95,7 +95,7 @@ void GBufferPass::Draw()
 
     GBuffer.Enable();
     RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
-    DrawChildren();
+    DrawSubpasses();
     GBuffer.Disable();
 }
 

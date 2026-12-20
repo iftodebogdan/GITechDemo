@@ -22,7 +22,7 @@
 #ifndef LENS_FLARE_PASS_H_
 #define LENS_FLARE_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

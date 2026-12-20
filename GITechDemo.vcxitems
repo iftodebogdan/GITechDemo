@@ -16,8 +16,6 @@
     <ProjectCapability Include="SourceItemsFromImports" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="$(MSBuildThisFileDirectory)framework\src\app\main.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)framework\src\app\Timestamp.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\GITechDemo.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\ASCIIPass.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\BloomPass.cpp" />
@@ -37,7 +35,6 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\MotionBlurPass.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\PBRMaterialTestPass.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\PostProcessingPass.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\render\RenderPass.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\RenderScheme.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\ResolveDepthBufferPass.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\RSMDirectionalLightPass.cpp" />
@@ -48,16 +45,9 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\SSAOPass.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\UIPass.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\resources\AppResources.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\resources\ArtistParameter.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)src\resources\RenderResource.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)framework\src\utils\GaussianFilter.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)framework\src\utils\PerlinNoise.cpp" />
-    <ClCompile Include="$(MSBuildThisFileDirectory)framework\src\utils\Poisson.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\resources\PBRMaterial.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\App.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\Framework.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\Timestamp.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\GITechDemo.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\ASCIIPass.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\BloomPass.h" />
@@ -77,7 +67,6 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\MotionBlurPass.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\PBRMaterialTestPass.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\PostProcessingPass.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\render\RenderPass.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\RenderScheme.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\ResolveDepthBufferPass.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\RSMDirectionalLightPass.h" />
@@ -87,26 +76,18 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\SkyPass.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\SSAOPass.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\UIPass.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\FrameworkTypes.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\AppResources.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\ArtistParameter.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\RenderResource.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\PBRMaterial.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\resources\Shaders.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\GaussianFilter.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\PerlinNoise.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)framework\include\AppFramework\Poisson.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)scripts\build_all.bat" />
     <None Include="$(MSBuildThisFileDirectory)scripts\build_data.py" />
     <None Include="$(MSBuildThisFileDirectory)scripts\build_project.py" />
-    <None Include="$(MSBuildThisFileDirectory)framework\scripts\build_tools.py" />
-    <None Include="$(MSBuildThisFileDirectory)framework\scripts\utils.py" />
     <None Include="$(MSBuildThisFileDirectory)assets\compile_sponza_model.py" />
     <None Include="$(MSBuildThisFileDirectory)assets\compile_utility_textures.py" />
     <None Include="$(MSBuildThisFileDirectory)shaders\BRDFUtils.hlsli" />
-    <None Include="$(MSBuildThisFileDirectory)framework\shaders\AppFramework\Common.hlsli">
-      <FileType>Document</FileType>
-    </None>
     <None Include="$(MSBuildThisFileDirectory)shaders\CSMUtils.hlsli" />
     <None Include="$(MSBuildThisFileDirectory)shaders\PostProcessingUtils.hlsli">
       <FileType>Document</FileType>

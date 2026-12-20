@@ -22,7 +22,7 @@
 #ifndef RENDER_SCHEME_H_
 #define RENDER_SCHEME_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

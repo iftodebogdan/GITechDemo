@@ -27,6 +27,7 @@
 
 #include "PBRMaterialTestPass.h"
 #include "AppResources.h"
+#include "PBRMaterial.h"
 using namespace GITechDemoApp;
 
 PBRMaterialTestPass::PBRMaterialTestPass(const char* const passName, RenderPass* const parentPass)
@@ -51,11 +52,11 @@ void PBRMaterialTestPass::Draw()
 
     ThreadSafeList<RenderResource*>::Reader arrRenderResourceListReader = RenderResource::GetResourceList().GetReader();
     const vector<RenderResource*>& tRenderResourceList = arrRenderResourceListReader.GetList();
-    const unsigned int pbrMaterialCount = RenderResource::GetResourceCountByType(RenderResource::RES_PBR_MATERIAL);
+    const unsigned int pbrMaterialCount = RenderResource::GetResourceCountByType(PBRMaterial::RES_PBR_MATERIAL);
 
     for (unsigned int resIdx = 0, pbrMatIdx = 0; resIdx < tRenderResourceList.size(); resIdx++)
     {
-        if (tRenderResourceList[resIdx] && tRenderResourceList[resIdx]->GetResourceType() == RenderResource::RES_PBR_MATERIAL)
+        if (tRenderResourceList[resIdx] && tRenderResourceList[resIdx]->GetResourceType() == PBRMaterial::RES_PBR_MATERIAL)
         {
             const PBRMaterial* const pbrMaterial = (PBRMaterial*)tRenderResourceList[resIdx];
 

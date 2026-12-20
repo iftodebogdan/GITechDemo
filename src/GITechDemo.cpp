@@ -37,14 +37,14 @@
 #include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
-#include "Framework.h"
+#include <AppFramework/Framework.h>
 using namespace AppFramework;
 
 #include "GITechDemo.h"
 #include "AppResources.h"
 #include "RenderScheme.h"
-#include "PerlinNoise.h"
-#include "ArtistParameter.h"
+#include <AppFramework/PerlinNoise.h>
+#include "FrameworkTypes.h"
 #include "SkyPass.h"
 #include "UIPass.h"
 using namespace GITechDemoApp;
@@ -69,7 +69,6 @@ template <typename T> string tostr(const T& t) {
 
 GITechDemo::GITechDemo()
     : App()
-    , m_fDeltaTime(0.f)
     , m_pInputMap(nullptr)
     , m_bUIHasFocus(false)
 {
@@ -181,7 +180,7 @@ bool GITechDemo::Init(void* hWnd)
     auto traversePasses = [&passNameHashSet](auto&& traversePasses, RenderPass* renderPass) -> void {
         auto& result = passNameHashSet.insert(renderPass->GetPassNameHash());
         assert(result.second == true); // hash collision!
-        for (RenderPass* subRenderPass : renderPass->GetChildren())
+        for (RenderPass* subRenderPass : renderPass->GetSubpasses())
             traversePasses(traversePasses, subRenderPass);
     };
     traversePasses(traversePasses, &RenderScheme::GetRootPass());
@@ -236,7 +235,7 @@ void GITechDemo::LoadResources(unsigned int thId, unsigned int thCount)
         {
             std::stringstream msg;
             msg << "Thread " << thId << " - ";
-            msg << RenderResource::ms_ResourceTypeMap[pInitCandidate->GetResourceType()] << ": \"" << pInitCandidate->GetDesc() << "\"";
+            msg << pInitCandidate->GetResourceTypeName() << ": \"" << pInitCandidate->GetDesc() << "\"";
             const unsigned startTicks = pFW->GetTicks();
 
             if (!pInitCandidate->Init())
@@ -274,8 +273,6 @@ void GITechDemo::LoadResources(unsigned int thId, unsigned int thCount)
 
 void GITechDemo::Update(const float fDeltaTime)
 {
-    m_fDeltaTime = fDeltaTime;
-    
     Renderer* RenderContext = Renderer::GetInstance();
     if (!RenderContext)
         return;

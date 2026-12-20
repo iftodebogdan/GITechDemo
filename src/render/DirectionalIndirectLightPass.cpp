@@ -29,7 +29,7 @@
 #include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
-#include "Poisson.h"
+#include <AppFramework/Poisson.h>
 
 #include "DirectionalIndirectLightPass.h"
 using namespace GITechDemoApp;

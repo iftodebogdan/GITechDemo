@@ -22,7 +22,7 @@
 #ifndef SCENE_GEOMETRY_PASS_H_
 #define SCENE_GEOMETRY_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

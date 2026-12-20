@@ -22,7 +22,7 @@
 #ifndef RESOLVE_DEPTH_BUFFER_PASS_H_
 #define RESOLVE_DEPTH_BUFFER_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

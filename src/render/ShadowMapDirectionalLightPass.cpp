@@ -21,7 +21,7 @@
 
 #include "stdafx.h"
 
-#include "PerlinNoise.h"
+#include <AppFramework/PerlinNoise.h>
 
 #include <Synesthesia3D/Renderer.h>
 #include <Synesthesia3D/RenderState.h>
@@ -37,6 +37,7 @@ using namespace Synesthesia3D;
 using namespace GITechDemoApp;
 
 #include "AppResources.h"
+#include "PBRMaterial.h"
 #include "PBRMaterialTestPass.h"
 
 namespace GITechDemoApp
@@ -338,11 +339,11 @@ void ShadowMapDirectionalLightPass::Draw()
 
         ThreadSafeList<RenderResource*>::Reader tRenderResourceListReader = RenderResource::GetResourceList().GetReader();
         const vector<RenderResource*>& arrRenderResourceList = tRenderResourceListReader.GetList();
-        const unsigned int pbrMaterialCount = RenderResource::GetResourceCountByType(RenderResource::RES_PBR_MATERIAL);
+        const unsigned int pbrMaterialCount = RenderResource::GetResourceCountByType(PBRMaterial::RES_PBR_MATERIAL);
 
         for (unsigned int resIdx = 0, pbrMatIdx = 0; resIdx < arrRenderResourceList.size(); resIdx++)
         {
-            if (arrRenderResourceList[resIdx] && arrRenderResourceList[resIdx]->GetResourceType() == RenderResource::RES_PBR_MATERIAL)
+            if (arrRenderResourceList[resIdx] && arrRenderResourceList[resIdx]->GetResourceType() == PBRMaterial::RES_PBR_MATERIAL)
             {
                 const PBRMaterial* const pbrMaterial = (PBRMaterial*)arrRenderResourceList[resIdx];
 

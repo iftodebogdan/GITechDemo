@@ -22,7 +22,7 @@
 #ifndef SHADOW_MAP_DIRECTIONAL_LIGHT_PASS_H_
 #define SHADOW_MAP_DIRECTIONAL_LIGHT_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {

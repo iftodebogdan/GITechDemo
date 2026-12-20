@@ -22,7 +22,7 @@
 #ifndef SCREEN_SPACE_REFLECTION_PASS_H_
 #define SCREEN_SPACE_REFLECTION_PASS_H_
 
-#include "RenderPass.h"
+#include "FrameworkTypes.h"
 
 namespace Synesthesia3D
 {

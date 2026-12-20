@@ -22,8 +22,7 @@
 #ifndef PBR_MATERIAL_TEST_PASS_H_
 #define PBR_MATERIAL_TEST_PASS_H_
 
-#include "RenderPass.h"
-#include "RenderResource.h"
+#include "FrameworkTypes.h"
 
 namespace GITechDemoApp
 {
