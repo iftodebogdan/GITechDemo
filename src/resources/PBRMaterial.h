@@ -50,10 +50,10 @@ namespace GITechDemoApp
         Synesthesia3D::Texture* const GetTexture(const PBRTextureType type) const { assert(type < PBRTT_MAX); return arrTexture[type]->GetTexture(); }
         const unsigned int GetTextureIndex(const PBRTextureType type) const { assert(type < PBRTT_MAX); return arrTexture[type]->GetTextureIndex(); }
 
-    protected:
         const bool Init();
         void Free();
 
+    protected:
         void operator= (const PBRMaterial& lhs) { assert(0); }
 
         Texture*        arrTexture[PBRTT_MAX];

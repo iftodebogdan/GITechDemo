@@ -29,6 +29,7 @@
 #include <imgui_internal.h>
 
 #include <Synesthesia3D/Renderer.h>
+#include <Synesthesia3D/RenderTarget.h>
 #include <Synesthesia3D/ResourceManager.h>
 #include <Synesthesia3D/Texture.h>
 #include <Synesthesia3D/VertexBuffer.h>
@@ -67,6 +68,13 @@ template <typename T> string tostr(const T& t) {
     return os.str();
 }
 
+// The half-pixel offset fix in Utils.hlsli needs the size of whatever is being rendered to
+static void OnChangeActiveRenderTarget(AppFramework::RenderTarget* const pNewTarget, AppFramework::RenderTarget* const /*pOldTarget*/)
+{
+    const Vec2i size = pNewTarget ? pNewTarget->GetRenderTarget()->GetSize() : Renderer::GetInstance()->GetDisplayResolution();
+    HLSL::UtilsParams->RenderTargetInvSize = Vec2f(1.f / size[0], 1.f / size[1]);
+}
+
 GITechDemo::GITechDemo()
     : App()
     , m_pInputMap(nullptr)
@@ -83,6 +91,8 @@ GITechDemo::~GITechDemo()
 bool GITechDemo::Init(void* hWnd)
 {
     Framework* const pFW = Framework::GetInstance();
+
+    RenderTarget::SetOnChangeActiveRenderTarget(OnChangeActiveRenderTarget);
 
     // Renderer MUST be initialized on the SAME thread as the target window
     Renderer::CreateInstance(API_D3D9);
@@ -236,12 +246,12 @@ void GITechDemo::LoadResources(unsigned int thId, unsigned int thCount)
             std::stringstream msg;
             msg << "Thread " << thId << " - ";
             msg << pInitCandidate->GetResourceTypeName() << ": \"" << pInitCandidate->GetDesc() << "\"";
-            const unsigned startTicks = pFW->GetTicks();
+            const unsigned long long startTicks = Time::GetTicks();
 
             if (!pInitCandidate->Init())
                 continue;
 
-            const unsigned int elapsedTicks = pFW->GetTicks() - startTicks;
+            const unsigned long long elapsedTicks = Time::GetTicks() - startTicks;
             cout << msg.str() + " finished in " + tostr((float)(elapsedTicks) / 1000.f) + "ms\n";
         }
 
@@ -258,14 +268,14 @@ void GITechDemo::LoadResources(unsigned int thId, unsigned int thCount)
             msg << "RenderScheme::AllocateResources()";
             cout << msg.str() + " start\n";
 
-            const unsigned startTicks = pFW->GetTicks();
+            const unsigned long long startTicks = Time::GetTicks();
 
             // Misc. resources
             RenderScheme::AllocateResources();
 
             bExtraResInit = true;
 
-            cout << msg.str() + " finished in " + tostr((float)(pFW->GetTicks() - startTicks) / 1000.f) + "ms\n";
+            cout << msg.str() + " finished in " + tostr((float)(Time::GetTicks() - startTicks) / 1000.f) + "ms\n";
         }
         m_tResInitMutex.unlock();
     }
@@ -438,7 +448,7 @@ void GITechDemo::Update(const float fDeltaTime)
         m_tCamera.fSpeedFactor = 1.f;
 
     gmtl::normalize(m_tCamera.vMoveVec);
-    m_tCamera.vMoveVec *= RenderConfig::Camera::MoveSpeed * m_tCamera.fSpeedFactor * pFW->GetDeltaTime();
+    m_tCamera.vMoveVec *= RenderConfig::Camera::MoveSpeed * m_tCamera.fSpeedFactor * Time::GetRealDeltaTime();
     m_tCamera.vPos -=
         Vec3f(m_tCamera.mRot[2][0] * m_tCamera.vMoveVec[2], m_tCamera.mRot[2][1] * m_tCamera.vMoveVec[2], m_tCamera.mRot[2][2] * m_tCamera.vMoveVec[2]) +
         Vec3f(m_tCamera.mRot[0][0] * m_tCamera.vMoveVec[0], m_tCamera.mRot[0][1] * m_tCamera.vMoveVec[0], m_tCamera.mRot[0][2] * m_tCamera.vMoveVec[0]);

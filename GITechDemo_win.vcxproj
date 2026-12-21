@@ -177,10 +177,6 @@ call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\
     <PostBuildEvent>
       <Message>Build tools and data</Message>
     </PostBuildEvent>
-    <PreBuildEvent>
-      <Message>Update build timestamp</Message>
-      <Command>del "$(IntDir)Timestamp.obj"</Command>
-    </PreBuildEvent>
     <CustomBuildStep />
     <CustomBuildStep />
     <CustomBuildStep />
@@ -213,12 +209,6 @@ call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\
     <PostBuildEvent>
       <Message>Build tools and data</Message>
     </PostBuildEvent>
-    <PreBuildEvent>
-      <Command>del "$(IntDir)Timestamp.obj"</Command>
-    </PreBuildEvent>
-    <PreBuildEvent>
-      <Message>Update build timestamp</Message>
-    </PreBuildEvent>
     <CustomBuildStep />
     <CustomBuildStep />
     <CustomBuildStep />
@@ -256,10 +246,6 @@ call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\
     <PostBuildEvent>
       <Message>Build tools and data</Message>
     </PostBuildEvent>
-    <PreBuildEvent>
-      <Message>Update build timestamp</Message>
-      <Command>del "$(IntDir)Timestamp.obj"</Command>
-    </PreBuildEvent>
     <CustomBuildStep />
     <CustomBuildStep />
     <CustomBuildStep />
@@ -296,10 +282,6 @@ call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\
     <PostBuildEvent>
       <Message>Build tools and data</Message>
     </PostBuildEvent>
-    <PreBuildEvent>
-      <Command>del "$(IntDir)Timestamp.obj"</Command>
-      <Message>Update build timestamp</Message>
-    </PreBuildEvent>
     <CustomBuildStep />
     <CustomBuildStep />
     <CustomBuildStep />
@@ -338,10 +320,6 @@ call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\
     <PostBuildEvent>
       <Message>Build tools and data</Message>
     </PostBuildEvent>
-    <PreBuildEvent>
-      <Message>Update build timestamp</Message>
-      <Command>del "$(IntDir)Timestamp.obj"</Command>
-    </PreBuildEvent>
     <CustomBuildStep />
     <CustomBuildStep />
     <CustomBuildStep />
@@ -379,10 +357,6 @@ call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\
     <PostBuildEvent>
       <Message>Build tools and data</Message>
     </PostBuildEvent>
-    <PreBuildEvent>
-      <Command>del "$(IntDir)Timestamp.obj"</Command>
-      <Message>Update build timestamp</Message>
-    </PreBuildEvent>
     <CustomBuildStep />
     <CustomBuildStep />
     <CustomBuildStep />

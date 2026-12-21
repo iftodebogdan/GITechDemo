@@ -27,6 +27,7 @@
 #include <AppFramework/RenderPass.h>
 #include <AppFramework/RenderResource.h>
 #include <AppFramework/ArtistParameter.h>
+#include <AppFramework/Time.h>
 
 namespace GITechDemoApp
 {
@@ -38,6 +39,7 @@ namespace GITechDemoApp
     using AppFramework::RenderTarget;
     using AppFramework::ShaderConstantTemplate;
     using AppFramework::ArtistParameter;
+    using AppFramework::Time;
 }
 
 #endif // FRAMEWORK_TYPES_H_

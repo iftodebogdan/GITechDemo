@@ -133,15 +133,15 @@ void UIPass::Update(const float fDeltaTime)
     Framework* const pFW = Framework::GetInstance();
     ImGuiIO& io = ImGui::GetIO();
 
-    m_tCPUProfileMarkerResultHistory.Update(pFW->GetDeltaTime());
-    m_tGPUProfileMarkerResultHistory.Update(pFW->GetDeltaTime());
+    m_tCPUProfileMarkerResultHistory.Update(Time::GetRealDeltaTime());
+    m_tGPUProfileMarkerResultHistory.Update(Time::GetRealDeltaTime());
 
     io.IniFilename = nullptr;
     io.RenderDrawListsFn = nullptr;
 
     io.DisplaySize = ImVec2((float)RenderContext->GetDisplayResolution()[0], (float)RenderContext->GetDisplayResolution()[1]);
     io.FontGlobalScale = Math::Max(io.DisplaySize.y / 1080.f, 1.f); // 1080p is the reference font size
-    io.DeltaTime = pFW->GetDeltaTime();
+    io.DeltaTime = Time::GetRealDeltaTime();
 
     // Pass current mouse position to ImGui
     io.MousePos.x = m_pMouseDevice->GetFloat(gainput::MouseAxisX) * io.DisplaySize.x;
@@ -217,7 +217,7 @@ void UIPass::Update(const float fDeltaTime)
         io.KeySuper = false;
     }
 
-    m_fAlpha += (((GITechDemo*)AppMain)->IsUIInFocus() ? ALPHA_PER_SECOND : -ALPHA_PER_SECOND) * pFW->GetDeltaTime();
+    m_fAlpha += (((GITechDemo*)AppMain)->IsUIInFocus() ? ALPHA_PER_SECOND : -ALPHA_PER_SECOND) * Time::GetRealDeltaTime();
     m_fAlpha = Math::clamp(m_fAlpha, FLT_MIN, 1.f);
 
     SetupUI();

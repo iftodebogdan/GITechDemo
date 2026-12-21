@@ -123,7 +123,7 @@ void DepthOfFieldPass::AutofocusPass()
     HLSL::LumaAdapt_LumaTarget = LinearQuarterDepthBuffer.GetRenderTarget()->GetColorBuffer(); // GBuffer.GetRenderTarget()->GetDepthBuffer();
 
     HLSL::LumaAdaptParams->LumaAdaptSpeed = RenderConfig::PostProcessing::DepthOfField::AutofocusTime;
-    HLSL::LumaAdaptParams->FrameTime = gmtl::Math::clamp(pFW->GetDeltaTime(), 0.f, 1.f / RenderConfig::PostProcessing::DepthOfField::AutofocusTime);
+    HLSL::LumaAdaptParams->FrameTime = gmtl::Math::clamp(Time::GetRealDeltaTime(), 0.f, 1.f / RenderConfig::PostProcessing::DepthOfField::AutofocusTime);
 
     // Reuse the luminance animation shader
     LumaAdaptShader.Enable();
