@@ -21,9 +21,6 @@
 
 #include "stdafx.h"
 
-// This will prevent the inclusion of Shaders.h for the moment
-#define INCLUDED_FROM_APP_RESOURCES_CPP
-
 #include <Synesthesia3D/utils/Hash.h>
 
 #include "GITechDemo.h"
@@ -39,17 +36,12 @@
 using namespace GITechDemoApp;
 using namespace Synesthesia3D;
 
-// The macros for creating render resources and artist parameters,
-// also used by the shaders to declare their textures and constants
+// The macros for creating render resources and artist parameters
 #include <AppFramework/ResourceDefinitions.h>
 
 #define CREATE_PBR_MATERIAL(Name, FolderPath) PBRMaterial Name(FolderPath)
 
 ///////////////////////////////////////////////////////////
-
-// We can now include Shaders.h after setting up the above macros.
-// This will now provide shader constants declarations.
-#include "Shaders.h"
 
 namespace GITechDemoApp
 {

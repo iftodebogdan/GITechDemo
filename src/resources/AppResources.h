@@ -25,15 +25,10 @@
 #include <Synesthesia3D/Renderer.h>
 #include "FrameworkTypes.h"
 
-// The macros for declaring render resources, also used by the shaders to declare their textures and constants
+// The macros for declaring render resources, also used by the shaders to create their textures and constants
 #include <AppFramework/ResourceDeclarations.h>
 
-// Only include Shaders.h in translation units other than AppResources.cpp or we won't be able
-// to repurpose the XXX_RESOURCE() macros above to actually declare shader constant and textures.
-// This will provide shader constants definitions.
-#ifndef INCLUDED_FROM_APP_RESOURCES_CPP
 #include "Shaders.h"
-#endif // INCLUDED_SHADERS_H
 
 ///////////////////////////////////////////////////////////
 
@@ -412,19 +407,5 @@ namespace GITechDemoApp
     };
     //------------------------------------------------------
 }
-
-///////////////////////////////////////////////////////////
-#undef CREATE_MODEL_HANDLE
-#undef CREATE_TEXTURE_HANDLE
-#undef CREATE_SHADER_HANDLE
-#undef CREATE_SHADER_CONSTANT_HANDLE
-#undef CREATE_RENDER_TARGET_HANDLE
-
-#undef TEXTURE_1D_RESOURCE
-#undef TEXTURE_2D_RESOURCE
-#undef TEXTURE_3D_RESOURCE
-#undef TEXTURE_CUBE_RESOURCE
-#undef CBUFFER_RESOURCE
-///////////////////////////////////////////////////////////
 
 #endif // APP_RESOURCES_H_
