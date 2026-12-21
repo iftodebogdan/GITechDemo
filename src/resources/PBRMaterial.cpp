@@ -79,9 +79,12 @@ namespace GITechDemoApp
 
         RenderResource::Free();
 
+        // The renderer may already be gone (when the material is destroyed at exit),
+        // in which case the textures skip freeing, but they are still ours to delete
         for (unsigned int i = 0; i < PBRTT_MAX; i++)
         {
             arrTexture[i]->Free();
+            delete arrTexture[i];
             arrTexture[i] = nullptr;
         }
     }
