@@ -205,5 +205,5 @@ GeneratedArtifacts/
 _Pvt_Extensions/
 ModelManifest.xml
 
-# Build outputs, logs and the run folder
-/build/
+# Build outputs, logs and the run folder. Every project builds into a build folder next to itself.
+build/

@@ -101,48 +101,48 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
-    <LocalDebuggerWorkingDirectory>$(SolutionDir)build\run\</LocalDebuggerWorkingDirectory>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)build\run\</LocalDebuggerWorkingDirectory>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
-    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(ProjectDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
-    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(ProjectDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
-    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(ProjectDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
-    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(ProjectDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Profile|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
-    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(ProjectDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Profile|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(SolutionDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
-    <IntDir>$(SolutionDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
+    <OutDir>$(ProjectDir)build\msvc\bin\$(PlatformTarget)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build\msvc\obj\$(ProjectName)\$(PlatformTarget)\$(Configuration)\</IntDir>
     <CodeAnalysisRuleSet>NativeRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <TargetName>$(RootNamespace)_$(PlatformTarget)_$(Configuration)</TargetName>
   </PropertyGroup>
@@ -167,10 +167,10 @@
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)scripts"
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(ProjectDir)scripts"
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
@@ -199,10 +199,10 @@ call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)scripts"
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(ProjectDir)scripts"
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
@@ -236,10 +236,10 @@ call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)scripts"
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(ProjectDir)scripts"
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
@@ -272,10 +272,10 @@ call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)scripts"
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(ProjectDir)scripts"
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
@@ -310,10 +310,10 @@ call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)scripts"
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(ProjectDir)scripts"
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
@@ -347,10 +347,10 @@ call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\
     <CustomBuildStep />
     <CustomBuildStep />
     <PostBuildEvent>
-      <Command>cd "$(SolutionDir)scripts"
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)framework\scripts\build_tools.py" $(PlatformTarget)
+      <Command>cd "$(ProjectDir)scripts"
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)framework\scripts\build_tools.py" $(PlatformTarget)
 echo.
-call "$(SolutionDir)framework\tools\Python27\python.exe" "$(SolutionDir)scripts\build_data.py" $(PlatformTarget)</Command>
+call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)scripts\build_data.py" $(PlatformTarget)</Command>
     </PostBuildEvent>
     <PostBuildEvent>
       <Message>Build tools and data</Message>
