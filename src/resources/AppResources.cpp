@@ -58,20 +58,6 @@ namespace GITechDemoApp
     // between the usages of DownsampleShader in BloomPass and LensFlarePass. //
     ////////////////////////////////////////////////////////////////////////////
 
-    bool RenderConfig::Window::Fullscreen;
-    bool RenderConfig::Window::Borderless;
-    int RenderConfig::Window::ResolutionIdx;
-    int RenderConfig::Window::RefreshRateIdx;
-    bool RenderConfig::Window::VSync;
-
-    bool RenderConfig::Camera::InfiniteProjection;
-    float RenderConfig::Camera::ZNear;
-    float RenderConfig::Camera::ZFar;
-    float RenderConfig::Camera::FoV;
-    float RenderConfig::Camera::MoveSpeed;
-    float RenderConfig::Camera::SpeedUpFactor;
-    float RenderConfig::Camera::SlowDownFactor;
-    float RenderConfig::Camera::RotationSpeed;
     bool RenderConfig::Camera::Animation;
     int RenderConfig::Camera::AnimationTimeout;
 
