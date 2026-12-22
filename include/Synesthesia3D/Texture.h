@@ -319,7 +319,7 @@ namespace Synesthesia3D
          *
          * @param[in]   rgba        Color of border.
          */
-                SYNESTHESIA3D_DLL   void    SetBorderColor(const Vec4f rgba);
+                SYNESTHESIA3D_DLL   void    SetBorderColor(const gmtl::Vec4f rgba);
 
         /**
          * @brief   Sets the texture addressing mode on the U axis.
@@ -378,7 +378,7 @@ namespace Synesthesia3D
         /**
          * @brief   Retrieves the color of the border.
          */
-                SYNESTHESIA3D_DLL const Vec4f                   GetBorderColor() const;
+                SYNESTHESIA3D_DLL const gmtl::Vec4f             GetBorderColor() const;
 
         /**
          * @brief   Retrieves the texture addressing mode on the U axis.
@@ -484,7 +484,7 @@ namespace Synesthesia3D
          *
          * @param[in]   dimensions  The width, height and depth of the texture.
          */
-        void            ComputeTextureProperties(const Vec3i dimensions);
+        void            ComputeTextureProperties(const gmtl::Vec3i dimensions);
 
         /**
          * @brief   Sets the width/height ratio relative to the backbuffer (for dynamic render targets).
@@ -498,10 +498,10 @@ namespace Synesthesia3D
         TextureType     m_eTexType;     /**< @brief Holds the type of texture. */
         unsigned int    m_nMipCount;    /**< @brief Holds the number of mips. */
 
-        unsigned int            m_nDimensionCount; /**< @brief Holds the number of valid dimensions based on the type. */
-        Vec<unsigned int, 3U>   m_nDimension[TEX_MAX_MIPMAP_LEVELS]; /**< @brief Holds the dimensions of each mip. */
-        unsigned int            m_nMipSizeBytes[TEX_MAX_MIPMAP_LEVELS]; /**< @brief Holds the sizes in bytes of each mip level. */
-        unsigned int            m_nMipOffset[TEX_MAX_MIPMAP_LEVELS]; /**< @brief Holds the offsets in bytes of each mip. */
+        unsigned int                m_nDimensionCount; /**< @brief Holds the number of valid dimensions based on the type. */
+        gmtl::Vec<unsigned int, 3U> m_nDimension[TEX_MAX_MIPMAP_LEVELS]; /**< @brief Holds the dimensions of each mip. */
+        unsigned int                m_nMipSizeBytes[TEX_MAX_MIPMAP_LEVELS]; /**< @brief Holds the sizes in bytes of each mip level. */
+        unsigned int                m_nMipOffset[TEX_MAX_MIPMAP_LEVELS]; /**< @brief Holds the offsets in bytes of each mip. */
 
         bool            m_bIsLocked;        /**< @brief Lock status. */
         unsigned int    m_nLockedMip;       /**< @brief Locked mip. */

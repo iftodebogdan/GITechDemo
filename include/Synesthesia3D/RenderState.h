@@ -103,7 +103,7 @@ namespace Synesthesia3D
          *
          * @return  Success of operation.
          */
-                SYNESTHESIA3D_DLL       const bool      SetColorBlendFactor(const Vec4f rgba);
+                SYNESTHESIA3D_DLL       const bool      SetColorBlendFactor(const gmtl::Vec4f rgba);
 
 
 
@@ -283,7 +283,7 @@ namespace Synesthesia3D
          *
          * @return  Success of operation.
          */
-        virtual SYNESTHESIA3D_DLL       const bool      SetScissor(const Vec2i size, const Vec2i offset = Vec2i(0, 0)) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL       const bool      SetScissor(const gmtl::Vec2i size, const gmtl::Vec2i offset = gmtl::Vec2i(0, 0)) PURE_VIRTUAL;
 
 
 
@@ -333,7 +333,7 @@ namespace Synesthesia3D
         /**
          * @brief   Retrieves color blending factor.
          */
-                SYNESTHESIA3D_DLL       const Vec4f     GetColorBlendFactor() const;
+                SYNESTHESIA3D_DLL   const gmtl::Vec4f   GetColorBlendFactor() const;
 
 
 
@@ -501,7 +501,7 @@ namespace Synesthesia3D
         bool            m_bColorBlendEnabled;       /**< @brief Color blending state. */
         Blend           m_eColorSrcBlend;           /**< @brief Source color blending operation. */
         Blend           m_eColorDstBlend;           /**< @brief Destination color blending operation. */
-        Vec4f           m_vColorBlendFactor;        /**< @brief Color blending factor. */
+        gmtl::Vec4f     m_vColorBlendFactor;        /**< @brief Color blending factor. */
 
         bool            m_bAlphaTestEnabled;        /**< @brief Alpha testing state. */
         Cmp             m_eAlphaFunc;               /**< @brief Alpha testing comparison function. */

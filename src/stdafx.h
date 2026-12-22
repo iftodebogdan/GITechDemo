@@ -46,4 +46,7 @@
 #include <assert.h>
 #include <malloc.h>
 
+#include <gmtl/gmtl.h>
+using namespace gmtl;
+
 #endif //STDAFX_H

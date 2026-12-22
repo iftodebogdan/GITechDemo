@@ -23,13 +23,13 @@
 namespace Synesthesia3D
 {
     template < typename T, const unsigned int ROWS, const unsigned int COLS >
-    inline void ShaderInput::SetMatrix(const unsigned int handle, const Matrix<T, ROWS, COLS> data)
+    inline void ShaderInput::SetMatrix(const unsigned int handle, const gmtl::Matrix<T, ROWS, COLS> data)
     {
         SetMatrixArray<T, ROWS, COLS>(handle, &data);
     }
 
     template < typename T, const unsigned int ROWS, const unsigned int COLS >
-    inline void ShaderInput::SetMatrixArray(const unsigned int handle, const Matrix<T, ROWS, COLS>* const data)
+    inline void ShaderInput::SetMatrixArray(const unsigned int handle, const gmtl::Matrix<T, ROWS, COLS>* const data)
     {
         assert(handle < m_pShaderProgram->m_arrInputDesc.size());
         const ShaderInputDesc& desc = m_pShaderProgram->m_arrInputDesc[handle];
@@ -51,21 +51,21 @@ namespace Synesthesia3D
     }
 
     template < const unsigned int ROWS, const unsigned int COLS >
-    inline void ShaderInput::SetMatrix(const unsigned int handle, const Matrix<float, ROWS, COLS> data)
+    inline void ShaderInput::SetMatrix(const unsigned int handle, const gmtl::Matrix<float, ROWS, COLS> data)
     {
         SetMatrixArray<float, ROWS, COLS>(handle, &data);
     }
 
     template < const unsigned int ROWS, const unsigned int COLS >
-    inline void ShaderInput::SetMatrixArray(const unsigned int handle, const Matrix<float, ROWS, COLS>* const data)
+    inline void ShaderInput::SetMatrixArray(const unsigned int handle, const gmtl::Matrix<float, ROWS, COLS>* const data)
     {
         SetMatrixArray<float, ROWS, COLS>(handle, data);
     }
 
     template < typename T, const unsigned int ROWS, const unsigned int COLS >
-    inline const Matrix<T, ROWS, COLS> ShaderInput::GetMatrix(const unsigned int handle, const unsigned int idx) const
+    inline const gmtl::Matrix<T, ROWS, COLS> ShaderInput::GetMatrix(const unsigned int handle, const unsigned int idx) const
     {
-        Matrix<T, ROWS, COLS> retMat;
+        gmtl::Matrix<T, ROWS, COLS> retMat;
         assert(handle < m_pShaderProgram->m_arrInputDesc.size());
         const ShaderInputDesc& desc = m_pShaderProgram->m_arrInputDesc[handle];
         assert(desc.nRows == ROWS && desc.nColumns == COLS);
@@ -84,7 +84,7 @@ namespace Synesthesia3D
     }
 
     template < const unsigned int ROWS, const unsigned int COLS >
-    inline const Matrix<float, ROWS, COLS> ShaderInput::GetMatrix(const unsigned int handle, const unsigned int idx) const
+    inline const gmtl::Matrix<float, ROWS, COLS> ShaderInput::GetMatrix(const unsigned int handle, const unsigned int idx) const
     {
         return GetMatrix<float, ROWS, COLS>(handle, idx);
     }

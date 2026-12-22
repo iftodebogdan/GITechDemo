@@ -42,7 +42,7 @@ It provides a thin abstraction over the graphics API:
 
 It does **not** provide a scene graph, camera, material system, window or input handling, or any rendering technique. Those belong to the application.
 
-Its consumer is **GITechDemo**, a global illumination demo in a separate repository (the "client repo"). The client sees this repository at `Code/Synesthesia3D` (a directory junction, intended to become a git submodule), references `Synesthesia3D_win.vcxproj` as a project dependency and imports `Synesthesia3D.props`. A public API change usually needs a matching client change.
+Its consumer is **GITechDemo**, a global illumination demo in a separate repository (the "client repo"). The client includes this repository as a git submodule at `framework/external/Synesthesia3D`, references `Synesthesia3D_win.vcxproj` as a project dependency and imports `Synesthesia3D.props`. A public API change usually needs a matching client change.
 
 A minimal use:
 
@@ -79,7 +79,7 @@ At the root: `Synesthesia3D_win.vcxproj` (engine DLL), `Synesthesia3D.vcxitems` 
 - A public header may include only other public headers, GMTL and the standard library. `src/` headers are private.
 - Exported symbols carry `SYNESTHESIA3D_DLL` (`Export.h`): `dllexport` while the engine builds (`SYNESTHESIA3D_EXPORTS`), `dllimport` for consumers.
 - STL types cross the DLL boundary, so the engine and its consumers must be built with the same toolset, configuration and runtime.
-- `ResourceData.h` has `using namespace gmtl;` at global scope. Every consumer gets it.
+- Public headers write GMTL names in full (`gmtl::Vec4f`) and contain no using-directives. Engine and tool sources get `using namespace gmtl;` from their precompiled headers.
 
 ### Public headers
 

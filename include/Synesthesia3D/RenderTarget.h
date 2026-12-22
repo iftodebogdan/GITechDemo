@@ -123,7 +123,7 @@ namespace Synesthesia3D
         /**
          * @brief   Retrieves the width and height of the render target.
          */
-                SYNESTHESIA3D_DLL       const Vec2i     GetSize() const;
+                SYNESTHESIA3D_DLL   const gmtl::Vec2i   GetSize() const;
 
         /**
          * @brief   Retrieves the ID for the texture corresponding to the specified color buffer.

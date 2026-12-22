@@ -101,8 +101,8 @@ namespace Synesthesia3D
          * @note    When in fullscreen mode, the window offset parameter has no effect.
          */
         virtual SYNESTHESIA3D_DLL       const bool      SetDisplayResolution(
-            const Vec2i size,
-            const Vec2i offset = Vec2i(0, 0),
+            const gmtl::Vec2i size,
+            const gmtl::Vec2i offset = gmtl::Vec2i(0, 0),
             const bool fullscreen = false,
             const unsigned int refreshRate = 0,
             const bool vsync = true) PURE_VIRTUAL;
@@ -110,12 +110,12 @@ namespace Synesthesia3D
         /**
          * @brief   Returns the size of the backbuffer.
          */
-        virtual SYNESTHESIA3D_DLL       const Vec2i     GetDisplayResolution() const PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const gmtl::Vec2i   GetDisplayResolution() const PURE_VIRTUAL;
 
         /**
          * @brief   Returns the window offset.
          */
-        virtual SYNESTHESIA3D_DLL       const Vec2i     GetDisplayOffset() const;
+        virtual SYNESTHESIA3D_DLL   const gmtl::Vec2i   GetDisplayOffset() const;
         
         /**
          * @brief   Checks VSync status
@@ -150,7 +150,7 @@ namespace Synesthesia3D
          *
          * @see     GetDeviceCaps()
          */
-                SYNESTHESIA3D_DLL           void        ValidateDisplayResolution(Vec2i& size, unsigned int& refreshRate) const;
+                SYNESTHESIA3D_DLL           void        ValidateDisplayResolution(gmtl::Vec2i& size, unsigned int& refreshRate) const;
 
         /**
          * @brief   Sets viewport size and offset.
@@ -161,7 +161,7 @@ namespace Synesthesia3D
          * @note    This function differs from @ref SetDisplayResolution() since the viewport transformation is
          *          applied when the geometry in clip space is converted to pixel coordinates (screen space).
          */
-        virtual SYNESTHESIA3D_DLL           void        SetViewport(const Vec2i size, const Vec2i offset = Vec2i(0, 0)) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL           void        SetViewport(const gmtl::Vec2i size, const gmtl::Vec2i offset = gmtl::Vec2i(0, 0)) PURE_VIRTUAL;
 
         /**
          * @brief   Creates a perspective projection matrix fit for the current platform standards.
@@ -172,7 +172,7 @@ namespace Synesthesia3D
          * @param[in]   zNear       The distance to the near clipping plane.
          * @param[in]   zFar        The distance to the far clipping plane.
          */
-        virtual SYNESTHESIA3D_DLL           void        CreatePerspectiveMatrix(Matrix44f& matProj, const float fovYRad, const float aspectRatio, const float zNear, const float zFar) const PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL           void        CreatePerspectiveMatrix(gmtl::Matrix44f& matProj, const float fovYRad, const float aspectRatio, const float zNear, const float zFar) const PURE_VIRTUAL;
         
         /**
          * @brief   Creates a perspective projection matrix with an infinite far plane.
@@ -182,7 +182,7 @@ namespace Synesthesia3D
          * @param[in]   aspectRatio The display's aspect ratio (width/height).
          * @param[in]   zNear       The distance to the near clipping plane.
          */
-        virtual SYNESTHESIA3D_DLL           void        CreateInfinitePerspectiveMatrix(Matrix44f& matProj, const float fovYRad, const float aspectRatio, const float zNear) const PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL           void        CreateInfinitePerspectiveMatrix(gmtl::Matrix44f& matProj, const float fovYRad, const float aspectRatio, const float zNear) const PURE_VIRTUAL;
 
         /**
          * @brief   Creates an orthographic projection matrix fit for the current platform standards.
@@ -195,21 +195,21 @@ namespace Synesthesia3D
          * @param[in]   zNear   The distance to the near clipping plane.
          * @param[in]   zFar    The distance to the far clipping plane.
          */
-        virtual SYNESTHESIA3D_DLL           void        CreateOrthographicMatrix(Matrix44f& matProj, const float left, const float top, const float right, const float bottom, const float zNear, const float zFar) const PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL           void        CreateOrthographicMatrix(gmtl::Matrix44f& matProj, const float left, const float top, const float right, const float bottom, const float zNear, const float zFar) const PURE_VIRTUAL;
 
         /**
          * @brief   Converts a GMTL / OpenGL projection matrix to a DirectX compliant projection matrix.
          *
          * @param[in,out]   matProj     The converted projection matrix.
          */
-        static  SYNESTHESIA3D_DLL           void        ConvertOGLProjMatToD3D(Matrix44f& matProj);
+        static  SYNESTHESIA3D_DLL           void        ConvertOGLProjMatToD3D(gmtl::Matrix44f& matProj);
         
         /**
          * @brief   Converts a GMTL / OpenGL projection matrix to a DirectX compliant projection matrix.
          *
          * @param[in,out]   matProj     The converted projection matrix.
          */
-        static  SYNESTHESIA3D_DLL           void        ConvertOGLProjMatToD3D(Matrix44f* const matProj);
+        static  SYNESTHESIA3D_DLL           void        ConvertOGLProjMatToD3D(gmtl::Matrix44f* const matProj);
 
         /**
          * @brief   Begins a new frame.
@@ -247,7 +247,7 @@ namespace Synesthesia3D
          * @param[in]   z           Value for clearing depth buffer.
          * @param[in]   stencil     Value for clearing stencil buffer.
          */
-        virtual SYNESTHESIA3D_DLL           void        Clear(const Vec4f rgba, const float z, const unsigned int stencil) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL           void        Clear(const gmtl::Vec4f rgba, const float z, const unsigned int stencil) PURE_VIRTUAL;
 
         /**
          * @brief   Renders the specified vertex buffer - index buffer pair.
@@ -315,7 +315,7 @@ namespace Synesthesia3D
          */
         virtual ~Renderer();
 
-                Vec2i           m_vBackBufferOffset;        /**< @brief The backbuffer offset in pixels. */
+                gmtl::Vec2i     m_vBackBufferOffset;        /**< @brief The backbuffer offset in pixels. */
             ResourceManager*    m_pResourceManager;         /**< @brief Pointer to the resource manage.r */
             RenderState*        m_pRenderStateManager;      /**< @brief Pointer to the render state manager. */
             SamplerState*       m_pSamplerStateManager;     /**< @brief Pointer to the texture sampler state manager. */

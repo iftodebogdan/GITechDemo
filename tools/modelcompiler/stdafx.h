@@ -23,6 +23,9 @@
 #include <ctime>
 using namespace std;
 
+#include <gmtl/gmtl.h>
+using namespace gmtl;
+
 #include <Windows.h>
 
 // TODO: reference additional headers your program requires here

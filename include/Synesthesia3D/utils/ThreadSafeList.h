@@ -2,6 +2,7 @@
 #define THREADSAFELIST_H_
 
 #include <shared_mutex>
+#include <vector>
 
 namespace Synesthesia3D
 {
