@@ -40,5 +40,9 @@
 #include <tchar.h>
 #include <sstream>
 #include <iomanip>
+using namespace std;
+
+#include <gmtl/gmtl.h>
+using namespace gmtl;
 
 // TODO: reference additional headers your program requires here
