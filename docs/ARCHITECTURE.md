@@ -582,7 +582,7 @@ General rules:
 
 - Folder names are lowercase. File names have no `S3D` prefix.
 - Public headers go in `include/Synesthesia3D/`, private ones in `src/`.
-- New source files carry the licence header from `Synesthesia3D.licenseheader`.
+- Source files have no licence header.
 - Files use CRLF line endings, and some have a UTF-8 BOM. Keep both.
 
 ### Add a source file

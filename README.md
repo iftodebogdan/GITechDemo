@@ -54,4 +54,6 @@ The API is documented in the headers; "docs\Synesthesia3D.doxyfile" can be used 
 If you've encountered any problems, be sure to [create an issue](https://github.com/iftodebogdan/GITechDemo/issues).
 
 ### License
+Copyright (C) Iftode Bogdan-Marius
+
 Synesthesia3D is licensed under the [GNU General Public License, version 3](LICENSE) or later. Third party libraries in "external" and "tools\external" are covered by their own licenses.
