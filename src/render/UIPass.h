@@ -26,52 +26,12 @@
 #include <string>
 #include <unordered_map>
 
-#include <Synesthesia3D/ResourceData.h>
-#include <Synesthesia3D/utils/Hash.h>
-
 #include <gmtl/gmtl.h>
-using namespace gmtl;
 
 #include "FrameworkTypes.h"
 
-namespace gainput
-{
-    class InputManager;
-    class InputDeviceMouse;
-    class InputDeviceKeyboard;
-}
-
-namespace Synesthesia3D
-{
-    class Texture;
-    class VertexFormat;
-    class IndexBuffer;
-    class VertexBuffer;
-}
-
 namespace GITechDemoApp
 {
-    // Buffering should be handled internally via BU_DYNAMIC vertex and index buffers and BL_WRITE_ONLY locking
-    #define UI_BUFFER_COUNT (1)
-
-    struct UIDrawData
-    {
-        struct UIDrawCommandList
-        {
-            struct UIDrawCommand
-            {
-                Vec4f ClipRect;
-                unsigned int ElemCount;
-                Synesthesia3D::Texture* Texture;
-            };
-
-            int VtxBufferSize;
-            std::vector<UIDrawCommand> DrawCmd;
-        };
-
-        std::vector<UIDrawCommandList> CmdList;
-    };
-
     struct GPUProfileMarkerResultCacheEntry
     {
         GPUProfileMarkerResultCacheEntry(
@@ -129,19 +89,13 @@ namespace GITechDemoApp
         float m_fTimeAccum;
     };
 
+    // Main menu, parameter windows, profiler and texture viewer
     class UIPass : public RenderPass
     {
         IMPLEMENT_RENDER_PASS(UIPass)
 
-    public:
-        void SetupInput(gainput::InputManager* pInputManager);
-        void ResetFrametimeGraph() { m_arrGPUFrametimeHistory.clear(); }
-
     private:
         void SetupUI();
-        void GenerateDrawData();
-        void RenderUI();
-
         void AddParameterInWindow(ArtistParameter* const param) const;
         void DrawGPUFrametimeGraph();
         void DrawGPUProfileBars(const RenderPass* pass = nullptr, const unsigned int level = 0);
@@ -158,42 +112,12 @@ namespace GITechDemoApp
         std::vector<GPUProfileMarkerResultCacheEntry> m_arrGPUProfileMarkerResultCache;
         std::vector<GPUFrametimeHistoryEntry> m_arrGPUFrametimeHistory;
 
-        // Geometry resource data
-        unsigned int m_nCurrBufferIdx;
-        unsigned int m_nImGuiVfIdx[UI_BUFFER_COUNT];
-        Synesthesia3D::VertexFormat* m_pImGuiVf[UI_BUFFER_COUNT];
-        unsigned int m_nImGuiIbIdx[UI_BUFFER_COUNT];
-        Synesthesia3D::IndexBuffer* m_pImGuiIb[UI_BUFFER_COUNT];
-        unsigned int m_nImGuiVbIdx[UI_BUFFER_COUNT];
-        Synesthesia3D::VertexBuffer* m_pImGuiVb[UI_BUFFER_COUNT];
-
-        // Draw data
-        UIDrawData m_tDrawData[UI_BUFFER_COUNT];
-
-        // Font texture data
-        Synesthesia3D::Texture* m_pFontTexture;
-        unsigned int m_nFontTextureIdx;
-
         int m_nTextureViewerIdx;
         int m_nSelectedMip;
         int m_nSelectedSlice;
         int m_nSelectedFace;
         float m_fSelectedSlice;
-        Vec<bool, 3u> m_bChannelMask;
-
-        // Placeholder textures
-        Synesthesia3D::s3dSampler m_nDummyTex1DIdx;
-        Synesthesia3D::s3dSampler m_nDummyTex2DIdx;
-        Synesthesia3D::s3dSampler m_nDummyTex3DIdx;
-        Synesthesia3D::s3dSampler m_nDummyTexCubeIdx;
-        Synesthesia3D::Texture* m_pDummyTex1D;
-        Synesthesia3D::Texture* m_pDummyTex2D;
-        Synesthesia3D::Texture* m_pDummyTex3D;
-        Synesthesia3D::Texture* m_pDummyTexCube;
-
-        // Input devices
-        gainput::InputDeviceKeyboard* m_pKeyboardDevice;
-        gainput::InputDeviceMouse* m_pMouseDevice;
+        gmtl::Vec<bool, 3u> m_bChannelMask;
 
         ProfileMarkerResultHistory m_tCPUProfileMarkerResultHistory;
         ProfileMarkerResultHistory m_tGPUProfileMarkerResultHistory;

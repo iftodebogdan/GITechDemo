@@ -23,9 +23,6 @@
 
 #include <unordered_set>
 
-#include <imgui.h>
-#include <imgui_internal.h>
-
 #include <Synesthesia3D/Renderer.h>
 #include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
@@ -36,7 +33,6 @@ using namespace Synesthesia3D;
 #include <SynesthesiaCore/PerlinNoise.h>
 #include "FrameworkTypes.h"
 #include "SkyPass.h"
-#include "UIPass.h"
 using namespace GITechDemoApp;
 
 CREATE_APP(GITechDemo)
@@ -46,7 +42,6 @@ namespace GITechDemoApp
     SynesthesiaCore::Perlin PerlinNoise(1, 0.05f, 1.f, *(int*)("GITD") /*(int)time(NULL)*/);
 
     extern SkyPass SKY_PASS;
-    extern UIPass UI_PASS;
 }
 
 // The half-pixel offset fix in Utils.hlsli needs the size of whatever is being rendered to
@@ -57,7 +52,6 @@ static void OnChangeActiveRenderTarget(SynesthesiaCore::RenderTarget* const pNew
 }
 
 GITechDemo::GITechDemo()
-    : RenderApp()
 {
 
 }
@@ -82,8 +76,6 @@ bool GITechDemo::OnInit()
     );
     m_tCamera.SetRotation(cameraRot);
 
-    m_tCamera.Init(*m_pInputManager);
-
     HLSL::FrameParams->ViewProjMat = MAT_IDENTITY44F;
 
     // Double check that we don't have any hash collisions in the render pass names
@@ -101,7 +93,6 @@ bool GITechDemo::OnInit()
 
 void GITechDemo::OnRelease()
 {
-    m_tCamera.Release();
     RenderScheme::ReleaseResources();
 }
 
@@ -112,13 +103,11 @@ void GITechDemo::OnLoadResources()
 
 void GITechDemo::OnUpdate(const float fDeltaTime)
 {
-    const bool bUserControlsCamera = m_tCamera.Update(GetViewportSize(), !IsUIInFocus());
-
     // Animate camera
     if (RenderConfig::Camera::Animation)
     {
         static float lastInput = 0.f;
-        if (!bUserControlsCamera)
+        if (!m_tCamera.IsUserInControl())
         {
             lastInput += fDeltaTime;
             if (lastInput > RenderConfig::Camera::AnimationTimeout)
@@ -237,75 +226,4 @@ void GITechDemo::OnUpdate(const float fDeltaTime)
 void GITechDemo::OnDraw()
 {
     RenderScheme::Draw();
-}
-
-void GITechDemo::OnInitUI(gainput::InputManager& inputManager)
-{
-    UI_PASS.SetupInput(&inputManager);
-}
-
-void GITechDemo::OnShutdownUI()
-{
-    ImGui::Shutdown();
-}
-
-void GITechDemo::OnDisplayModeChanged()
-{
-    UI_PASS.ResetFrametimeGraph();
-}
-
-const bool GITechDemo::OnUpdateUIInput()
-{
-    bool bUIHasFocus = IsUIInFocus();
-
-    if (m_pInputManager)
-    {
-        const unsigned int maxButtonsDown = 32;
-        gainput::DeviceButtonSpec buttonsDown[maxButtonsDown];
-        const unsigned int reportedNumButtonsDown = (unsigned int)m_pInputManager->GetAnyButtonDown(buttonsDown, maxButtonsDown);
-
-        // Ignore mouse axes, they're always active
-        unsigned int numButtonsDown = reportedNumButtonsDown;
-        for (unsigned int i = 0; i < reportedNumButtonsDown; i++)
-        {
-            if (m_pInputManager->GetDevice(buttonsDown[i].deviceId)->GetType() == gainput::InputDevice::DT_MOUSE)
-            {
-                if (buttonsDown[i].buttonId == gainput::MouseAxisX || buttonsDown[i].buttonId == gainput::MouseAxisY)
-                {
-                    numButtonsDown--;
-                }
-            }
-        }
-
-        if (numButtonsDown == 0)
-        {
-            if (bUIHasFocus)
-            {
-                if (!ImGui::IsAnyWindowHovered() && !ImGui::IsAnyItemActive())
-                {
-                    bUIHasFocus = false;
-                }
-            }
-            else
-            {
-                if (ImGui::IsAnyWindowHovered() || ImGui::IsAnyItemActive())
-                {
-                    bUIHasFocus = true;
-                }
-            }
-        }
-    }
-
-    if (const ImGuiWindow* const navWindow = ImGui::GetCurrentContext()->NavWindow)
-    {
-        if (const ImGuiWindow* const focusedRootWindow = navWindow->RootWindow)
-        {
-            if (focusedRootWindow->Flags & ImGuiWindowFlags_Modal)
-            {
-                bUIHasFocus = true;
-            }
-        }
-    }
-
-    return bUIHasFocus;
 }

@@ -133,7 +133,6 @@ call fxc.exe /Tps_3_0 /Epsmain /O3 /nologo "%(FullPath)"</Command>
     <AppShader Include="$(MSBuildThisFileDirectory)shaders\ColorCopy.hlsl" />
   </ItemGroup>
   <ItemGroup>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\UI.hlsl" />
   </ItemGroup>
   <ItemGroup>
     <AppShader Include="$(MSBuildThisFileDirectory)shaders\MotionBlur.hlsl" />

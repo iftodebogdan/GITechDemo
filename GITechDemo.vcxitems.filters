@@ -238,9 +238,6 @@
     <AppShader Include="$(MSBuildThisFileDirectory)shaders\ColorCopy.hlsl">
       <Filter>shaders</Filter>
     </AppShader>
-    <AppShader Include="$(MSBuildThisFileDirectory)shaders\UI.hlsl">
-      <Filter>shaders</Filter>
-    </AppShader>
     <AppShader Include="$(MSBuildThisFileDirectory)shaders\MotionBlur.hlsl">
       <Filter>shaders</Filter>
     </AppShader>

@@ -52,7 +52,6 @@ namespace GITechDemoApp
         #include "HDRToneMapping.hlsl"
         #include "FXAA.hlsl"
         #include "ColorCopy.hlsl"
-        #include "UI.hlsl"
         #include "ASCIIEffect.hlsl"
     }
 }

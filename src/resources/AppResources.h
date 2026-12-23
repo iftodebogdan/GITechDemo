@@ -23,8 +23,8 @@
 #define APP_RESOURCES_H_
 
 #include <Synesthesia3D/Renderer.h>
-#include <SynesthesiaCore/RenderApp.h>
-#include <SynesthesiaCore/FlyCamera.h>
+#include <SynesthesiaCore/App.h>
+#include <SynesthesiaCore/FlyCameraModule.h>
 #include "FrameworkTypes.h"
 
 // The macros for declaring render resources, also used by the shaders to create their textures and constants
@@ -57,7 +57,6 @@ namespace GITechDemoApp
     CREATE_SHADER_HANDLE(BloomShader);
     CREATE_SHADER_HANDLE(FxaaShader);
     CREATE_SHADER_HANDLE(SsaoShader);
-    CREATE_SHADER_HANDLE(UIShader);
     CREATE_SHADER_HANDLE(MotionBlurShader);
     CREATE_SHADER_HANDLE(SphericalLensFlareFeaturesShader);
     CREATE_SHADER_HANDLE(LensFlareApplyShader);

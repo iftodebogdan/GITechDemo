@@ -269,7 +269,6 @@ namespace GITechDemoApp
     CREATE_SHADER_OBJECT(DepthPassAlphaTestShader,          "shaders/DepthPassAlphaTest.hlsl");
     CREATE_SHADER_OBJECT(SkyBoxShader,                      "shaders/SkyBox.hlsl");
     CREATE_SHADER_OBJECT(LensFlareApplyShader,              "shaders/LensFlareApply.hlsl");
-    CREATE_SHADER_OBJECT(UIShader,                          "shaders/UI.hlsl");
     CREATE_SHADER_OBJECT(DepthCopyShader,                   "shaders/DepthCopy.hlsl");
     CREATE_SHADER_OBJECT(ASCIIEffect,                       "shaders/ASCIIEffect.hlsl");
 

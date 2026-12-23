@@ -22,17 +22,20 @@
 #ifndef GITECHDEMO_H_
 #define GITECHDEMO_H_
 
-#include <SynesthesiaCore/RenderApp.h>
-#include <SynesthesiaCore/FlyCamera.h>
+#include <SynesthesiaCore/App.h>
+#include <SynesthesiaCore/ImGuiModule.h>
+#include <SynesthesiaCore/FlyCameraModule.h>
 using namespace SynesthesiaCore;
 
 namespace GITechDemoApp
 {
-    class GITechDemo : public RenderApp
+    class GITechDemo : public App
     {
     public:
         GITechDemo();
         ~GITechDemo();
+
+        ImGuiModule& GetImGui() { return m_tImGui; }
 
     protected:
         bool OnInit() override;
@@ -41,13 +44,9 @@ namespace GITechDemoApp
         void OnDraw() override;
         void OnRelease() override;
 
-        void OnInitUI(gainput::InputManager& inputManager) override;
-        const bool OnUpdateUIInput() override;
-        void OnDisplayModeChanged() override;
-        void OnShutdownUI() override;
-
     private:
-        FlyCamera m_tCamera;
+        ImGuiModule     m_tImGui    { *this };
+        FlyCameraModule m_tCamera   { *this };
     };
 }
 #endif
