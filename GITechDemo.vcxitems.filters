@@ -13,6 +13,9 @@
     <Filter Include="src">
       <UniqueIdentifier>{817f3dfe-47fe-55ce-a0eb-b9959f6439ba}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\modules">
+      <UniqueIdentifier>{bf98dff3-f112-5d74-8296-6e20682fb588}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\render">
       <UniqueIdentifier>{2a173152-96b6-5e44-ae14-4130e4b170fd}</UniqueIdentifier>
     </Filter>
@@ -23,6 +26,9 @@
   <ItemGroup>
     <ClCompile Include="$(MSBuildThisFileDirectory)src\GITechDemo.cpp">
       <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\modules\GITDCameraModule.cpp">
+      <Filter>src\modules</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\ASCIIPass.cpp">
       <Filter>src\render</Filter>
@@ -115,6 +121,9 @@
   <ItemGroup>
     <ClInclude Include="$(MSBuildThisFileDirectory)src\GITechDemo.h">
       <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\modules\GITDCameraModule.h">
+      <Filter>src\modules</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\ASCIIPass.h">
       <Filter>src\render</Filter>

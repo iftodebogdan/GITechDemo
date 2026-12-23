@@ -89,11 +89,11 @@ UIPass::~UIPass()
 void UIPass::Update(const float fDeltaTime)
 {
     GITechDemo& app = *(GITechDemo*)AppMain;
+    ImGuiModule& imgui = app.GetImGui();
 
-    m_fAlpha += (app.IsInputCaptured() ? ALPHA_PER_SECOND : -ALPHA_PER_SECOND) * Time::GetRealDeltaTime();
+    m_fAlpha += (imgui.HasFocus() ? ALPHA_PER_SECOND : -ALPHA_PER_SECOND) * Time::GetRealDeltaTime();
     m_fAlpha = Math::clamp(m_fAlpha, FLT_MIN, 1.f);
 
-    ImGuiModule& imgui = app.GetImGui();
     imgui.BeginUI();
     app.GetProfiler().BuildUI();
     SetupUI();
@@ -376,7 +376,7 @@ void UIPass::SetupUI()
                     ImVec4(m_bChannelMask[0] ? 1.f : 0.f, m_bChannelMask[1] ? 1.f : 0.f, m_bChannelMask[2] ? 1.f : 0.f, 1.f), ImVec4(1, 0, 0, 1));
                 const ImVec2 imgPos = ImGui::GetItemRectMin();
 
-                if (ImGui::IsItemHovered() && AppMain->IsInputCaptured())
+                if (ImGui::IsItemHovered() && ((GITechDemo*)AppMain)->GetImGui().HasFocus())
                 {
                     ImGui::BeginTooltip();
                     float focus_sz = 32.0f;

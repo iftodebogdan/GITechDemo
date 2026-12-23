@@ -17,6 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="$(MSBuildThisFileDirectory)src\GITechDemo.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\modules\GITDCameraModule.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\ASCIIPass.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\BloomPass.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\render\CopyToBackBufferPass.cpp" />
@@ -49,6 +50,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="$(MSBuildThisFileDirectory)src\GITechDemo.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\modules\GITDCameraModule.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\ASCIIPass.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\BloomPass.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\render\CopyToBackBufferPass.h" />

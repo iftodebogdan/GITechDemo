@@ -25,8 +25,9 @@
 #include <SynesthesiaCore/app/App.h>
 #include <SynesthesiaCore/modules/ImGuiModule.h>
 #include <SynesthesiaCore/modules/ProfilerModule.h>
-#include <SynesthesiaCore/modules/FlyCameraModule.h>
 using namespace SynesthesiaCore;
+
+#include "modules/GITDCameraModule.h"
 
 namespace GITechDemoApp
 {
@@ -47,9 +48,9 @@ namespace GITechDemoApp
         void OnRelease() override;
 
     private:
-        ImGuiModule     m_tImGui    { *this };
-        ProfilerModule  m_tProfiler { *this, m_tImGui };
-        FlyCameraModule m_tCamera   { *this };
+        ImGuiModule      m_tImGui    { *this };
+        ProfilerModule   m_tProfiler { *this, m_tImGui };
+        GITDCameraModule m_tCamera   { *this, m_tImGui };
     };
 }
 #endif

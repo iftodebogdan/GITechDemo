@@ -66,17 +66,6 @@ bool GITechDemo::OnInit()
 {
     RenderTarget::SetOnChangeActiveRenderTarget(OnChangeActiveRenderTarget);
 
-    // Set initial camera position
-    m_tCamera.SetPosition(Vec3f(-828.031738f, -651.508972f, -100.693771f));
-    Matrix44f cameraRot;
-    cameraRot.set(
-         0.524057686f,   0.0577781796f, 0.849711359f,   0.f,
-        -0.155855492f,   0.987355292f,  0.0289840195f,  0.f,
-        -0.837296307f,  -0.147619948f,  0.526430249f,   0.f,
-         0.f,            0.f,           0.f,            1.f
-    );
-    m_tCamera.SetRotation(cameraRot);
-
     HLSL::FrameParams->ViewProjMat = MAT_IDENTITY44F;
 
     m_tProfiler.SetRootPass(RenderScheme::GetRootPass());
@@ -96,60 +85,6 @@ void GITechDemo::OnLoadResources()
 
 void GITechDemo::OnUpdate(const float fDeltaTime)
 {
-    // Animate camera
-    if (RenderConfig::Camera::Animation)
-    {
-        static float lastInput = 0.f;
-        if (!m_tCamera.IsUserInControl())
-        {
-            lastInput += fDeltaTime;
-            if (lastInput > RenderConfig::Camera::AnimationTimeout)
-            {
-                static float time = 0.f;
-                time += fDeltaTime;
-                Vec3f perlinPos(
-                    PerlinNoise.Get(time, 0.f),
-                    PerlinNoise.Get(0.f, time),
-                    PerlinNoise.Get(time, time));
-
-                perlinPos[0] = (perlinPos[0] + 1.f) / 2.f;
-                perlinPos[1] = (perlinPos[1] + 1.f) / 2.f;
-                perlinPos[2] = (perlinPos[2] + 1.f) / 2.f;
-
-                // Wrap around to 0.f when reaching 1.f
-                perlinPos[0] = perlinPos[0] - floor(perlinPos[0]);
-                perlinPos[1] = perlinPos[1] - floor(perlinPos[1]);
-                perlinPos[2] = perlinPos[2] - floor(perlinPos[2]);
-
-                const Vec3f cameraPos = -Vec3f(
-                    ((RenderConfig::Scene::WorldSpaceAABB.getMax()[0] - RenderConfig::Scene::WorldSpaceAABB.getMin()[0]) * perlinPos[0] + RenderConfig::Scene::WorldSpaceAABB.getMin()[0]) * 1.5f,
-                    ((RenderConfig::Scene::WorldSpaceAABB.getMax()[1] - RenderConfig::Scene::WorldSpaceAABB.getMin()[1]) * (perlinPos[1] - 0.15f) + RenderConfig::Scene::WorldSpaceAABB.getMin()[1]),
-                    ((RenderConfig::Scene::WorldSpaceAABB.getMax()[2] - RenderConfig::Scene::WorldSpaceAABB.getMin()[2]) * perlinPos[2] + RenderConfig::Scene::WorldSpaceAABB.getMin()[2]) * 0.9f
-                    );
-                m_tCamera.SetPosition(cameraPos);
-
-                Vec3f lookAtPos = RenderConfig::DirectionalLight::LightDir[0] * 1500.f;
-                lookAtPos[1] = gmtl::Math::Max(((RenderConfig::Scene::WorldSpaceAABB.getMax()[1] - RenderConfig::Scene::WorldSpaceAABB.getMin()[1]) / 1.75f + RenderConfig::Scene::WorldSpaceAABB.getMin()[1]) / 1.75f, -cameraPos[1]);
-
-                Vec3f zAxis = makeNormal(Vec3f(lookAtPos + cameraPos));
-                Vec3f upVec = Vec3f(0.f, 1.f, 0.f);
-                Vec3f xAxis = makeNormal(makeCross(upVec, zAxis));
-                Vec3f yAxis = makeCross(zAxis, xAxis);
-                upVec = yAxis;
-                Matrix44f cameraRot;
-                cameraRot.set(
-                    xAxis[0], xAxis[1], xAxis[2], 0.f,
-                    yAxis[0], yAxis[1], yAxis[2], 0.f,
-                    zAxis[0], zAxis[1], zAxis[2], 0.f,
-                    0.f, 0.f, 0.f, 1.f
-                    );
-                m_tCamera.SetRotation(cameraRot);
-            }
-        }
-        else
-            lastInput = 0.f;
-    }
-
     // Animate directional light using Perlin Noise
     if (RenderConfig::DirectionalLight::Animation)
     {
