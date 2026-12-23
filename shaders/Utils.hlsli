@@ -434,6 +434,22 @@ float PCF8x8(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, 
 
 ////////////////////////////////////////////////////////////////
 
+//////////////////////////////////////////
+// Linear <-> sRGB conversions          //
+// https://en.wikipedia.org/wiki/SRGB   //
+//////////////////////////////////////////
+float3 LinearToSRGB(float3 color)
+{
+    return color <= 0.0031308f ? color * 12.92f : 1.055f * pow(abs(color), 1.f / 2.4f) - 0.055f;
+}
+
+float3 SRGBToLinear(float3 color)
+{
+    return color <= 0.04045f ? color / 12.92f : pow(abs(color + 0.055f) / 1.055f, 2.4f);
+}
+
+////////////////////////////////////////////////////////////////
+
 //////////////////////////////////////////////////////////////////////////////
 // Fix for D3D9 half-pixel offset. Easier to manage and matches other APIs. //
 // https://aras-p.info/blog/2016/04/08/solving-dx9-half-pixel-offset/       //

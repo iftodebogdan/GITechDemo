@@ -70,6 +70,8 @@ void HDRToneMappingPass::Update(const float fDeltaTime)
     HLSL::HDRToneMappingParams->LinearWhite = RenderConfig::PostProcessing::ToneMapping::LinearWhite;
 
     HLSL::HDRToneMappingParams->ApplyColorCorrection = RenderConfig::PostProcessing::ColorCorrection::ApplyColorCorrection;
+    HLSL::HDRToneMappingParams->sRGBColorCorrectionTexture = RenderConfig::PostProcessing::ColorCorrection::sRGBColorCorrectionTexture;
+    HLSL::HDRToneMappingParams->ColorCorrectionTextureSize = (float)ColorCorrectionTexture.GetTexture()->GetWidth();
 
     HLSL::HDRToneMappingParams->FilmGrainAmount = RenderConfig::PostProcessing::FilmGrain::FilmGrainAmount;
 }

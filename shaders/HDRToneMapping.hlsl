@@ -18,6 +18,8 @@ CBUFFER_RESOURCE(HDRToneMapping,
     GPU_float FrameTime;
     GPU_float FilmGrainAmount;
     GPU_bool ApplyColorCorrection;
+    GPU_bool sRGBColorCorrectionTexture;
+    GPU_float ColorCorrectionTextureSize;
 );
 
 #ifdef HLSL
@@ -103,7 +105,15 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
 
     // Color correction
     if(HDRToneMappingParams.ApplyColorCorrection)
-        finalColor = tex3D(HDRToneMapping_ColorCorrectionTexture, saturate(finalColor)).rgb;
+    {
+        // NB: For an sRGB encoded texture, the result is converted back to linear space by SamplerState::SetSRGBEnabled()
+        float3 tableCoord = saturate(finalColor);
+        if(HDRToneMappingParams.sRGBColorCorrectionTexture)
+            tableCoord = LinearToSRGB(tableCoord);
+
+        const float size = HDRToneMappingParams.ColorCorrectionTextureSize;
+        finalColor = tex3D(HDRToneMapping_ColorCorrectionTexture, (tableCoord * (size - 1.f) + 0.5f) / size).rgb;
+    }
 
     // Convert back to gamma space (not required for Duiker tonemap)
     // NB: Gamma correction done by RenderState::SetSRGBWriteEnabled()

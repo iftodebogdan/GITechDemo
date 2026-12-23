@@ -1588,7 +1588,7 @@ namespace GITechDemoApp
 
     CREATE_ARTIST_BOOLPARAM_OBJECT(
         "sRGB color lookup table",
-        "Apply gamma correction when sampling the 3D color lookup table",
+        "Enable if the 3D color lookup table is sRGB encoded, disable if it is linear",
         "Color correction",
         RenderConfig::PostProcessing::ColorCorrection::sRGBColorCorrectionTexture,
         true);
