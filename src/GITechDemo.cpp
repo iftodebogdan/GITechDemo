@@ -33,7 +33,10 @@ using namespace Synesthesia3D;
 #include "SkyPass.h"
 using namespace GITechDemoApp;
 
-CREATE_APP(GITechDemo)
+App* SynesthesiaCore::CreateApp()
+{
+    return new GITechDemo;
+}
 
 namespace GITechDemoApp
 {
