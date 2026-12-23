@@ -66,7 +66,7 @@ FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     ICON            IDI_FRAMEWORK,IDC_STATIC,19,23,21,20,SS_CENTERIMAGE
     CTEXT           "Global Illumination Technical Demo",IDC_STATIC,42,14,152,8,SS_NOPREFIX
-    CTEXT           "Copyright (C) 2015 - Iftode Bogdan-Marius\n<iftode.bogdan@gmail.com>",IDC_STATIC,42,26,152,17
+    CTEXT           "Copyright (C) Iftode Bogdan-Marius\n<iftode.bogdan@gmail.com>",IDC_STATIC,42,26,152,17
     DEFPUSHBUTTON   "OK",IDOK,144,50,50,14,WS_GROUP
 END
 

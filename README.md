@@ -65,4 +65,6 @@ As an alternative to creating your own binaries from the latest code base, you c
 - [AI work journal](docs/ai/journal/README.md)
 
 ### License
+Copyright (C) Iftode Bogdan-Marius
+
 GITechDemo is licensed under the [GNU General Public License, version 3](LICENSE) or later. Third party libraries in "framework/external" and "framework/tools" are covered by their own licenses.

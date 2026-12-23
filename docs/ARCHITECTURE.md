@@ -189,7 +189,7 @@ Building the project also:
 
 ## 11. How to make common changes
 
-New source files start with the licence header from `GITechDemo.licenseheader`.
+Source files have no licence header.
 
 ### Add a render pass
 
