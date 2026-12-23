@@ -21,8 +21,6 @@
 
 #include "stdafx.h"
 
-#include <unordered_set>
-
 #include <Synesthesia3D/Renderer.h>
 #include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
@@ -78,15 +76,7 @@ bool GITechDemo::OnInit()
 
     HLSL::FrameParams->ViewProjMat = MAT_IDENTITY44F;
 
-    // Double check that we don't have any hash collisions in the render pass names
-    std::unordered_set<unsigned int> passNameHashSet;
-    auto traversePasses = [&passNameHashSet](auto&& traversePasses, RenderPass* renderPass) -> void {
-        auto& result = passNameHashSet.insert(renderPass->GetPassNameHash());
-        assert(result.second == true); // hash collision!
-        for (RenderPass* subRenderPass : renderPass->GetSubpasses())
-            traversePasses(traversePasses, subRenderPass);
-    };
-    traversePasses(traversePasses, &RenderScheme::GetRootPass());
+    m_tProfiler.SetRootPass(RenderScheme::GetRootPass());
 
     return true;
 }

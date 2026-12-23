@@ -24,6 +24,7 @@
 
 #include <SynesthesiaCore/App.h>
 #include <SynesthesiaCore/ImGuiModule.h>
+#include <SynesthesiaCore/ProfilerModule.h>
 #include <SynesthesiaCore/FlyCameraModule.h>
 using namespace SynesthesiaCore;
 
@@ -36,6 +37,7 @@ namespace GITechDemoApp
         ~GITechDemo();
 
         ImGuiModule& GetImGui() { return m_tImGui; }
+        ProfilerModule& GetProfiler() { return m_tProfiler; }
 
     protected:
         bool OnInit() override;
@@ -46,6 +48,7 @@ namespace GITechDemoApp
 
     private:
         ImGuiModule     m_tImGui    { *this };
+        ProfilerModule  m_tProfiler { *this, m_tImGui };
         FlyCameraModule m_tCamera   { *this };
     };
 }

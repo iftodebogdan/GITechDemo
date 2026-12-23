@@ -30,8 +30,6 @@
 #include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
 
-#include <Synesthesia3D/utils/Hash.h>
-
 #include <SynesthesiaCore/Framework.h>
 using namespace SynesthesiaCore;
 
@@ -40,18 +38,12 @@ using namespace SynesthesiaCore;
 #include "AppResources.h"
 #include "GITechDemo.h"
 #include "FrameworkTypes.h"
-#include "RenderScheme.h"
 using namespace GITechDemoApp;
-
-#define FRAMETIME_GRAPH_HEIGHT (100.f)
-#define FRAMETIME_GRAPH_HISTORY (10.f)
 
 #define STEP_FAST (10.f)
 #define BUTTON_WIDTH (100.f)
 #define ALPHA_PER_SECOND (5.f)
 #define ALPHA_MIN (0.25f)
-
-#define MARKER_RESULT_HISTORY (1.f)
 
 static const string HumanReadableByteCount(unsigned long bytes)
 {
@@ -87,7 +79,6 @@ UIPass::UIPass(const char* const passName, RenderPass* const parentPass)
     , m_nSelectedFace(0)
     , m_bChannelMask(true, true, true)
     , m_bShowAllParameters(false)
-    , m_bShowProfiler(ENABLE_PROFILE_MARKERS)
     , m_bShowTextureViewer(false)
     , m_fAlpha(0.f)
 {}
@@ -99,16 +90,12 @@ void UIPass::Update(const float fDeltaTime)
 {
     GITechDemo& app = *(GITechDemo*)AppMain;
 
-    m_tCPUProfileMarkerResultHistory.Update(Time::GetRealDeltaTime());
-    m_tGPUProfileMarkerResultHistory.Update(Time::GetRealDeltaTime());
-    if (app.HasDisplayModeChanged())
-        m_arrGPUFrametimeHistory.clear();
-
     m_fAlpha += (app.IsInputCaptured() ? ALPHA_PER_SECOND : -ALPHA_PER_SECOND) * Time::GetRealDeltaTime();
     m_fAlpha = Math::clamp(m_fAlpha, FLT_MIN, 1.f);
 
     ImGuiModule& imgui = app.GetImGui();
     imgui.BeginUI();
+    app.GetProfiler().BuildUI();
     SetupUI();
     imgui.EndUI();
     imgui.SetTextureView(m_nSelectedMip, m_nSelectedFace, m_fSelectedSlice);
@@ -163,270 +150,6 @@ void UIPass::AddParameterInWindow(ArtistParameter* const param) const
     }
 }
 
-void UIPass::CleanGPUProfileMarkerResultCache(const unsigned int passNameHash)
-{
-    // Clean up old cached profile marker results
-    for (int i = (int)m_arrGPUProfileMarkerResultCache.size() - 1; i >= 0; i--)
-    {
-        if (passNameHash == m_arrGPUProfileMarkerResultCache[i].nameHash)
-        {
-            m_arrGPUProfileMarkerResultCache.erase(m_arrGPUProfileMarkerResultCache.begin() + i);
-        }
-    }
-}
-
-void UIPass::DrawGPUFrametimeGraph()
-{
-    Renderer* RenderContext = Renderer::GetInstance();
-    if (!RenderContext)
-        return;
-
-    const ImGuiStyle& style = ImGui::GetStyle();
-
-    float minTiming = FLT_MAX;
-    float maxTiming = -FLT_MAX;
-
-    // Update GPU frame time history buffer
-    const GPUProfileMarkerResult* const rootMarker = RenderContext->GetProfiler()->RetrieveGPUProfileMarker(RenderScheme::GetRootPass().GetPassName());
-    if (rootMarker)
-    {
-        const float rootTiming = rootMarker->GetTiming();
-        const float rootStart = rootMarker->GetStart();
-        m_arrGPUFrametimeHistory.push_back(GPUFrametimeHistoryEntry(rootTiming, rootStart));
-
-        // Clean up entries older than FRAMETIME_GRAPH_HISTORY seconds
-        for (int i = (int)m_arrGPUFrametimeHistory.size() - 1; i >= 0; i--)
-        {
-            if (m_arrGPUFrametimeHistory[i].start < rootStart - FRAMETIME_GRAPH_HISTORY * 1000000.f || m_arrGPUFrametimeHistory[i].start > rootStart)
-            {
-                m_arrGPUFrametimeHistory.erase(m_arrGPUFrametimeHistory.begin() + i);
-            }
-            else
-            {
-                if (m_arrGPUFrametimeHistory[i].timing < minTiming)
-                {
-                    minTiming = m_arrGPUFrametimeHistory[i].timing;
-                }
-
-                if (m_arrGPUFrametimeHistory[i].timing > maxTiming)
-                {
-                    maxTiming = m_arrGPUFrametimeHistory[i].timing;
-                }
-            }
-        }
-    }
-
-    if (m_arrGPUFrametimeHistory.size() > 0)
-    {
-        const float widthFactor = Math::clamp((m_arrGPUFrametimeHistory.back().start - m_arrGPUFrametimeHistory.front().start) / (FRAMETIME_GRAPH_HISTORY * 1000000.f), 0.f, 1.f);
-        const float width = ImGui::GetWindowWidth() - style.WindowPadding.x * 2.f;
-        const float height = FRAMETIME_GRAPH_HEIGHT - ImGui::GetFontSize() * 2.f - style.WindowPadding.y * 2.f - style.FramePadding.y * 2.f;
-        
-        const ImVec2 graphSize(widthFactor * width, height);
-
-        const float lineR = maxTiming > 1000.f / 60.f;
-        const float lineG = maxTiming < 1000.f / 30.f;
-
-        ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
-        ImGui::PushStyleColor(ImGuiCol_PlotLines, ImVec4(lineR, lineG, 0.0f, 1.f));
-
-        ImGui::Text("%7.3f ms (%6.3f fps)", maxTiming, 1000.f / maxTiming);
-        ImGui::SetCursorPosX((1.f - widthFactor) * width + style.WindowPadding.x);
-        ImGui::PlotLines("", &(m_arrGPUFrametimeHistory[0].timing), (int)m_arrGPUFrametimeHistory.size(), 0, nullptr, minTiming, maxTiming, graphSize, sizeof(GPUFrametimeHistoryEntry));
-        ImGui::Text("%7.3f ms (%6.3f fps)", minTiming, 1000.f / minTiming);
-
-        ImGui::PopStyleColor();
-        ImGui::PopStyleColor();
-    }
-}
-
-void UIPass::DrawGPUProfileBars(const RenderPass* pass, const unsigned int level)
-{
-    Renderer* RenderContext = Renderer::GetInstance();
-    if (!RenderContext)
-        return;
-
-    const ImGuiStyle& style = ImGui::GetStyle();
-
-    if (pass == nullptr)
-        pass = &RenderScheme::GetRootPass();
-
-    if (pass)
-    {
-        const GPUProfileMarkerResult* const marker = RenderContext->GetProfiler()->RetrieveGPUProfileMarker(pass->GetPassName());
-        float timing = marker ? marker->GetTiming() : 0.f;
-        float start = marker ? marker->GetStart() : 0.f;
-        float end = marker ? marker->GetEnd() : 0.f;
-
-        const GPUProfileMarkerResult* const rootMarker = RenderContext->GetProfiler()->RetrieveGPUProfileMarker(RenderScheme::GetRootPass().GetPassName());
-        float rootTiming = rootMarker ? rootMarker->GetTiming() : 0.f;
-        float rootStart = rootMarker ? rootMarker->GetStart() : 0.f;
-        float rootEnd = rootMarker ? rootMarker->GetEnd() : 0.f;
-
-        if (level > 0 && timing > 0.f)
-        {
-            // Add this profile marker result to the cache
-            if (start >= rootStart && end <= rootEnd)
-            {
-                CleanGPUProfileMarkerResultCache(pass->GetPassNameHash());
-
-                // Profile marker result is from current frame
-                m_arrGPUProfileMarkerResultCache.push_back(GPUProfileMarkerResultCacheEntry(pass->GetPassNameHash(), timing, start, end, rootTiming, rootStart, rootEnd));
-            }
-            else
-            {
-                // Profile marker result is from a future frame
-                m_arrGPUProfileMarkerResultCache.push_back(GPUProfileMarkerResultCacheEntry(pass->GetPassNameHash(), timing, start, end, 0.f, 0.f, 0.f));
-            }
-
-            // Add root timings to incomplete cached profile marker results (if applicable)
-            for (unsigned int i = 0; i < m_arrGPUProfileMarkerResultCache.size(); i++)
-            {
-                if (m_arrGPUProfileMarkerResultCache[i].rootTiming == 0.f)
-                {
-                    if (m_arrGPUProfileMarkerResultCache[i].start >= rootStart && m_arrGPUProfileMarkerResultCache[i].end <= rootEnd)
-                    {
-                        GPUProfileMarkerResultCacheEntry entry = m_arrGPUProfileMarkerResultCache[i];
-                        entry.rootTiming = rootTiming;
-                        entry.rootStart = rootStart;
-                        entry.rootEnd = rootEnd;
-
-                        CleanGPUProfileMarkerResultCache(entry.nameHash);
-
-                        m_arrGPUProfileMarkerResultCache.push_back(entry);
-                    }
-                }
-            }
-
-            // This profile marker result is from a future frame so try and find an older profile marker result from the cache
-            if (start > rootEnd)
-            {
-                for (int i = (int)m_arrGPUProfileMarkerResultCache.size() - 1; i >= 0; i--)
-                {
-                    if (pass->GetPassNameHash() == m_arrGPUProfileMarkerResultCache[i].nameHash && m_arrGPUProfileMarkerResultCache[i].rootTiming != 0.f)
-                    {
-                        timing = m_arrGPUProfileMarkerResultCache[i].timing;
-                        start = m_arrGPUProfileMarkerResultCache[i].start;
-                        end = m_arrGPUProfileMarkerResultCache[i].end;
-                        rootTiming = m_arrGPUProfileMarkerResultCache[i].rootTiming;
-                        rootStart = m_arrGPUProfileMarkerResultCache[i].rootStart;
-                        rootEnd = m_arrGPUProfileMarkerResultCache[i].rootEnd;
-                        break;
-                    }
-                }
-            }
-
-            float barLeft, barRight;
-            Math::lerp(
-                barLeft,
-                (start - rootStart) / (rootEnd - rootStart),
-                style.WindowPadding.x, ImGui::GetWindowWidth() - style.WindowPadding.x
-            );
-            Math::lerp(barRight,
-                (end - rootStart) / (rootEnd - rootStart),
-                style.WindowPadding.x, ImGui::GetWindowWidth() - style.WindowPadding.x
-            );
-
-            barLeft += 0.5f;
-            barRight -= 0.5f;
-
-            const float barHeight = ImGui::GetFontSize() + style.FramePadding.y * 2.f;
-            ImVec2 barSize = ImVec2(barRight - barLeft, barHeight);
-
-            ImGui::SetCursorPosX(barLeft);
-            ImGui::SetCursorPosY((level - 1) * (barHeight + style.FramePadding.y) + style.WindowPadding.y);
-
-            const unsigned int passNameHash = pass->GetPassNameHash();
-            const float R = ((passNameHash & 0x000000FF) >> 0) / 255.f;
-            const float G = ((passNameHash & 0x0000FF00) >> 8) / 255.f;
-            const float B = ((passNameHash & 0x00FF0000) >> 16) / 255.f;
-            const float luma = R * 0.299f + G * 0.587f + B * 0.114f;
-
-            ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(R, G, B, 0.75f));
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(luma < 0.5f, luma < 0.5f, luma < 0.5f, 1.f));
-            ImGui::PlotLines("", &timing, 0, 0, pass->GetPassName(), 0.f, 0.f, barSize);
-            ImGui::PopStyleColor();
-            ImGui::PopStyleColor();
-        }
-
-        for (unsigned int i = 0; i < (unsigned int)pass->GetSubpasses().size(); i++)
-        {
-            DrawGPUProfileBars(pass->GetSubpasses()[i], level + 1);
-        }
-    }
-}
-
-void UIPass::DrawCPUProfileDetails(const RenderPass* pass, const unsigned int level)
-{
-    Renderer* RenderContext = Renderer::GetInstance();
-    if (!RenderContext)
-        return;
-
-    const ImGuiStyle& style = ImGui::GetStyle();
-
-    const char* cpuSuffix = "";
-    if (pass == nullptr)
-    {
-        pass = &RenderScheme::GetRootPass();
-        cpuSuffix = " (CPU)";
-    }
-
-    if (pass)
-    {
-        const float timing = pass->GetLastCPUTimeMs();
-
-        m_tCPUProfileMarkerResultHistory.AddMarkerResult(pass->GetPassNameHash(), timing);
-
-        float average, min, max;
-        m_tCPUProfileMarkerResultHistory.AggregateResults(pass->GetPassNameHash(), average, min, max);
-
-        ImGui::Text("%s%s: %5.3f ms (min/avg/max %5.3f/%5.3f/%5.3f ms)", pass->GetPassName(), cpuSuffix, timing, min, average, max);
-
-        for (unsigned int i = 0; i < (unsigned int)pass->GetSubpasses().size(); i++)
-        {
-            ImGui::Indent();
-            DrawCPUProfileDetails(pass->GetSubpasses()[i], level + 1);
-            ImGui::Unindent();
-        }
-    }
-}
-
-void UIPass::DrawGPUProfileDetails(const RenderPass* pass, const unsigned int level)
-{
-    Renderer* RenderContext = Renderer::GetInstance();
-    if (!RenderContext)
-        return;
-
-    const ImGuiStyle& style = ImGui::GetStyle();
-
-    const char* gpuSuffix = "";
-    if (pass == nullptr)
-    {
-        pass = &RenderScheme::GetRootPass();
-        gpuSuffix = " (GPU)";
-    }
-
-    if (pass)
-    {
-        const GPUProfileMarkerResult* const marker = RenderContext->GetProfiler()->RetrieveGPUProfileMarker(pass->GetPassName());
-        const float timing = marker ? marker->GetTiming() : 0.f;
-
-        m_tGPUProfileMarkerResultHistory.AddMarkerResult(pass->GetPassNameHash(), timing);
-
-        float average, min, max;
-        m_tGPUProfileMarkerResultHistory.AggregateResults(pass->GetPassNameHash(), average, min, max);
-
-        ImGui::Text("%s%s: %5.3f ms (min/avg/max %5.3f/%5.3f/%5.3f ms)", pass->GetPassName(), gpuSuffix, timing, min, average, max);
-
-        for (unsigned int i = 0; i < (unsigned int)pass->GetSubpasses().size(); i++)
-        {
-            ImGui::Indent();
-            DrawGPUProfileDetails(pass->GetSubpasses()[i], level + 1);
-            ImGui::Unindent();
-        }
-    }
-}
-
 void UIPass::SetupUI()
 {
     Framework* const pFW = Framework::GetInstance();
@@ -460,7 +183,10 @@ void UIPass::SetupUI()
         ImGui::MenuItem(pauseUpdate ? "Unpause update" : "Pause update", nullptr, &pauseUpdate);
         pFW->PauseUpdate(pauseUpdate);
 
-        ImGui::MenuItem(m_bShowProfiler ? "Hide profiler" : "Show profiler", "Debug/Profile only", &m_bShowProfiler, ENABLE_PROFILE_MARKERS);
+        ProfilerModule& profiler = ((GITechDemo*)AppMain)->GetProfiler();
+        bool showProfiler = profiler.IsVisible();
+        ImGui::MenuItem(showProfiler ? "Hide profiler" : "Show profiler", "Debug/Profile only", &showProfiler, ENABLE_PROFILE_MARKERS);
+        profiler.SetVisible(showProfiler);
 
     #if !ENABLE_PROFILE_MARKERS
         if (ImGui::IsItemHovered())
@@ -562,52 +288,12 @@ void UIPass::SetupUI()
     }
     ImGui::PopStyleVar();
 
-    if (m_bShowProfiler)
-    {
-        const float mainMenuBarHeight = ImGui::GetFontSize() + style.FramePadding.y;
-
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.75f));
-        if (ImGui::Begin("GPU frametime graph", &m_bShowProfiler, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs))
-        {
-            ImGui::SetWindowPos(ImVec2(style.WindowPadding.x, mainMenuBarHeight + style.WindowPadding.y));
-            ImGui::SetWindowSize(ImVec2(io.DisplaySize.x - style.WindowPadding.x * 2.f, FRAMETIME_GRAPH_HEIGHT));
-            DrawGPUFrametimeGraph();
-            ImGui::End();
-        }
-        ImGui::PopStyleColor();
-
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
-        if (ImGui::Begin("GPU Profiler Bars", &m_bShowProfiler, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs))
-        {
-            ImGui::SetWindowPos(ImVec2(style.WindowPadding.x, mainMenuBarHeight + FRAMETIME_GRAPH_HEIGHT + style.WindowPadding.y * 2.f));
-            ImGui::SetWindowSize(ImVec2(io.DisplaySize.x - style.WindowPadding.x * 2.f, 0.f));
-            DrawGPUProfileBars();
-            ImGui::End();
-        }
-        ImGui::PopStyleColor();
-
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.75f));
-        if (ImGui::Begin("CPU Profiler Details", &m_bShowProfiler, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs))
-        {
-            ImGui::SetWindowPos(ImVec2(style.WindowPadding.x, io.DisplaySize.y - style.WindowPadding.y - ImGui::GetWindowHeight()));
-            DrawCPUProfileDetails();
-            ImGui::End();
-        }
-        if (ImGui::Begin("GPU Profiler Details", &m_bShowProfiler, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs))
-        {
-            ImGui::SetWindowPos(ImVec2(io.DisplaySize.x - style.WindowPadding.x - ImGui::GetWindowWidth(), io.DisplaySize.y - style.WindowPadding.y - ImGui::GetWindowHeight()));
-            DrawGPUProfileDetails();
-            ImGui::End();
-        }
-        ImGui::PopStyleColor();
-    }
-
     if (m_bShowTextureViewer)
     {
         const float mainMenuBarHeight = ImGui::GetFontSize() + style.FramePadding.y;
 
         ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 1.0f));
-        if (ImGui::Begin("Texture viewer", &m_bShowProfiler, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize))
+        if (ImGui::Begin("Texture viewer", &m_bShowTextureViewer, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize))
         {
             ImGui::SetWindowPos(ImVec2(style.WindowPadding.x, mainMenuBarHeight + style.WindowPadding.y));
             ImGui::SetWindowSize(ImVec2(io.DisplaySize.x - style.WindowPadding.x * 2.f, io.DisplaySize.y - style.WindowPadding.y * 2.f - mainMenuBarHeight));
@@ -860,43 +546,3 @@ void UIPass::AllocateResources()
 
 void UIPass::ReleaseResources()
 {}
-
-void ProfileMarkerResultHistory::Update(const float fDeltaTime)
-{
-    m_fTimeAccum += fDeltaTime;
-
-    if (m_fTimeAccum >= MARKER_RESULT_HISTORY)
-    {
-        m_fTimeAccum = 0.f;
-        m_nCurrBufferIdx = (m_nCurrBufferIdx + 1) % 2;
-        m_arrGPUProfileMarkerResultAccumulator[m_nCurrBufferIdx].clear();
-    }
-}
-
-void ProfileMarkerResultHistory::AggregateResults(const unsigned int passNameHash, float& average, float& min, float& max) const
-{
-    const int historyBufferIdx = (m_nCurrBufferIdx + 1) % 2;
-    const auto& accumulator = m_arrGPUProfileMarkerResultAccumulator[historyBufferIdx].find(passNameHash);
-
-    if (accumulator != m_arrGPUProfileMarkerResultAccumulator[historyBufferIdx].end())
-    {
-        average = accumulator->second.totalTime / accumulator->second.count;
-        min = accumulator->second.minTime;
-        max = accumulator->second.maxTime;
-    }
-    else
-    {
-        average = 0.f;
-        min = 0.f;
-        max = 0.f;
-    }
-}
-
-void ProfileMarkerResultHistory::AddMarkerResult(const unsigned int passNameHash, const float timing)
-{
-    GPUProfileMarkerResultAccumulator& accumulator = m_arrGPUProfileMarkerResultAccumulator[m_nCurrBufferIdx][passNameHash];
-    accumulator.totalTime += timing;
-    accumulator.count++;
-    accumulator.minTime = Math::Min(accumulator.minTime, timing);
-    accumulator.maxTime = Math::Max(accumulator.maxTime, timing);
-}

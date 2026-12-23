@@ -24,7 +24,6 @@
 
 #include <vector>
 #include <string>
-#include <unordered_map>
 
 #include <gmtl/gmtl.h>
 
@@ -32,64 +31,13 @@
 
 namespace GITechDemoApp
 {
-    struct GPUProfileMarkerResultCacheEntry
-    {
-        GPUProfileMarkerResultCacheEntry(
-            const unsigned int _nameHash, float _timing, float _start, float _end,
-            float _rootTiming, float _rootStart, float _rootEnd)
-            : nameHash(_nameHash), timing(_timing), start(_start), end(_end)
-            , rootTiming(_rootTiming), rootStart(_rootStart), rootEnd(_rootEnd)
-        {
-        }
-
-        unsigned int nameHash;
-        float timing, start, end;
-        float rootTiming, rootStart, rootEnd;
-    };
-
-    struct GPUFrametimeHistoryEntry
-    {
-        GPUFrametimeHistoryEntry(float _timing, float _start)
-            : timing(_timing)
-            , start(_start)
-        {}
-        float timing, start;
-    };
-
     struct ParamCategoryWindowState
     {
         std::string categoryName;
         bool windowOpen;
     };
 
-    class ProfileMarkerResultHistory
-    {
-    public:
-        ProfileMarkerResultHistory()
-            : m_nCurrBufferIdx(0u)
-            , m_fTimeAccum(0.f)
-        {}
-
-        void Update(const float fDeltaTime);
-        void AggregateResults(const unsigned int passNameHash, float& average, float& min, float& max) const;
-        void AddMarkerResult(const unsigned int passNameHash, const float timing);
-
-    private:
-        struct GPUProfileMarkerResultAccumulator
-        {
-            float totalTime = 0.f;
-            unsigned int count = 0u;
-
-            float minTime = FLT_MAX;
-            float maxTime = 0.f;
-        };
-
-        std::unordered_map<unsigned int, GPUProfileMarkerResultAccumulator> m_arrGPUProfileMarkerResultAccumulator[2];
-        unsigned int m_nCurrBufferIdx;
-        float m_fTimeAccum;
-    };
-
-    // Main menu, parameter windows, profiler and texture viewer
+    // Main menu, parameter windows and texture viewer
     class UIPass : public RenderPass
     {
         IMPLEMENT_RENDER_PASS(UIPass)
@@ -97,20 +45,12 @@ namespace GITechDemoApp
     private:
         void SetupUI();
         void AddParameterInWindow(ArtistParameter* const param) const;
-        void DrawGPUFrametimeGraph();
-        void DrawGPUProfileBars(const RenderPass* pass = nullptr, const unsigned int level = 0);
-        void DrawCPUProfileDetails(const RenderPass* pass = nullptr, const unsigned int level = 0);
-        void DrawGPUProfileDetails(const RenderPass* pass = nullptr, const unsigned int level = 0);
-        void CleanGPUProfileMarkerResultCache(const unsigned int passNameHash);
 
         // UI states/parameters
         bool m_bShowAllParameters;
-        bool m_bShowProfiler;
         bool m_bShowTextureViewer;
         float m_fAlpha;
         std::vector<ParamCategoryWindowState> m_arrParamCategoryWindowStates;
-        std::vector<GPUProfileMarkerResultCacheEntry> m_arrGPUProfileMarkerResultCache;
-        std::vector<GPUFrametimeHistoryEntry> m_arrGPUFrametimeHistory;
 
         int m_nTextureViewerIdx;
         int m_nSelectedMip;
@@ -118,9 +58,6 @@ namespace GITechDemoApp
         int m_nSelectedFace;
         float m_fSelectedSlice;
         gmtl::Vec<bool, 3u> m_bChannelMask;
-
-        ProfileMarkerResultHistory m_tCPUProfileMarkerResultHistory;
-        ProfileMarkerResultHistory m_tGPUProfileMarkerResultHistory;
     };
 }
 
