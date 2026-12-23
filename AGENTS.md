@@ -1,0 +1,48 @@
+# Instructions for AI agents
+
+GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built from three layers:
+
+| Layer | Folder | Its own rules |
+|---|---|---|
+| the application | `src/`, `shaders/`, `assets/`, `scripts/` | this file |
+| the application framework | `framework/`, meant to become its own repository | [framework/AGENTS.md](framework/AGENTS.md) |
+| the Synesthesia3D engine | `framework/external/Synesthesia3D/`, a git submodule | its own `AGENTS.md` |
+
+## Start here
+
+1. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before reading sources: sections 1 to 3, then those your task touches.
+2. If the task touches `framework/`, read its [architecture document](framework/docs/ARCHITECTURE.md) too. Startup, the main loop, resources, shader constants and render passes are explained there.
+3. For why things are the way they are, see the [work journal](docs/ai/journal/README.md).
+
+## Keep the records current
+
+- **Update the architecture document of the layer you change, in the same change**, whenever files, structure, build settings or behaviour change. If it disagrees with the code, the code wins: fix the document.
+- Known defects are in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) and [framework/docs/KNOWN_ISSUES.md](framework/docs/KNOWN_ISSUES.md). Delete an entry when you fix it; add defects you find and do not fix.
+- Journal entries are the **exception**, not the norm: add one (template in `docs/ai/journal/README.md`) only for a large or complex task. Not for builds, checks, commits or small fixes.
+- No user names, email addresses or machine-specific paths in documents.
+
+## Rules
+
+- **Do not change the engine without asking**, and do not work around its problems in this repository either. If something needs an engine change, bring it up.
+- Rendering techniques, the pipeline and the user interface's content belong to the application. What a second application would also need belongs to the framework, which must not know about GITechDemo.
+
+## Conventions
+
+- Folder names are lowercase.
+- A new source or shader file goes into `GITechDemo.vcxitems` **and** `GITechDemo.vcxitems.filters`. Shaders (`.hlsl`) are `AppShader` items.
+- Keep CRLF line endings and UTF-8 BOMs. Git Bash `sed -i` strips CRLF: check after scripted edits.
+- Warnings are errors.
+
+## Build and verify
+
+```text
+MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release> -p:Platform=<Windows_x64|Windows_x86>
+```
+
+- Build configurations one after another, not at the same time: each one's post-build step writes the same tools and assets.
+- A change to project files, headers or folders needs all three configurations on both platforms. A change in `framework/` also needs a build of `framework/samples/HelloShader/HelloShader.sln`, which is not part of `GITechDemo.sln`.
+- There are no automated tests. A change in behaviour is verified by running the application.
+
+## Git
+
+No commits or pushes unless asked. No AI attribution in commit messages or pull request descriptions (no `Co-Authored-By` or "generated with" lines): the journal records what agents did.
