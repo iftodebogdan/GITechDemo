@@ -28,7 +28,7 @@ using namespace Synesthesia3D;
 #include "GITechDemo.h"
 #include "AppResources.h"
 #include "RenderScheme.h"
-#include <SynesthesiaCore/PerlinNoise.h>
+#include <SynesthesiaCore/utils/PerlinNoise.h>
 #include "FrameworkTypes.h"
 #include "SkyPass.h"
 using namespace GITechDemoApp;

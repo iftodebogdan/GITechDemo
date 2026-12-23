@@ -27,7 +27,7 @@
 #include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
 
-#include <SynesthesiaCore/Poisson.h>
+#include <SynesthesiaCore/utils/Poisson.h>
 
 #include "DirectionalLightPass.h"
 using namespace GITechDemoApp;

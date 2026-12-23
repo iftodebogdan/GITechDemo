@@ -30,11 +30,11 @@
 #include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
 
-#include <SynesthesiaCore/Framework.h>
+#include <SynesthesiaCore/app/Framework.h>
 using namespace SynesthesiaCore;
 
 #include "UIPass.h"
-#include <SynesthesiaCore/App.h>
+#include <SynesthesiaCore/app/App.h>
 #include "AppResources.h"
 #include "GITechDemo.h"
 #include "FrameworkTypes.h"

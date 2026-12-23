@@ -24,10 +24,10 @@
 
 // Brings the framework's render pass and render resource classes into the application's namespace
 
-#include <SynesthesiaCore/RenderPass.h>
-#include <SynesthesiaCore/RenderResource.h>
-#include <SynesthesiaCore/ArtistParameter.h>
-#include <SynesthesiaCore/Time.h>
+#include <SynesthesiaCore/render/RenderPass.h>
+#include <SynesthesiaCore/render/RenderResource.h>
+#include <SynesthesiaCore/render/ArtistParameter.h>
+#include <SynesthesiaCore/app/Time.h>
 
 namespace GITechDemoApp
 {

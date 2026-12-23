@@ -21,7 +21,7 @@
 
 #include "stdafx.h"
 
-#include <SynesthesiaCore/PerlinNoise.h>
+#include <SynesthesiaCore/utils/PerlinNoise.h>
 
 #include <Synesthesia3D/Renderer.h>
 #include <Synesthesia3D/RenderState.h>

@@ -29,7 +29,7 @@
 #include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
-#include <SynesthesiaCore/Framework.h>
+#include <SynesthesiaCore/app/Framework.h>
 using namespace SynesthesiaCore;
 
 #include "DepthOfFieldPass.h"

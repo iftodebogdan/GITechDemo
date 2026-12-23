@@ -23,12 +23,12 @@
 #define APP_RESOURCES_H_
 
 #include <Synesthesia3D/Renderer.h>
-#include <SynesthesiaCore/App.h>
-#include <SynesthesiaCore/FlyCameraModule.h>
+#include <SynesthesiaCore/app/App.h>
+#include <SynesthesiaCore/modules/FlyCameraModule.h>
 #include "FrameworkTypes.h"
 
 // The macros for declaring render resources, also used by the shaders to create their textures and constants
-#include <SynesthesiaCore/ResourceDeclarations.h>
+#include <SynesthesiaCore/render/ResourceDeclarations.h>
 
 #include "Shaders.h"
 

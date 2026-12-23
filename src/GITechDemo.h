@@ -22,10 +22,10 @@
 #ifndef GITECHDEMO_H_
 #define GITECHDEMO_H_
 
-#include <SynesthesiaCore/App.h>
-#include <SynesthesiaCore/ImGuiModule.h>
-#include <SynesthesiaCore/ProfilerModule.h>
-#include <SynesthesiaCore/FlyCameraModule.h>
+#include <SynesthesiaCore/app/App.h>
+#include <SynesthesiaCore/modules/ImGuiModule.h>
+#include <SynesthesiaCore/modules/ProfilerModule.h>
+#include <SynesthesiaCore/modules/FlyCameraModule.h>
 using namespace SynesthesiaCore;
 
 namespace GITechDemoApp
