@@ -62,6 +62,7 @@ At the root: `GITechDemo.sln`, `GITechDemo_win.vcxproj` (settings and Windows fi
 
 | Function | Does |
 |---|---|
+| constructor | turns on the framework's `StartupSettings`: the loading console, keeping the display awake, and the build information in the title |
 | `OnInit()` | registers the render target callback (section 7), gives the profiler the root pass |
 | `OnLoadResources()` | `RenderScheme::AllocateResources()` |
 | `OnUpdate()` | animates the light, then computes the matrices and depth constants used by most shaders |

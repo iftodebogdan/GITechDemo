@@ -38,11 +38,10 @@ Once the engine had its own repository, give the client a clean layout and separ
 - Compiled shader listings compared with those from before the work.
 - Frames of a build with animation, film grain and random seeds disabled, compared pixel by pixel before and after each step.
 - Startup, exit and leak reports in Debug, compared with the previous version.
-- Not checked by hand: fullscreen, alt-tab, moving focus between the user interface and the camera, and the clipboard shortcuts in parameter fields.
+- Fullscreen, resolution and refresh rate, alt-tab, moving focus between the user interface and the camera, and the clipboard shortcuts in parameter fields: checked in Debug and Release (x64) by a script that sends real mouse and keyboard input.
 
 ## Open items
 
-- Move what is not specific to Windows out of `FrameworkWin::Run()`.
 - Decide whether the parameter windows and the texture viewer should become a framework module.
 - Let a client supply a header that turns framework features on or off, like ImGui's `imconfig.h`.
 - Move `framework/` to its own repository. It will need its own licence file, `.gitignore`, `Directory.Build.props`, and the `Framework.rc` line of `.gitattributes`.
