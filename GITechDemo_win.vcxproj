@@ -75,7 +75,7 @@
     <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
-  <Import Project="framework\Framework.props" />
+  <Import Project="framework\SynesthesiaFramework.props" />
   <ImportGroup Label="ExtensionSettings">
   </ImportGroup>
   <ImportGroup Label="Shared">
@@ -355,7 +355,7 @@ call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)scripts\bu
     <None Include="src\platform\windows\UtahTeapot.ico" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="framework\Framework_win.vcxproj">
+    <ProjectReference Include="framework\SynesthesiaFramework_win.vcxproj">
       <Project>{5e1d3b6a-8c2f-4f0e-9a47-3d7b2c61f0a8}</Project>
     </ProjectReference>
     <ProjectReference Include="framework\external\gainput\gainput_win.vcxproj">
@@ -384,7 +384,7 @@ call "$(ProjectDir)framework\tools\Python27\python.exe" "$(ProjectDir)scripts\bu
     <ClInclude Include="src\platform\windows\Resource.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
-  <Import Project="framework\Framework.targets" />
+  <Import Project="framework\SynesthesiaFramework.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
 </Project>

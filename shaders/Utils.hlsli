@@ -22,7 +22,7 @@
 #ifndef UTILS_HLSLI
 #define UTILS_HLSLI
 
-#include "AppFramework/Common.hlsli"
+#include "SynesthesiaCore/Common.hlsli"
 #include "CSMUtils.hlsli"
 
 CBUFFER_RESOURCE(Frame,

@@ -12,9 +12,9 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Synesthesia3D_Windows", "fr
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "gainput_Windows", "framework\external\gainput\gainput_win.vcxproj", "{84A40273-6042-41CE-8DA8-CD1D538E1FC1}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Framework_Windows", "framework\Framework_win.vcxproj", "{5E1D3B6A-8C2F-4F0E-9A47-3D7B2C61F0A8}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SynesthesiaFramework_Windows", "framework\SynesthesiaFramework_win.vcxproj", "{5E1D3B6A-8C2F-4F0E-9A47-3D7B2C61F0A8}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Framework_Shared", "framework\Framework.vcxitems", "{B7C2F4D1-3E9A-4A6B-8C15-2D9E7F0A4B63}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SynesthesiaFramework_Shared", "framework\SynesthesiaFramework.vcxitems", "{B7C2F4D1-3E9A-4A6B-8C15-2D9E7F0A4B63}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "3rd Party", "3rd Party", "{46B65AC7-D08F-415C-A5E1-D9F3D58A8641}"
 EndProject
@@ -34,8 +34,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GITechDemo_Shared", "GITech
 EndProject
 Global
 	GlobalSection(SharedMSBuildProjectFiles) = preSolution
-		framework\Framework.vcxitems*{5e1d3b6a-8c2f-4f0e-9a47-3d7b2c61f0a8}*SharedItemsImports = 4
-		framework\Framework.vcxitems*{b7c2f4d1-3e9a-4a6b-8c15-2d9e7f0a4b63}*SharedItemsImports = 9
+		framework\SynesthesiaFramework.vcxitems*{5e1d3b6a-8c2f-4f0e-9a47-3d7b2c61f0a8}*SharedItemsImports = 4
+		framework\SynesthesiaFramework.vcxitems*{b7c2f4d1-3e9a-4a6b-8c15-2d9e7f0a4b63}*SharedItemsImports = 9
 		GITechDemo.vcxitems*{00a7d12c-a742-4612-9c5d-7c5c33c2fa3f}*SharedItemsImports = 4
 		GITechDemo.vcxitems*{1881d8f0-64ac-4eb9-9e11-3cc949754e06}*SharedItemsImports = 9
 		framework\external\imgui\ImGui.vcxitems*{1a0b1011-449c-4914-82e8-72685326b748}*SharedItemsImports = 9

@@ -33,7 +33,7 @@ using namespace Synesthesia3D;
 #include "GITechDemo.h"
 #include "AppResources.h"
 #include "RenderScheme.h"
-#include <AppFramework/PerlinNoise.h>
+#include <SynesthesiaCore/PerlinNoise.h>
 #include "FrameworkTypes.h"
 #include "SkyPass.h"
 #include "UIPass.h"
@@ -43,14 +43,14 @@ CREATE_APP(GITechDemo)
 
 namespace GITechDemoApp
 {
-    Perlin PerlinNoise(1, 0.05f, 1.f, *(int*)("GITD") /*(int)time(NULL)*/);
+    SynesthesiaCore::Perlin PerlinNoise(1, 0.05f, 1.f, *(int*)("GITD") /*(int)time(NULL)*/);
 
     extern SkyPass SKY_PASS;
     extern UIPass UI_PASS;
 }
 
 // The half-pixel offset fix in Utils.hlsli needs the size of whatever is being rendered to
-static void OnChangeActiveRenderTarget(AppFramework::RenderTarget* const pNewTarget, AppFramework::RenderTarget* const /*pOldTarget*/)
+static void OnChangeActiveRenderTarget(SynesthesiaCore::RenderTarget* const pNewTarget, SynesthesiaCore::RenderTarget* const /*pOldTarget*/)
 {
     const Vec2i size = pNewTarget ? pNewTarget->GetRenderTarget()->GetSize() : Renderer::GetInstance()->GetDisplayResolution();
     HLSL::UtilsParams->RenderTargetInvSize = Vec2f(1.f / size[0], 1.f / size[1]);

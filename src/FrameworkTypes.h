@@ -24,22 +24,22 @@
 
 // Brings the framework's render pass and render resource classes into the application's namespace
 
-#include <AppFramework/RenderPass.h>
-#include <AppFramework/RenderResource.h>
-#include <AppFramework/ArtistParameter.h>
-#include <AppFramework/Time.h>
+#include <SynesthesiaCore/RenderPass.h>
+#include <SynesthesiaCore/RenderResource.h>
+#include <SynesthesiaCore/ArtistParameter.h>
+#include <SynesthesiaCore/Time.h>
 
 namespace GITechDemoApp
 {
-    using AppFramework::RenderPass;
-    using AppFramework::RenderResource;
-    using AppFramework::Model;
-    using AppFramework::Texture;
-    using AppFramework::Shader;
-    using AppFramework::RenderTarget;
-    using AppFramework::ShaderConstantTemplate;
-    using AppFramework::ArtistParameter;
-    using AppFramework::Time;
+    using SynesthesiaCore::RenderPass;
+    using SynesthesiaCore::RenderResource;
+    using SynesthesiaCore::Model;
+    using SynesthesiaCore::Texture;
+    using SynesthesiaCore::Shader;
+    using SynesthesiaCore::RenderTarget;
+    using SynesthesiaCore::ShaderConstantTemplate;
+    using SynesthesiaCore::ArtistParameter;
+    using SynesthesiaCore::Time;
 }
 
 #endif // FRAMEWORK_TYPES_H_

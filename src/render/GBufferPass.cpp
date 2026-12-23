@@ -29,7 +29,7 @@
 #include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
-#include <AppFramework/App.h>
+#include <SynesthesiaCore/App.h>
 
 #include "GBufferPass.h"
 using namespace GITechDemoApp;

@@ -22,9 +22,9 @@
 #ifndef GITECHDEMO_H_
 #define GITECHDEMO_H_
 
-#include <AppFramework/RenderApp.h>
-#include <AppFramework/FlyCamera.h>
-using namespace AppFramework;
+#include <SynesthesiaCore/RenderApp.h>
+#include <SynesthesiaCore/FlyCamera.h>
+using namespace SynesthesiaCore;
 
 namespace GITechDemoApp
 {

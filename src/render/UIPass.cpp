@@ -37,11 +37,11 @@ using namespace Synesthesia3D;
 
 #include <Synesthesia3D/utils/Hash.h>
 
-#include <AppFramework/Framework.h>
-using namespace AppFramework;
+#include <SynesthesiaCore/Framework.h>
+using namespace SynesthesiaCore;
 
 #include "UIPass.h"
-#include <AppFramework/App.h>
+#include <SynesthesiaCore/App.h>
 #include "AppResources.h"
 #include "GITechDemo.h"
 #include "FrameworkTypes.h"

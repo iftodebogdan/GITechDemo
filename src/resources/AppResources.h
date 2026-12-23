@@ -23,12 +23,12 @@
 #define APP_RESOURCES_H_
 
 #include <Synesthesia3D/Renderer.h>
-#include <AppFramework/RenderApp.h>
-#include <AppFramework/FlyCamera.h>
+#include <SynesthesiaCore/RenderApp.h>
+#include <SynesthesiaCore/FlyCamera.h>
 #include "FrameworkTypes.h"
 
 // The macros for declaring render resources, also used by the shaders to create their textures and constants
-#include <AppFramework/ResourceDeclarations.h>
+#include <SynesthesiaCore/ResourceDeclarations.h>
 
 #include "Shaders.h"
 
@@ -158,9 +158,9 @@ namespace GITechDemoApp
     // Various configurable parameters not used directly in shaders
     struct RenderConfig
     {
-        typedef AppFramework::WindowSettings Window;
+        typedef SynesthesiaCore::WindowSettings Window;
 
-        struct Camera : public AppFramework::CameraSettings
+        struct Camera : public SynesthesiaCore::CameraSettings
         {
             static bool Animation;
             static int AnimationTimeout;

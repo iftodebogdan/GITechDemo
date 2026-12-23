@@ -22,7 +22,7 @@
 #ifndef CSMUTILS_HLSLI
 #define CSMUTILS_HLSLI
 
-#include "AppFramework/Common.hlsli"
+#include "SynesthesiaCore/Common.hlsli"
 
 struct CSM
 {

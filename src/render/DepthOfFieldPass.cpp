@@ -29,8 +29,8 @@
 #include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
-#include <AppFramework/Framework.h>
-using namespace AppFramework;
+#include <SynesthesiaCore/Framework.h>
+using namespace SynesthesiaCore;
 
 #include "DepthOfFieldPass.h"
 using namespace GITechDemoApp;
