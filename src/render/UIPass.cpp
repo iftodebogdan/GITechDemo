@@ -98,7 +98,7 @@ void UIPass::Update(const float fDeltaTime)
     app.GetProfiler().BuildUI();
     SetupUI();
     imgui.EndUI();
-    imgui.SetTextureView(m_nSelectedMip, m_nSelectedFace, m_fSelectedSlice);
+    imgui.SetTextureView(m_nSelectedMip, m_nSelectedFace, m_fSelectedSlice, true);
 }
 
 void UIPass::Draw()
