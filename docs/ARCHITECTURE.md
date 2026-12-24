@@ -187,6 +187,7 @@ Building the project also:
 - To force everything, pass `rebuild` to `build_data.py`.
 - The asset tools report success even after an error, so a missing asset only shows in `build/logs/` or when the application loads it.
 - The scripts use the Python 2.7 in `framework/tools/`.
+- `noise_volume_texture.py` is not part of the build. It generates `textures/noise.dds`, the density map of the fog, and needs a full Python installation: the one in `framework/tools/` lacks the `random` module.
 
 ## 11. How to make common changes
 
