@@ -360,8 +360,8 @@ void ShadowMapDirectionalLightPass::AllocateResources()
     // various RenderResource::Init() calls. As such, any RenderResource type that is
     // being modified here has to be locked for modification to avoid race conditions.
     //SponzaScene.LockRes();
-    SponzaScene.WaitUntilInitialized();
-    UpdateSceneAABB();
+    if (SponzaScene.WaitUntilInitialized())
+        UpdateSceneAABB();
     //SponzaScene.UnlockRes();
 }
 
