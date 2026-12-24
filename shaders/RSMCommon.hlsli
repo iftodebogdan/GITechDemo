@@ -1,6 +1,11 @@
 #ifndef RSMCOMMON_HLSLI
 #define RSMCOMMON_HLSLI
 
+// This only fixes IntelliSense when this file is opened on its own
+#if defined(__INTELLISENSE__) && !defined(RSM_APPLY_PASS) && !defined(RSM_UPSCALE_PASS)
+#define RSM_APPLY_PASS (1)
+#endif
+
 #include "PostProcessingUtils.hlsli"
 #include "Utils.hlsli"
 #include "CSMUtils.hlsli"
