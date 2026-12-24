@@ -655,7 +655,7 @@ namespace GITechDemoApp
         "Directional light",
         RenderConfig::DirectionalLight::DiffuseFactor,
         0.1f,
-        30.f);
+        20.f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Specular factor",
@@ -663,7 +663,7 @@ namespace GITechDemoApp
         "Directional light",
         RenderConfig::DirectionalLight::SpecFactor,
         0.1f,
-        15.f);
+        25.f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Ambient factor",
@@ -671,7 +671,7 @@ namespace GITechDemoApp
         "Directional light",
         RenderConfig::DirectionalLight::AmbientFactor,
         0.1f,
-        0.35f);
+        0.25f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Irradiance factor",
@@ -679,7 +679,7 @@ namespace GITechDemoApp
         "Directional light",
         RenderConfig::DirectionalLight::IrradianceFactor,
         0.1f,
-        0.5f);
+        1.f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Reflection factor",
@@ -831,7 +831,7 @@ namespace GITechDemoApp
         "Screen space reflections",
         RenderConfig::PostProcessing::ScreenSpaceReflections::ReflectionIntensity,
         0.1f,
-        1.f);
+        2.f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Object thickness",
@@ -941,8 +941,8 @@ namespace GITechDemoApp
         "The intensity of the indirect light",
         "Reflective shadow map",
         RenderConfig::ReflectiveShadowMap::Intensity,
-        1.f,
-        500.f);
+        100.f,
+        12500.f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Kernel scale",
@@ -950,7 +950,7 @@ namespace GITechDemoApp
         "Reflective shadow map",
         RenderConfig::ReflectiveShadowMap::KernelScale,
         0.001f,
-        0.02f);
+        0.025f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Upscale threshold",
@@ -1037,15 +1037,15 @@ namespace GITechDemoApp
         "Volumetric lights",
         RenderConfig::DirectionalLightVolume::LightIntensity,
         0.1f,
-        0.5f);
+        1.f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Mult. scatter intensity",
         "Intensity of the faked multiple scattering effect",
         "Volumetric lights",
         RenderConfig::DirectionalLightVolume::MultScatterIntensity,
-        0.1f,
-        0.05f);
+        0.01f,
+        0.1f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Fog color - red",
@@ -1085,14 +1085,14 @@ namespace GITechDemoApp
         "Volumetric lights",
         RenderConfig::DirectionalLightVolume::FogSpeed[0],
         1.f,
-        25.f);
+        100.f);
 
     CREATE_ARTIST_PARAMETER_OBJECT("Fog speed Y axis",
         "Speed of fog effect on the Y axis (world space units / sec)",
         "Volumetric lights",
         RenderConfig::DirectionalLightVolume::FogSpeed[1],
         1.f,
-        -15.f);
+        -60.f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Fog speed Z axis",
@@ -1100,7 +1100,7 @@ namespace GITechDemoApp
         "Volumetric lights",
         RenderConfig::DirectionalLightVolume::FogSpeed[2],
         1.f,
-        25.f);
+        100.f);
 
     CREATE_ARTIST_BOOLPARAM_OBJECT(
         "Blur samples",
@@ -1210,7 +1210,7 @@ namespace GITechDemoApp
         "Depth of field",
         RenderConfig::PostProcessing::DepthOfField::PassCount,
         1,
-        5);
+        4);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Highlight threshold",
@@ -1248,7 +1248,7 @@ namespace GITechDemoApp
         "Depth of field",
         RenderConfig::PostProcessing::DepthOfField::AutofocusTime,
         0.1f,
-        0.5f);
+        0.25f);
     //------------------------------------------------------
 
     // Vignetting (part of DoF shader) ---------------------
@@ -1265,7 +1265,7 @@ namespace GITechDemoApp
         "Vignetting",
         RenderConfig::PostProcessing::Vignetting::VignOut,
         0.1f,
-        0.75f);
+        1.f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Vignetting in",
@@ -1273,7 +1273,7 @@ namespace GITechDemoApp
         "Vignetting",
         RenderConfig::PostProcessing::Vignetting::VignIn,
         0.1f,
-        0.25f);
+        0.f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Vignetting fade",
@@ -1281,7 +1281,7 @@ namespace GITechDemoApp
         "Vignetting",
         RenderConfig::PostProcessing::Vignetting::VignFade,
         1.f,
-        15.f);
+        22.f);
     //------------------------------------------------------
 
     // Chromatic aberration (part of DoF shader) -----------
@@ -1291,7 +1291,7 @@ namespace GITechDemoApp
         "Chromatic aberration",
         RenderConfig::PostProcessing::ChromaticAberration::ChromaShiftAmount,
         0.1f,
-        1.f);
+        3.f);
     //------------------------------------------------------
 
     // Lens distortion (part of DoF shader) ----------------
@@ -1359,7 +1359,7 @@ namespace GITechDemoApp
         "Bloom",
         RenderConfig::PostProcessing::Bloom::BrightnessThreshold,
         0.1f,
-        1.f);
+        0.6f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Bloom power",
@@ -1375,7 +1375,7 @@ namespace GITechDemoApp
         "Bloom",
         RenderConfig::PostProcessing::Bloom::Strength,
         0.1f,
-        1.f);
+        0.75f);
     //------------------------------------------------------
 
     // Lens flare ------------------------------------------
@@ -1407,7 +1407,7 @@ namespace GITechDemoApp
         "Lens flare",
         RenderConfig::PostProcessing::LensFlare::BrightnessThreshold,
         0.1f,
-        15.f);
+        3.5f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Ghost sample count",
@@ -1495,7 +1495,7 @@ namespace GITechDemoApp
         "HDR tone mapping",
         RenderConfig::PostProcessing::ToneMapping::ExposureBias,
         0.1f,
-        0.25f);
+        0.3f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Lower luma bound",
@@ -1503,7 +1503,7 @@ namespace GITechDemoApp
         "HDR tone mapping",
         RenderConfig::PostProcessing::ToneMapping::AvgLumaClamp[0],
         0.01f,
-        0.175f);
+        0.00001f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Upper luma bound",
@@ -1511,7 +1511,7 @@ namespace GITechDemoApp
         "HDR tone mapping",
         RenderConfig::PostProcessing::ToneMapping::AvgLumaClamp[1],
         0.01f,
-        1.f);
+        0.25f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Shoulder strength",
@@ -1535,7 +1535,7 @@ namespace GITechDemoApp
         "HDR tone mapping",
         RenderConfig::PostProcessing::ToneMapping::LinearAngle,
         0.1f,
-        0.1f);
+        0.07f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Toe strength",
@@ -1543,7 +1543,7 @@ namespace GITechDemoApp
         "HDR tone mapping",
         RenderConfig::PostProcessing::ToneMapping::ToeStrength,
         0.1f,
-        0.2f);
+        3.f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Toe numerator",
@@ -1559,7 +1559,7 @@ namespace GITechDemoApp
         "HDR tone mapping",
         RenderConfig::PostProcessing::ToneMapping::ToeDenominator,
         0.1f,
-        0.3f);
+        0.25f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Linear white",
@@ -1567,7 +1567,7 @@ namespace GITechDemoApp
         "HDR tone mapping",
         RenderConfig::PostProcessing::ToneMapping::LinearWhite,
         0.1f,
-        3.f);
+        11.2f);
 
     CREATE_ARTIST_PARAMETER_OBJECT(
         "Exposure adapt speed",
@@ -1601,7 +1601,7 @@ namespace GITechDemoApp
         "Film grain",
         RenderConfig::PostProcessing::FilmGrain::FilmGrainAmount,
         0.0001f,
-        0.0002f);
+        0.003f);
     //------------------------------------------------------
 
     // FXAA ------------------------------------------------
