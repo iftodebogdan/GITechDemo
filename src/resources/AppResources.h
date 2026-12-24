@@ -1,5 +1,4 @@
-#ifndef APP_RESOURCES_H_
-#define APP_RESOURCES_H_
+#pragma once
 
 #include <Synesthesia3D/Renderer.h>
 #include <SynesthesiaCore/app/App.h>
@@ -372,5 +371,3 @@ namespace GITechDemoApp
     };
     //------------------------------------------------------
 }
-
-#endif // APP_RESOURCES_H_

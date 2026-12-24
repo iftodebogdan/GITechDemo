@@ -1,5 +1,4 @@
-#ifndef DEPTH_OF_FIELD_PASS_H_
-#define DEPTH_OF_FIELD_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -16,5 +15,3 @@ namespace GITechDemoApp
         void ApplyDoF();
     };
 }
-
-#endif //DEPTH_OF_FIELD_PASS_H_

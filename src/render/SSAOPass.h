@@ -1,5 +1,4 @@
-#ifndef SSAO_PASS_H_
-#define SSAO_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -20,5 +19,3 @@ namespace GITechDemoApp
         unsigned int    BlurKernelCount;
     };
 }
-
-#endif //SSAO_PASS_H_

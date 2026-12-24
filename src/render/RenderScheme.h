@@ -1,5 +1,4 @@
-#ifndef RENDER_SCHEME_H_
-#define RENDER_SCHEME_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -18,5 +17,3 @@ namespace GITechDemoApp
         static RenderPass   RootPass;
     };
 }
-
-#endif //RENDER_SCHEME_H_

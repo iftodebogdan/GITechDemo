@@ -1,5 +1,4 @@
-#ifndef SKY_PASS_H_
-#define SKY_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -22,5 +21,3 @@ namespace GITechDemoApp
         unsigned int    m_nSkyBoxCubeIdx;
     };
 }
-
-#endif //SKY_PASS_H_

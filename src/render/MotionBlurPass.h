@@ -1,5 +1,4 @@
-#ifndef MOTION_BLUR_PASS_H_
-#define MOTION_BLUR_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -14,5 +13,3 @@ namespace GITechDemoApp
         void ApplyMotionBlur();
     };
 }
-
-#endif // MOTION_BLUR_PASS_H_

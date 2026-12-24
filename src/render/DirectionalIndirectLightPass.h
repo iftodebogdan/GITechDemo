@@ -1,5 +1,4 @@
-#ifndef DIRECTIONAL_INDIRECT_LIGHT_PASS_H_
-#define DIRECTIONAL_INDIRECT_LIGHT_PASS_H_
+#pragma once
 
 #include "gmtl/gmtl.h"
 using namespace gmtl;
@@ -17,5 +16,3 @@ namespace GITechDemoApp
         void Upscale();
     };
 }
-
-#endif //DIRECTIONAL_INDIRECT_LIGHT_PASS_H_

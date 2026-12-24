@@ -1,5 +1,4 @@
-#ifndef RESOLVE_DEPTH_BUFFER_PASS_H_
-#define RESOLVE_DEPTH_BUFFER_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -10,5 +9,3 @@ namespace GITechDemoApp
         IMPLEMENT_RENDER_PASS(ResolveDepthBufferPass)
     };
 }
-
-#endif // RESOLVE_DEPTH_BUFFER_PASS_H_

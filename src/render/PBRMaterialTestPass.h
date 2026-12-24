@@ -1,5 +1,4 @@
-#ifndef PBR_MATERIAL_TEST_PASS_H_
-#define PBR_MATERIAL_TEST_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -13,5 +12,3 @@ namespace GITechDemoApp
         static Matrix44f CalculateWorldMatrixForSphereIdx(const unsigned int idx, const unsigned int total);
     };
 }
-
-#endif // PBR_MATERIAL_TEST_PASS_H_

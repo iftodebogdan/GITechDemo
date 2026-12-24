@@ -1,5 +1,4 @@
-#ifndef BLOOM_PASS_H_
-#define BLOOM_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -15,5 +14,3 @@ namespace GITechDemoApp
         void BloomApply();
     };
 }
-
-#endif //BLOOM_PASS_H_

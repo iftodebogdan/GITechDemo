@@ -1,5 +1,4 @@
-#ifndef FXAA_PASS_H_
-#define FXAA_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -10,5 +9,3 @@ namespace GITechDemoApp
         IMPLEMENT_RENDER_PASS(FXAAPass)
     };
 }
-
-#endif //FXAA_PASS_H_

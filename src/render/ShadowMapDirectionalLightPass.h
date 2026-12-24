@@ -1,5 +1,4 @@
-#ifndef SHADOW_MAP_DIRECTIONAL_LIGHT_PASS_H_
-#define SHADOW_MAP_DIRECTIONAL_LIGHT_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -13,5 +12,3 @@ namespace GITechDemoApp
         void UpdateSceneAABB();
     };
 }
-
-#endif //SHADOW_MAP_DIRECTIONAL_LIGHT_PASS_H_

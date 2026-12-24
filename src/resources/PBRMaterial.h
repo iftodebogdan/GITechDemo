@@ -1,5 +1,4 @@
-#ifndef PBR_MATERIAL_H_
-#define PBR_MATERIAL_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -38,5 +37,3 @@ namespace GITechDemoApp
         Texture*        arrTexture[PBRTT_MAX];
     };
 }
-
-#endif // PBR_MATERIAL_H_

@@ -1,5 +1,4 @@
-#ifndef ASCII_PASS_H_
-#define ASCII_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -22,5 +21,3 @@ namespace GITechDemoApp
         unsigned int m_nSourceImageMipChainIdx;
     };
 }
-
-#endif // ASCII_PASS_H_

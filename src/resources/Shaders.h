@@ -1,5 +1,5 @@
-#ifndef SHADERS_H_
-#define SHADERS_H_
+#pragma once
+
 namespace GITechDemoApp
 {
     namespace HLSL
@@ -34,4 +34,3 @@ namespace GITechDemoApp
         #include "ASCIIEffect.hlsl"
     }
 }
-#endif // SHADERS_H_

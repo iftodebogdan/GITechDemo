@@ -1,5 +1,4 @@
-#ifndef SCREEN_SPACE_REFLECTION_PASS_H_
-#define SCREEN_SPACE_REFLECTION_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -22,5 +21,3 @@ namespace GITechDemoApp
         unsigned int                    m_nLightAccumulationBufferCopyRTIdx;
     };
 }
-
-#endif //SCREEN_SPACE_REFLECTION_PASS_H_

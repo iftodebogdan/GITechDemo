@@ -1,5 +1,4 @@
-#ifndef COPY_TO_BACK_BUFFER_PASS_H_
-#define COPY_TO_BACK_BUFFER_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -18,5 +17,3 @@ namespace GITechDemoApp
         Synesthesia3D::RenderTarget*    m_pFinalImageBuffer;
     };
 }
-
-#endif // COPY_TO_BACK_BUFFER_PASS_H_

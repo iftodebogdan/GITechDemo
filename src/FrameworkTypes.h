@@ -1,5 +1,4 @@
-#ifndef FRAMEWORK_TYPES_H_
-#define FRAMEWORK_TYPES_H_
+#pragma once
 
 // Brings the framework's render pass and render resource classes into the application's namespace
 
@@ -20,5 +19,3 @@ namespace GITechDemoApp
     using SynesthesiaCore::ArtistParameter;
     using SynesthesiaCore::Time;
 }
-
-#endif // FRAMEWORK_TYPES_H_

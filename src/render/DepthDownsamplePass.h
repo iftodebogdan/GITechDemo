@@ -1,5 +1,4 @@
-#ifndef DEPTH_DOWNSAMPLE_PASS_H_
-#define DEPTH_DOWNSAMPLE_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -10,5 +9,3 @@ namespace GITechDemoApp
         IMPLEMENT_RENDER_PASS(DepthDownsamplePass)
     };
 }
-
-#endif // DEPTH_DOWNSAMPLE_PASS_H_

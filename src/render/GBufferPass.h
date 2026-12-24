@@ -1,5 +1,4 @@
-#ifndef GBUFFER_PASS_H_
-#define GBUFFER_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -10,5 +9,3 @@ namespace GITechDemoApp
         IMPLEMENT_RENDER_PASS(GBufferPass)
     };
 }
-
-#endif //GBUFFER_PASS_H_

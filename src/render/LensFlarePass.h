@@ -1,5 +1,4 @@
-#ifndef LENS_FLARE_PASS_H_
-#define LENS_FLARE_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -21,5 +20,3 @@ namespace GITechDemoApp
         RenderTarget** CurrentLensFlareBuffer;
     };
 }
-
-#endif // LENS_FLARE_PASS_H_

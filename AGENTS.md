@@ -30,6 +30,7 @@ GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built f
 
 - Folder names are lowercase.
 - A new source or shader file goes into `GITechDemo.vcxitems` **and** `GITechDemo.vcxitems.filters`. Shaders (`.hlsl`) are `AppShader` items.
+- C++ headers start with `#pragma once`. Files that shaders include (`.hlsli`) need include guards, because `fxc` ignores it.
 - Keep CRLF line endings and UTF-8 BOMs. Git Bash `sed -i` strips CRLF: check after scripted edits.
 - Warnings are errors.
 

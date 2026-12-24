@@ -1,5 +1,4 @@
-#ifndef GITD_CAMERA_MODULE_H_
-#define GITD_CAMERA_MODULE_H_
+#pragma once
 
 #include <SynesthesiaCore/modules/FlyCameraModule.h>
 #include <SynesthesiaCore/utils/PerlinNoise.h>
@@ -33,5 +32,3 @@ namespace GITechDemoApp
         float m_fAnimationTime;
     };
 }
-
-#endif // GITD_CAMERA_MODULE_H_

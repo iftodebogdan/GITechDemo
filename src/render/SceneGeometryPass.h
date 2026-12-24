@@ -1,5 +1,4 @@
-#ifndef SCENE_GEOMETRY_PASS_H_
-#define SCENE_GEOMETRY_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -10,5 +9,3 @@ namespace GITechDemoApp
         IMPLEMENT_RENDER_PASS(SceneGeometryPass)
     };
 }
-
-#endif // SCENE_GEOMETRY_PASS_H_

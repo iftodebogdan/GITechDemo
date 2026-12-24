@@ -1,5 +1,4 @@
-#ifndef LIGHTING_PASS_H_
-#define LIGHTING_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -10,5 +9,3 @@ namespace GITechDemoApp
         IMPLEMENT_RENDER_PASS(LightingPass)
     };
 }
-
-#endif //LIGHTING_PASS_H_

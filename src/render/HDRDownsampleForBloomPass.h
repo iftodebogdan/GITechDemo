@@ -1,5 +1,4 @@
-#ifndef HDR_DOWNSAMPLE_FOR_BLOOM_PASS_H_
-#define HDR_DOWNSAMPLE_FOR_BLOOM_PASS_H_
+#pragma once
 
 #include "FrameworkTypes.h"
 
@@ -15,5 +14,3 @@ namespace GITechDemoApp
         void DownsampleForBloomPass(GITechDemoApp::RenderTarget* const pSource, GITechDemoApp::RenderTarget* const pDest);
     };
 }
-
-#endif //HDR_DOWNSAMPLE_FOR_BLOOM_PASS_H_

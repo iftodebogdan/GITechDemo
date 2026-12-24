@@ -1,5 +1,4 @@
-#ifndef UI_PASS_H_
-#define UI_PASS_H_
+#pragma once
 
 #include <vector>
 #include <string>
@@ -39,5 +38,3 @@ namespace GITechDemoApp
         gmtl::Vec<bool, 3u> m_bChannelMask;
     };
 }
-
-#endif //UI_PASS_H_

@@ -1,5 +1,4 @@
-#ifndef GITECHDEMO_H_
-#define GITECHDEMO_H_
+#pragma once
 
 #include <SynesthesiaCore/app/App.h>
 #include <SynesthesiaCore/modules/ImGuiModule.h>
@@ -32,4 +31,3 @@ namespace GITechDemoApp
         GITDCameraModule m_tCamera   { *this, m_tImGui };
     };
 }
-#endif
