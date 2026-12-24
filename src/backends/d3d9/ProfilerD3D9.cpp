@@ -145,8 +145,11 @@ void ProfilerD3D9::UpdateGPUProfileMarkerResults()
             {
                 bool isOldDisjointQuery = true;
 
-                UINT64 freq;
-                freqQuery->GetData(&freq, sizeof(freq), 0);
+                // The frequency can arrive later than the disjoint result: try again next frame
+                UINT64 freq = 0;
+                const HRESULT hr = freqQuery->GetData(&freq, sizeof(freq), 0);
+                if (hr != S_OK || freq < 1000)
+                    continue;
 
                 // Valid timestamps: update them
                 for (unsigned int j = 0; j < m_arrGPUProfileMarkerResult.size(); j++)
