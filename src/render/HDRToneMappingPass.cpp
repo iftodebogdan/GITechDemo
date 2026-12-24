@@ -52,7 +52,6 @@ void HDRToneMappingPass::Update(const float fDeltaTime)
 
     SWAP_RENDER_TARGET_HANDLES(AdaptedLuminance[0], AdaptedLuminance[1]);
 
-    HLSL::LumaAdaptParams->LumaAdaptSpeed = RenderConfig::PostProcessing::ToneMapping::AutoExposureSpeed;
     HLSL::HDRToneMappingParams->FrameTime = gmtl::Math::clamp(Time::GetRealDeltaTime(), 0.f, 1.f / RenderConfig::PostProcessing::ToneMapping::AutoExposureSpeed);
 
     HLSL::LumaAdapt_LumaTarget = AverageLuminanceBuffer[3]->GetRenderTarget()->GetColorBuffer(0);
@@ -158,6 +157,9 @@ void HDRToneMappingPass::LuminanceAdaptationPass()
 
     AdaptedLuminance[0]->Enable();
 
+    // The depth of field pass uses the same shader for autofocus
+    HLSL::LumaAdaptParams->LumaAdaptSpeed = RenderConfig::PostProcessing::ToneMapping::AutoExposureSpeed;
+    HLSL::LumaAdaptParams->FrameTime = Time::GetRealDeltaTime();
     HLSL::LumaAdapt_LumaInput = AdaptedLuminance[1]->GetRenderTarget()->GetColorBuffer(0);
 
     LumaAdaptShader.Enable();

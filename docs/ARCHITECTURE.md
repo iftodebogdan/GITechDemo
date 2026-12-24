@@ -131,7 +131,7 @@ The framework's document explains the format. What is specific to GITechDemo:
 
 - `Utils.hlsli` is included by most shaders. It holds the constants of the frame (`FrameParams`: matrices), shared constants (`UtilsParams`) and helpers such as normal encoding, early depth rejection and alpha testing. `BRDFUtils.hlsli`, `CSMUtils.hlsli`, `PostProcessingUtils.hlsli` and `RSMCommon.hlsli` hold helpers for their areas.
 - **Every vertex shader ends with `PatchVSOutputPositionForHalfPixelOffset()`**, which corrects Direct3D 9's half-pixel offset. It needs the size of the current render target, which `OnChangeActiveRenderTarget()` in `GITechDemo.cpp` keeps up to date in `UtilsParams`.
-- Some constants are shared by passes that need different values, such as `DownsampleParams`. Each pass sets all the ones it depends on before drawing.
+- Some constants are shared by passes that need different values, such as `DownsampleParams` and `LumaAdaptParams`. Each pass sets all the ones it depends on before drawing.
 
 ## 8. User interface
 

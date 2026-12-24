@@ -46,13 +46,14 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     DEPTH_KILL(depth, 1.f);
 
     // If we have successfully interpolated this pixel there is no need to reshade it.
-    if (!PerformUpscale(input.TexCoord, depth, color))
-    {
+    const bool upscaled = PerformUpscale(input.TexCoord, depth, color);
+    if (!upscaled)
         ApplyRSM(input.TexCoord, depth, color);
 
-        if (RSMUpscaleParams.DebugUpscalePass)
-            color += float4(1.f, 0.f, 0.f, 0.f);
-    }
+    color.rgb *= GetRSMReflectance(input.TexCoord);
+
+    if (!upscaled && RSMUpscaleParams.DebugUpscalePass)
+        color += float4(1.f, 0.f, 0.f, 0.f);
 }
 
 bool PerformUpscale(const float2 texCoord, const float depth, out float4 colorOut)

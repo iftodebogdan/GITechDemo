@@ -9,6 +9,8 @@ TEXTURE_2D_RESOURCE(RSMCommon_RSMFluxBuffer);   // RSM flux data
 TEXTURE_2D_RESOURCE(RSMCommon_RSMNormalBuffer); // RSM normal data
 TEXTURE_2D_RESOURCE(RSMCommon_RSMDepthBuffer);  // RSM depth data
 TEXTURE_2D_RESOURCE(RSMCommon_NormalBuffer);    // G-Buffer view-space normals
+TEXTURE_2D_RESOURCE(RSMCommon_DiffuseBuffer);   // G-Buffer albedo
+TEXTURE_2D_RESOURCE(RSMCommon_MaterialBuffer);  // G-Buffer material type
 
 struct RSM
 {
@@ -51,6 +53,14 @@ CBUFFER_RESOURCE(RSMCommon,
 );
 
 #ifdef HLSL
+// Light reflected by the shaded surface, for each unit of light that reaches it
+float3 GetRSMReflectance(const float2 texCoord)
+{
+    const float3 albedo = tex2D(RSMCommon_DiffuseBuffer, texCoord).rgb;
+    const float materialType = tex2D(RSMCommon_MaterialBuffer, texCoord).r;
+    return (albedo - albedo * materialType) * Utils::PiRcp;
+}
+
 void ApplyRSM(const float2 texCoord, const float depth, out float4 colorOut)
 {
     colorOut = float4(0.f, 0.f, 0.f, 0.f);

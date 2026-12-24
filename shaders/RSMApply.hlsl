@@ -5,9 +5,9 @@
 
 TEXTURE_2D_RESOURCE(RSMApply_DepthBuffer);
 
-//CBUFFER_RESOURCE(RSMApply,
-//
-//);
+CBUFFER_RESOURCE(RSMApply,
+    GPU_bool ApplyReflectance;  // Off when the upscale pass does it instead
+);
 
 #ifdef HLSL
 struct VSOut
@@ -40,6 +40,9 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     DEPTH_KILL(depth, 1.f);
 
     ApplyRSM(input.TexCoord, depth, color);
+
+    if (RSMApplyParams.ApplyReflectance)
+        color.rgb *= GetRSMReflectance(input.TexCoord);
 }
 #endif // PIXEL
 ////////////////////////////////////////////////////////////////////

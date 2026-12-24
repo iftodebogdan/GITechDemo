@@ -146,15 +146,16 @@ float ComputeMipFromRoughness(const float roughness, const int mipCount)
 // Cook-Torrance BRDF
 float3 CookTorrance(const float3 materialColor, const float materialType, const float roughness, const float3 normal, const float3 viewVec, const float percentLit, const unsigned int BRDFModel)
 {
+    const float3 viewDir = normalize(viewVec);
     const float3 lightDirView = normalize(mul((float3x3)BRDFParams.ViewMat, BRDFParams.LightDir));
     const float NdotL = safe_saturate_dot(normal, -lightDirView);
 
     const float3 diffuseAlbedo = materialColor - materialColor * materialType;
     const float3 specularAlbedo = lerp(0.03f, materialColor, materialType);
 
-    const float3 H = normalize(normalize(-viewVec) - lightDirView);
+    const float3 H = normalize(-viewDir - lightDirView);
     const float NdotH = safe_saturate_dot(normal, H);
-    const float NdotV = max(dot(normal, viewVec), 0.0001f);
+    const float NdotV = safe_saturate_dot(normal, -viewDir);
 
     // Fresnel term
     const float3 fresnel = FresnelTerm(specularAlbedo, H, lightDirView);
@@ -185,17 +186,17 @@ float3 CookTorrance(const float3 materialColor, const float materialType, const 
     }
 
     // Color components
-    const float3 diffuseColor = diffuseAlbedo / (Utils::Pi * (1.f - fresnel));
+    const float3 diffuseColor = diffuseAlbedo * Utils::PiRcp * (1.f - fresnel);
     const float3 specularColor = distrib * geom * fresnel / (4.f * NdotL * NdotV);
 
     // Handled in ScreenSpaceReflection.hlsl as well, so be careful not to apply them both
-    const float3 envAlbedo = texCUBElod(BRDF_EnvMap, float4(mul((float3x3)BRDFParams.InvViewMat, reflect(viewVec, normal)), ComputeMipFromRoughness(roughness, BRDF::EnvMapMipCount))).rgb;
-    const float3 envFresnel = FresnelRoughnessTerm(specularAlbedo, roughness, normal, viewVec);
+    const float3 envAlbedo = texCUBElod(BRDF_EnvMap, float4(mul((float3x3)BRDFParams.InvViewMat, reflect(viewDir, normal)), ComputeMipFromRoughness(roughness, BRDF::EnvMapMipCount))).rgb;
+    const float3 envFresnel = FresnelRoughnessTerm(specularAlbedo, roughness, normal, viewDir);
 
     const float3 irradiance = texCUBE(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
 
     // Final color
-    return NdotL * (diffuseColor * (1.f - specularColor) + specularColor) * BRDFParams.DiffuseFactor * percentLit +
+    return NdotL * (diffuseColor + specularColor) * BRDFParams.DiffuseFactor * percentLit +
         envFresnel * envAlbedo * (BRDFParams.SSREnabled ? 0.f : BRDFParams.ReflectionFactor) + diffuseAlbedo * irradiance * BRDFParams.IrradianceFactor;
 }
 
@@ -213,7 +214,7 @@ float3 AshikhminShirley(const float3 materialColor, const float materialType, co
 
     const float3 H = normalize(normalize(-viewVec) - lightDirView);
     const float NdotH = safe_saturate_dot(normal, H);
-    const float NdotV = max(dot(normal, -viewVec), 0.0001f);
+    const float NdotV = safe_saturate_dot(normal, normalize(-viewVec));
 
     const float3 epsilon = float3(1.f, 0.f, 0.f);
     const float3 tangent = normalize(cross(normal, epsilon));
@@ -239,7 +240,7 @@ float3 AshikhminShirley(const float3 materialColor, const float materialType, co
     const float3 fresnel = FresnelTerm(specularAlbedo, H, lightDirView);
 
     // Specular term
-    const float PsNum = sqrt((Nu + 1.f) * (Nv + 1.f)) * pow(NdotH, Nu * TdotH * TdotH + Nv * BdotH * BdotH);
+    const float PsNum = sqrt((Nu + 1.f) * (Nv + 1.f)) * pow(NdotH, (Nu * TdotH * TdotH + Nv * BdotH * BdotH) / (1.f - NdotH * NdotH));
     const float PsDen = 8.f * Utils::Pi * LdotH * max(NdotL, NdotV);
     const float Ps = PsNum / PsDen;
 
@@ -247,7 +248,7 @@ float3 AshikhminShirley(const float3 materialColor, const float materialType, co
     const float3 irradiance = texCUBE(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
 
     // Final value
-    return (diffuseAlbedo * Pd * (1.f - specularAlbedo) + specularAlbedo * Ps * fresnel) * BRDFParams.DiffuseFactor * percentLit + diffuseAlbedo * irradiance * BRDFParams.IrradianceFactor;
+    return NdotL * (diffuseAlbedo * Pd * (1.f - specularAlbedo) + Ps * fresnel) * BRDFParams.DiffuseFactor * percentLit + diffuseAlbedo * irradiance * BRDFParams.IrradianceFactor;
 }
 
 //////////////////////////////////////////////////////////////
@@ -264,7 +265,7 @@ float3 Ward(const float3 materialColor, const float materialType, const float ro
 
     const float3 H = normalize(normalize(-viewVec) - lightDirView);
     const float NdotH = safe_saturate_dot(normal, H);
-    const float NdotV = max(dot(normal, -viewVec), 0.0001f);
+    const float NdotV = safe_saturate_dot(normal, normalize(-viewVec));
 
     const float alpha = pow(roughness * 0.7f + 0.3f, 6.f) + 1e-5;
 
@@ -277,7 +278,7 @@ float3 Ward(const float3 materialColor, const float materialType, const float ro
     const float3 irradiance = texCUBE(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
 
     // Final value
-    return NdotL * (diffuseAlbedo + specularAlbedo * Ps) * BRDFParams.DiffuseFactor * percentLit + diffuseAlbedo * irradiance * BRDFParams.IrradianceFactor;
+    return NdotL * (diffuseAlbedo * Utils::PiRcp + specularAlbedo * Ps) * BRDFParams.DiffuseFactor * percentLit + diffuseAlbedo * irradiance * BRDFParams.IrradianceFactor;
 }
 
 ////////////////////////////////////////////////////////////////////
