@@ -1,5 +1,4 @@
-#ifndef INDEXBUFFERNULL_H
-#define INDEXBUFFERNULL_H
+#pragma once
 
 #include <Synesthesia3D/IndexBuffer.h>
 
@@ -27,5 +26,3 @@ namespace Synesthesia3D
         friend class ResourceManagerNULL;
     };
 }
-
-#endif //INDEXBUFFERNULL_H

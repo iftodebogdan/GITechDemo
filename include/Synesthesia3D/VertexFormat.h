@@ -1,5 +1,4 @@
-#ifndef VERTEXFORMAT_H
-#define VERTEXFORMAT_H
+#pragma once
 
 #include <Synesthesia3D/ResourceData.h>
 
@@ -156,5 +155,3 @@ namespace Synesthesia3D
         friend std::istream& operator>>(std::istream& s_in, VertexFormat &vf_out);
     };
 }
-
-#endif //VERTEXFORMAT_H

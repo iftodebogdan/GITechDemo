@@ -1,5 +1,4 @@
-#ifndef RENDERER_H
-#define RENDERER_H
+#pragma once
 
 #include <Synesthesia3D/ResourceData.h>
 
@@ -305,5 +304,3 @@ namespace Synesthesia3D
         static  API             ms_eAPI;                    /**< @brief Holds the currently instanced rendering API. */
     };
 }
-
-#endif  //RENDERER_H

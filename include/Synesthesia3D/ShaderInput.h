@@ -1,5 +1,4 @@
-#ifndef SHADERINPUT_H
-#define SHADERINPUT_H
+#pragma once
 
 #include <Synesthesia3D/Buffer.h>
 
@@ -565,5 +564,3 @@ namespace Synesthesia3D
 }
 
 #include <Synesthesia3D/ShaderInput.inl>
-
-#endif // SHADERINPUT_H

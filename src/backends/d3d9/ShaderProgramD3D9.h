@@ -1,5 +1,4 @@
-#ifndef SHADERPROGRAMD3D9_H
-#define SHADERPROGRAMD3D9_H
+#pragma once
 
 #include <d3dx9.h>
 
@@ -46,5 +45,3 @@ namespace Synesthesia3D
         friend class ResourceManagerD3D9;
     };
 }
-
-#endif // SHADERPROGRAMD3D9_H

@@ -1,5 +1,4 @@
-#ifndef PROFILINGD3D9_H
-#define PROFILINGD3D9_H
+#pragma once
 
 #include <vector>
 #include <stack>
@@ -55,5 +54,3 @@ namespace Synesthesia3D
         friend class RendererD3D9;
     };
 }
-
-#endif // PROFILINGD3D9_H

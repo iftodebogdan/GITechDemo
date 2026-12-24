@@ -3,8 +3,7 @@
 // are changed infrequently
 //
 
-#ifndef STDAFX_H
-#define STDAFX_H
+#pragma once
 
 #ifdef WIN32
     // Exclude rarely-used stuff from Windows headers
@@ -26,5 +25,3 @@
 
 #include <gmtl/gmtl.h>
 using namespace gmtl;
-
-#endif //STDAFX_H

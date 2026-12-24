@@ -1,5 +1,4 @@
-#ifndef VERTEXFORMATNULL_H
-#define VERTEXFORMATNULL_H
+#pragma once
 
 #include <Synesthesia3D/VertexFormat.h>
 
@@ -24,5 +23,3 @@ namespace Synesthesia3D
         friend class ResourceManagerNULL;
     };
 }
-
-#endif //VERTEXFORMATNULL_H

@@ -1,5 +1,4 @@
-#ifndef SHADERPROGRAM_H
-#define SHADERPROGRAM_H
+#pragma once
 
 #include <Synesthesia3D/ResourceData.h>
 
@@ -283,5 +282,3 @@ namespace Synesthesia3D
         friend class ResourceManager;
     };
 }
-
-#endif // SHADERPROGRAM_H

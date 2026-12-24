@@ -1,5 +1,4 @@
-#ifndef SAMPLERSTATE_H
-#define SAMPLERSTATE_H
+#pragma once
 
 #include <Synesthesia3D/ResourceData.h>
 
@@ -223,5 +222,3 @@ namespace Synesthesia3D
         friend class Renderer;
     };
 }
-
-#endif // SAMPLERSTATE_H

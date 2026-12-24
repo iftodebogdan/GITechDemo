@@ -1,5 +1,4 @@
-#ifndef LOGGING_H
-#define LOGGING_H
+#pragma once
 
 #include <iostream>
 #include <fstream>
@@ -39,5 +38,3 @@ namespace Synesthesia3DTools
         return st;
     };
 }
-
-#endif // LOGGING_H

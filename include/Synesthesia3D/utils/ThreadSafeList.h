@@ -1,5 +1,4 @@
-#ifndef THREADSAFELIST_H_
-#define THREADSAFELIST_H_
+#pragma once
 
 #include <shared_mutex>
 #include <vector>
@@ -49,5 +48,3 @@ namespace Synesthesia3D
         std::shared_mutex m_tListLock;
     };
 }
-
-#endif // THREADSAFELIST_H_

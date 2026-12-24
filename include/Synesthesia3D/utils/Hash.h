@@ -1,5 +1,4 @@
-#ifndef HASH_H_
-#define HASH_H_
+#pragma once
 
 #include <string.h>
 #include <stdint.h>
@@ -16,5 +15,3 @@
  * @see Synesthesia3D::ShaderInput::GetInputHandleByNameHash()
  */
 #define S3DHASH(s)      ((uint32_t)(S3DH256(s,0,0)^(S3DH256(s,0,0)>>16)))
-
-#endif // HASH_H_

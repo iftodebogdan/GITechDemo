@@ -1,5 +1,4 @@
-#ifndef RENDERTARGETD3D9_H
-#define RENDERTARGETD3D9_H
+#pragma once
 
 #include <d3d9.h>
 
@@ -43,5 +42,3 @@ namespace Synesthesia3D
         friend class ResourceManagerD3D9;
     };
 }
-
-#endif // RENDERTARGETD3D9_H

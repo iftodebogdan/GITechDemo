@@ -1,5 +1,4 @@
-#ifndef SAMPLERSTATED3D9_H
-#define SAMPLERSTATED3D9_H
+#pragma once
 
 #include <Synesthesia3D/SamplerState.h>
 
@@ -28,5 +27,3 @@ namespace Synesthesia3D
         friend class RendererD3D9;
     };
 }
-
-#endif // SAMPLERSTATED3D9_H

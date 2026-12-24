@@ -1,5 +1,4 @@
-#ifndef RESOURCEMANAGER_H
-#define RESOURCEMANAGER_H
+#pragma once
 
 #include <Synesthesia3D/ResourceData.h>
 #include <Synesthesia3D/utils/ThreadSafeList.h>
@@ -569,5 +568,3 @@ namespace Synesthesia3D
         static const unsigned int AddResourceAndGetIndex(T resource, ThreadSafeList<T>& resourceList, ThreadSafeList<unsigned int>& freeSlotsList);
     };
 }
-
-#endif // RESOURCEMANAGER_H

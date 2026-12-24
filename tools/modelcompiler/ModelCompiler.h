@@ -1,5 +1,4 @@
-#ifndef MODELCOMPILER_H
-#define MODELCOMPILER_H
+#pragma once
 
 #include <Synesthesia3D/ResourceData.h>
 using namespace Synesthesia3D;
@@ -19,5 +18,3 @@ namespace Synesthesia3DTools
         void Run(int argc, char* argv[]);
     };
 }
-
-#endif // MODELCOMPILER_H

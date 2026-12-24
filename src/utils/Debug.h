@@ -1,5 +1,4 @@
-#ifndef DEBUG_H_
-#define DEBUG_H_
+#pragma once
 
     #ifdef _DEBUG
         #define S3D_DBGPRINT(szDebugFormatString, ...) _S3D_DBGPRINT(__FILE__, __LINE__, szDebugFormatString, __VA_ARGS__)
@@ -11,5 +10,3 @@
     #ifndef assert
         #define assert(_Expression) ((void)0)
     #endif
-
-#endif

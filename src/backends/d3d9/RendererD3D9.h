@@ -1,5 +1,4 @@
-#ifndef RENDERERD3D9_H
-#define RENDERERD3D9_H
+#pragma once
 
 #ifdef _DEBUG
     #ifndef D3D_DEBUG_INFO
@@ -86,5 +85,3 @@ namespace Synesthesia3D
         friend class Renderer;
     };
 }
-
-#endif  //RENDERD3D9_H

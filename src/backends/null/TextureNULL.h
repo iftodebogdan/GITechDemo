@@ -1,5 +1,4 @@
-#ifndef TEXTURENULL_H
-#define TEXTURENULL_H
+#pragma once
 
 #include <Synesthesia3D/Texture.h>
 
@@ -31,5 +30,3 @@ namespace Synesthesia3D
         friend class ResourceManagerNULL;
     };
 }
-
-#endif //TEXTURENULL_H

@@ -1,5 +1,4 @@
-#ifndef RESOURCEDATA_H
-#define RESOURCEDATA_H
+#pragma once
 
 #include <Synesthesia3D/Export.h>
 
@@ -864,5 +863,3 @@ namespace Synesthesia3D
 
     //////////////////////////////////////////////////////////////////
 }
-
-#endif // RESOURCEDATA_H

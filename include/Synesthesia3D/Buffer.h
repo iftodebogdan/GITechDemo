@@ -1,5 +1,4 @@
-#ifndef BUFFER_H
-#define BUFFER_H
+#pragma once
 
 #include <Synesthesia3D/ResourceData.h>
 
@@ -87,5 +86,3 @@ namespace Synesthesia3D
         friend std::istream& operator>>(std::istream& s_in, Buffer &buf_out);
     };
 }
-
-#endif //BUFFER_H

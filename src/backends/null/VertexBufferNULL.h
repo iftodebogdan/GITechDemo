@@ -1,5 +1,4 @@
-#ifndef VERTEXBUFFERNULL_H
-#define VERTEXBUFFERNULL_H
+#pragma once
 
 #include <Synesthesia3D/VertexBuffer.h>
 
@@ -31,5 +30,3 @@ namespace Synesthesia3D
         friend class ResourceManagerNULL;
     };
 }
-
-#endif //VERTEXBUFFERNULL_H

@@ -1,5 +1,4 @@
-#ifndef TEXTURED3D9_H
-#define TEXTURED3D9_H
+#pragma once
 
 #include <d3d9.h>
 #include <Synesthesia3D/Texture.h>
@@ -41,5 +40,3 @@ namespace Synesthesia3D
         friend class ResourceManagerD3D9;
     };
 }
-
-#endif //TEXTURED3D9_H

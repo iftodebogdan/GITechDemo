@@ -1,6 +1,4 @@
-#ifndef RENDERERD3D9ON12_H
-#define RENDERERD3D9ON12_H
-
+#pragma once
 
 #include "RendererD3D9.h"
 
@@ -33,5 +31,3 @@ namespace Synesthesia3D
 }
 
 #endif //ENABLE_D3D9_ON_12
-
-#endif //RENDERD3D9ON12_H

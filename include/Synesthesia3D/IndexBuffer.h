@@ -1,5 +1,4 @@
-#ifndef INDEXBUFFER_H
-#define INDEXBUFFER_H
+#pragma once
 
 #include <Synesthesia3D/Buffer.h>
 
@@ -164,5 +163,3 @@ namespace Synesthesia3D
         friend std::istream& operator>>(std::istream& s_in, IndexBuffer &ib_out);
     };
 }
-
-#endif //INDEXBUFFER_H

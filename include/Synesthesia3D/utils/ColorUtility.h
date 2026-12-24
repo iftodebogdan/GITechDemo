@@ -1,5 +1,4 @@
-#ifndef COLORUTILITY_H
-#define COLORUTILITY_H
+#pragma once
 
 #include <Synesthesia3D/Export.h>
 #include <Synesthesia3D/ResourceData.h>
@@ -698,5 +697,3 @@ namespace Synesthesia3D
         static SYNESTHESIA3D_DLL ConvertToFunc ConvertTo[PF_MAX]; /**< @brief "Convert to" function look up table, for convenience. */
     };
 }
-
-#endif // COLORUTILITY_H

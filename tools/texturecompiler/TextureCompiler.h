@@ -1,5 +1,4 @@
-#ifndef TEXTURECOMPILER_H
-#define TEXTURECOMPILER_H
+#pragma once
 
 struct ILinfo;
 
@@ -20,5 +19,3 @@ namespace Synesthesia3DTools
         void Run(int argc, char* argv[]);
     };
 }
-
-#endif // TEXTURECOMPILER_H

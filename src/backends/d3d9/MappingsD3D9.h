@@ -1,5 +1,4 @@
-#ifndef MAPPINGSD3D9_H
-#define MAPPINGSD3D9_H
+#pragma once
 
 #include <d3d9.h>
 
@@ -25,5 +24,3 @@ namespace Synesthesia3D
     const SamplerAddressingMode MatchAddressingMode(const DWORD sam);
     const PixelFormat           MatchPixelFormat(const D3DFORMAT fmt);
 }
-
-#endif //MAPPINGD3D9_H

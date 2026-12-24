@@ -1,5 +1,4 @@
-#ifndef PROFILERNULL_H
-#define PROFILERNULL_H
+#pragma once
 
 #include <Synesthesia3D/Profiler.h>
 
@@ -10,5 +9,3 @@ namespace Synesthesia3D
         friend class RendererNULL;
     };
 }
-
-#endif //PROFILERNULL_H

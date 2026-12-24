@@ -19,6 +19,7 @@ Synesthesia3D: a Direct3D 9 rendering engine (C++, Windows DLL) and its two asse
 - Folder names are lowercase. No `S3D` prefix on file names.
 - Public headers in `include/Synesthesia3D/`, private ones in `src/`. Vendored code in `external/`; do not restyle it.
 - A new source file goes into the project **and** its `.filters` file (the engine's list is `Synesthesia3D.vcxitems`).
+- Headers start with `#pragma once`.
 - Keep CRLF line endings and UTF-8 BOMs. Git Bash `sed -i` strips CRLF: check after scripted edits.
 - Warnings are errors.
 

@@ -1,5 +1,4 @@
-#ifndef RENDERTARGETNULL_H
-#define RENDERTARGETNULL_H
+#pragma once
 
 #include <Synesthesia3D/RenderTarget.h>
 
@@ -35,5 +34,3 @@ namespace Synesthesia3D
         friend class ResourceManagerNULL;
     };
 }
-
-#endif // RENDERTARGETNULL_H

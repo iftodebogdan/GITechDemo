@@ -1,5 +1,4 @@
-#ifndef RENDERSTATENULL_H
-#define RENDERSTATENULL_H
+#pragma once
 
 #include <Synesthesia3D/RenderState.h>
 
@@ -17,5 +16,3 @@ namespace Synesthesia3D
         friend class RendererNULL;
     };
 }
-
-#endif // RENDERSTATENULL_H

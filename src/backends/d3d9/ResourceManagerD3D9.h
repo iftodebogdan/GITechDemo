@@ -1,5 +1,4 @@
-#ifndef RESOURCEMANAGERD3D9_H
-#define RESOURCEMANAGERD3D9_H
+#pragma once
 
 #include <Synesthesia3D/ResourceManager.h>
 
@@ -48,5 +47,3 @@ namespace Synesthesia3D
         friend class RendererD3D9;
     };
 }
-
-#endif // RESOURCEMANAGERD3D9_H

@@ -1,5 +1,4 @@
-#ifndef INDEXBUFFERD3D9_H
-#define INDEXBUFFERD3D9_H
+#pragma once
 
 #include <d3d9.h>
 #include <Synesthesia3D/IndexBuffer.h>
@@ -32,5 +31,3 @@ namespace Synesthesia3D
         friend class ResourceManagerD3D9;
     };
 }
-
-#endif //INDEXBUFFERD3D9_H

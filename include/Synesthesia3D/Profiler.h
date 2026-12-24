@@ -1,5 +1,4 @@
-#ifndef PROFILING_H
-#define PROFILING_H
+#pragma once
 
 #include <Synesthesia3D/Export.h>
 
@@ -162,5 +161,3 @@ namespace Synesthesia3D
         friend class ResourceManager;
     };
 }
-
-#endif // PROFILING_H

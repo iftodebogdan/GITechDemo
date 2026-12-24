@@ -1,5 +1,4 @@
-#ifndef VERTEXFORMATD3D9_H
-#define VERTEXFORMATD3D9_H
+#pragma once
 
 #include <d3d9.h>
 #include <Synesthesia3D/VertexFormat.h>
@@ -27,5 +26,3 @@ namespace Synesthesia3D
         friend class ResourceManagerD3D9;
     };
 }
-
-#endif //VERTEXFORMATD3D9_H

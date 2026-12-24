@@ -1,5 +1,4 @@
-#ifndef TEXTURE_H
-#define TEXTURE_H
+#pragma once
 
 #include <Synesthesia3D/Buffer.h>
 
@@ -509,5 +508,3 @@ namespace Synesthesia3D
         friend std::istream& operator>>(std::istream& s_in, Texture &tex_out);
     };
 }
-
-#endif // TEXTURE_H

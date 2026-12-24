@@ -1,5 +1,4 @@
-#ifndef RENDERSTATED3D9_H
-#define RENDERSTATED3D9_H
+#pragma once
 
 #include <Synesthesia3D/RenderState.h>
 
@@ -53,5 +52,3 @@ namespace Synesthesia3D
         friend class RendererD3D9;
     };
 }
-
-#endif // RENDERSTATED3D9_H

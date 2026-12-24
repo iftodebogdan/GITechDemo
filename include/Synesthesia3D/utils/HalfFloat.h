@@ -1,5 +1,4 @@
-#ifndef HALFFLOAT_H
-#define HALFFLOAT_H
+#pragma once
 
 #include <Synesthesia3D/Export.h>
 
@@ -36,5 +35,3 @@ namespace Synesthesia3D
         SYNESTHESIA3D_DLL operator float() const;
     };
 }
-
-#endif // HALFFLOAT_H

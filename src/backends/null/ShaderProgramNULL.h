@@ -1,5 +1,4 @@
-#ifndef SHADERPROGRAMNULL_H
-#define SHADERPROGRAMNULL_H
+#pragma once
 
 #include <Synesthesia3D/ShaderProgram.h>
 
@@ -37,5 +36,3 @@ namespace Synesthesia3D
         friend class ResourceManagerNULL;
     };
 }
-
-#endif // SHADERPROGRAMNULL_H

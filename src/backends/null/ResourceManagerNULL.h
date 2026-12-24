@@ -1,5 +1,4 @@
-#ifndef RESOURCEMANAGERNULL_H
-#define RESOURCEMANAGERNULL_H
+#pragma once
 
 #include <Synesthesia3D/ResourceManager.h>
 
@@ -46,5 +45,3 @@ namespace Synesthesia3D
         friend class RendererNULL;
     };
 }
-
-#endif // RESOURCEMANAGERNULL_H

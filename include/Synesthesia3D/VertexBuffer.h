@@ -1,5 +1,4 @@
-#ifndef VERTEXBUFFER_H
-#define VERTEXBUFFER_H
+#pragma once
 
 #include <Synesthesia3D/Buffer.h>
 
@@ -202,5 +201,3 @@ namespace Synesthesia3D
 
 //Include our inline functions file
 #include <Synesthesia3D/VertexBuffer.inl>
-
-#endif //VERTEXBUFFER_H

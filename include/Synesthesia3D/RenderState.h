@@ -1,5 +1,4 @@
-#ifndef RENDERSTATE_H
-#define RENDERSTATE_H
+#pragma once
 
 #include <Synesthesia3D/ResourceData.h>
 
@@ -519,5 +518,3 @@ namespace Synesthesia3D
         friend class Renderer;
     };
 }
-
-#endif //RENDERSTATE_H

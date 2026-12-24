@@ -1,5 +1,4 @@
-#ifndef RENDERTARGET_H
-#define RENDERTARGET_H
+#pragma once
 
 #include <Synesthesia3D/ResourceData.h>
 
@@ -255,5 +254,3 @@ namespace Synesthesia3D
         friend class ResourceManager;
     };
 }
-
-#endif // RENDERTARGET_H

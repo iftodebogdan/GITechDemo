@@ -1,5 +1,4 @@
-#ifndef SAMPLERSTATENULL_H
-#define SAMPLERSTATENULL_H
+#pragma once
 
 #include <Synesthesia3D/SamplerState.h>
 
@@ -27,5 +26,3 @@ namespace Synesthesia3D
         friend class RendererNULL;
     };
 }
-
-#endif // SAMPLERSTATENULL_H
