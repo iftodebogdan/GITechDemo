@@ -41,6 +41,9 @@ void MotionBlurPass::Draw()
     if(!RenderConfig::PostProcessing::MotionBlur::Enabled)
         return;
 
+    if (HLSL::MotionBlurParams->FrameTime <= 0.f)
+        return;
+
     CalculateMotionBlur();
     ApplyMotionBlur();
 }

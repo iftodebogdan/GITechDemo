@@ -58,6 +58,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     const float2 NDCSpeed = (NDCPos.xy - prevNDCPos.xy) / MotionBlurParams.FrameTime; // Speed (NDC units / s)
 
     float2 velocity = NDCSpeed
+        * float2(1.f, -1.f)             // Y points up in NDC, but down in texture coordinates
         * MotionBlurParams.Intensity    // Scale velocity by intensity value
         / MotionBlurParams.NumSamples;  // Divide by the number of samples (so that there would be no
                                         // change in perceived intensity if sample count varies)
