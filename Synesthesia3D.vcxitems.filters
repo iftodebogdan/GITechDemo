@@ -411,9 +411,6 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\ProfilerNULL.h">
       <Filter>src\backends\null</Filter>
     </ClInclude>
-    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\utils\ThreadSafeList.h">
-      <Filter>include\Synesthesia3D\utils</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\ShaderInput.inl">

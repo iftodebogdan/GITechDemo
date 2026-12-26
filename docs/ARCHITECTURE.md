@@ -512,7 +512,6 @@ Loading a mesh creates and binds the three resources through the `ResourceManage
 | File | Visibility | Contents |
 |---|---|---|
 | `include/Synesthesia3D/utils/Hash.h` | public | `S3DHASH("...")`, for hashing constant names once instead of comparing strings |
-| `include/Synesthesia3D/utils/ThreadSafeList.h` | public | a list behind a `std::shared_mutex`, with `Reader` and `Writer` guards. Only used by clients |
 | `include/Synesthesia3D/utils/HalfFloat.h`, `src/utils/HalfFloat.cpp` | public | `HalfFloat` (`s3dHalf`), a 16-bit float |
 | `include/Synesthesia3D/utils/ColorUtility.h`, `src/utils/ColorUtility.cpp` | public | packing helpers and per-format conversion to and from `Vec4f` |
 | `src/utils/ResourcePool.h` | private | `ResourcePool`, the locked storage behind the handles of `ResourceManager` |

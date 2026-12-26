@@ -142,7 +142,6 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\VertexBufferNULL.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\VertexFormatNULL.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\stdafx.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\utils\ThreadSafeList.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\utils\ColorUtility.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\utils\Debug.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\utils\ResourcePool.h" />
