@@ -49,7 +49,8 @@ A minimal use:
 ```cpp
 Renderer::CreateInstance(API_D3D9);
 Renderer* renderer = Renderer::GetInstance();
-renderer->Initialize(hWnd);
+if (!renderer->Initialize(hWnd))
+    return false;   // no graphics device
 ResourceManager* resources = renderer->GetResourceManager();
 ```
 
@@ -190,7 +191,7 @@ At run time, applications also need the DirectX End-User Runtime (June 2010) for
 `Renderer` (`include/Synesthesia3D/Renderer.h`, `src/core/Renderer.cpp`) is the root object. There is at most one.
 
 - `Renderer::CreateInstance(API)` creates `RendererD3D9`, `RendererD3D9On12` or `RendererNULL`. A second call asserts and does nothing.
-- `Renderer::Initialize(hWnd)` (backend) creates the device and the managers below.
+- `Renderer::Initialize(hWnd)` (backend) creates the device and the managers below. If it returns `false`, there is no device and there are no managers: only `DestroyInstance()` may be called.
 - `Renderer::GetInstance()`, `GetAPI()` and `GetAPIName()` are static.
 - `Renderer::DestroyInstance()` calls `ResourceManager::ReleaseAll()` while the instance pointer is still set, then clears the pointer and deletes the renderer. Keep that order: releasing resources reaches back into `Renderer::GetInstance()`.
 
@@ -318,6 +319,7 @@ Rules:
    - builds present parameters: windowed, `D3DSWAPEFFECT_DISCARD`, `A2R10G10B10` back buffer preferred, `D24S8` auto depth-stencil, no VSync;
    - reads the device caps and picks the lowest supported resolution;
    - creates the device with hardware vertex processing and `D3DCREATE_MULTITHREADED` (plus `FPU_PRESERVE` on x86), falling back to software vertex processing;
+   - returns `false` if any of this fails, for example while no display adapter is available;
    - creates the resource manager, render state, sampler state and profiler;
    - sets the state `DS_READY`.
 3. `SetDisplayResolution(size, offset, fullscreen, refreshRate, vsync)` with the real window size. The client does this from its update loop.

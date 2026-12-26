@@ -60,8 +60,11 @@ namespace Synesthesia3D
          *          required to create the underlying platform specific device.
          *
          * @param[in]   hWnd    Handle to the window in which to display the backbuffer (Windows/D3D only).
+         *
+         * @return  False if the device could not be created. The render context cannot be used then,
+         *          only destroyed with @ref DestroyInstance().
          */
-        virtual SYNESTHESIA3D_DLL           void        Initialize(void* hWnd) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const bool          Initialize(void* hWnd) PURE_VIRTUAL;
 
         /**
          * @brief   Sets backbuffer size, window offset and fullscreen mode.

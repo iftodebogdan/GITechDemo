@@ -10,6 +10,7 @@
 #include "RenderStateD3D9.h"
 #include "SamplerStateD3D9.h"
 #include "ProfilerD3D9.h"
+#include "utils/Debug.h"
 using namespace Synesthesia3D;
 
 #include <d3dx9.h>
@@ -35,7 +36,7 @@ RendererD3D9::~RendererD3D9()
     assert(refCount == 0);
 }
 
-void RendererD3D9::CheckDeviceCaps()
+const bool RendererD3D9::CheckDeviceCaps()
 {
     std::vector<D3DFORMAT> arrValidBBFormats;
 
@@ -126,7 +127,11 @@ void RendererD3D9::CheckDeviceCaps()
         D3DADAPTER_DEFAULT,
         D3DDEVTYPE_HAL,
         &deviceCaps);
-    assert(SUCCEEDED(hr));
+    if (FAILED(hr))
+    {
+        S3D_DBGPRINT("Error: GetDeviceCaps() failed with 0x%08X\n", hr);
+        return false;
+    }
 
     m_tDeviceCaps.bCanAutoGenMipmaps = (deviceCaps.Caps2 & D3DCAPS2_CANAUTOGENMIPMAP) != 0;
     m_tDeviceCaps.bDynamicTextures = (deviceCaps.Caps2 & D3DCAPS2_DYNAMICTEXTURES) != 0;
@@ -155,6 +160,8 @@ void RendererD3D9::CheckDeviceCaps()
     m_tDeviceCaps.nPixelShaderVersionMajor = D3DSHADER_VERSION_MAJOR(deviceCaps.PixelShaderVersion);
     m_tDeviceCaps.nPixelShaderVersionMinor = D3DSHADER_VERSION_MINOR(deviceCaps.PixelShaderVersion);
     m_tDeviceCaps.nNumSimultaneousRTs = deviceCaps.NumSimultaneousRTs;
+
+    return true;
 }
 
 void RendererD3D9::ValidatePresentParameters(D3DPRESENT_PARAMETERS& pp)
@@ -304,11 +311,15 @@ void RendererD3D9::ValidateDevice()
     assert(m_pd3dDevice);
 }
 
-void RendererD3D9::Initialize(void* hWnd)
+const bool RendererD3D9::Initialize(void* hWnd)
 {
     // Create the D3D object, which is needed to create the D3DDevice.
     m_pD3D = CreateDriver();
-    assert(m_pD3D);
+    if (!m_pD3D)
+    {
+        S3D_DBGPRINT("Error: The Direct3D object could not be created\n");
+        return false;
+    }
 
     // Set up the structure used to create the D3DDevice. Most parameters are
     // zeroed out. We set Windowed to TRUE, since we want to do D3D in a
@@ -329,7 +340,8 @@ void RendererD3D9::Initialize(void* hWnd)
     m_ePresentParameters.hDeviceWindow = (HWND)hWnd;
 
     // Populate device caps structure
-    CheckDeviceCaps();
+    if (!CheckDeviceCaps())
+        return false;
 
     // Validate the present parameters before sending them off to the device
     ValidatePresentParameters(m_ePresentParameters);
@@ -377,15 +389,22 @@ void RendererD3D9::Initialize(void* hWnd)
     // Support for multithreading
     BehaviorFlags |= D3DCREATE_MULTITHREADED;
 
-    if (FAILED(m_pD3D->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, (HWND)hWnd,
+    HRESULT hr = m_pD3D->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, (HWND)hWnd,
         BehaviorFlags,
-        &m_ePresentParameters, &m_pd3dDevice)))
+        &m_ePresentParameters, &m_pd3dDevice);
+    if (FAILED(hr))
     {
         BehaviorFlags &= ~D3DCREATE_HARDWARE_VERTEXPROCESSING;
         BehaviorFlags |= D3DCREATE_SOFTWARE_VERTEXPROCESSING;
-        m_pD3D->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, (HWND)hWnd,
+        hr = m_pD3D->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, (HWND)hWnd,
             BehaviorFlags,
             &m_ePresentParameters, &m_pd3dDevice);
+    }
+
+    if (FAILED(hr))
+    {
+        S3D_DBGPRINT("Error: CreateDevice() failed with 0x%08X\n", hr);
+        return false;
     }
 
     ValidateDevice();
@@ -397,6 +416,8 @@ void RendererD3D9::Initialize(void* hWnd)
     m_pProfiler = new ProfilerD3D9();
 
     SetDeviceState(DS_READY);
+
+    return true;
 }
 
 const bool RendererD3D9::SetDisplayResolution(const Vec2i size, const Vec2i offset, const bool fullscreen, const unsigned int refreshRate, const bool vsync)

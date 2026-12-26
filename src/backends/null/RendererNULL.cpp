@@ -7,7 +7,7 @@
 #include "ProfilerNULL.h"
 using namespace Synesthesia3D;
 
-void RendererNULL::Initialize(void* /*hWnd*/)
+const bool RendererNULL::Initialize(void* /*hWnd*/)
 {
     m_pResourceManager = new ResourceManagerNULL();
     m_pRenderStateManager = new RenderStateNULL();
@@ -24,6 +24,8 @@ void RendererNULL::Initialize(void* /*hWnd*/)
     ssf.ePixelFormat = PF_NONE;
     ssf.nRefreshRate = 60u;
     m_tDeviceCaps.arrSupportedScreenFormats.push_back(ssf);
+
+    return true;
 }
 
 void RendererNULL::CreatePerspectiveMatrix(Matrix44f& matProj, const float fovYRad, const float aspectRatio, const float zNear, const float zFar) const

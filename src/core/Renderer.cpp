@@ -76,7 +76,8 @@ void Renderer::DestroyInstance()
 {
     if (ms_pInstance)
     {
-        ms_pInstance->GetResourceManager()->ReleaseAll();
+        if (ms_pInstance->GetResourceManager())
+            ms_pInstance->GetResourceManager()->ReleaseAll();
         Renderer* tmp = ms_pInstance;
         ms_pInstance = nullptr;
         delete tmp;

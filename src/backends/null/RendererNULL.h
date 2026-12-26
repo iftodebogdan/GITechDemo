@@ -16,7 +16,7 @@ namespace Synesthesia3D
     public:
         static  RendererNULL* const GetInstance() { assert(ms_eAPI == API_NULL); return (RendererNULL*)ms_pInstance; };
 
-        void    Initialize(void* hWnd);
+        const bool  Initialize(void* hWnd);
         void    SetViewport(const Vec2i /*size*/, const Vec2i /*offset = Vec2i(0, 0)*/) {}
         void    CreatePerspectiveMatrix(Matrix44f& matProj, const float fovYRad, const float aspectRatio, const float zNear, const float zFar) const;
         void    CreateInfinitePerspectiveMatrix(Matrix44f& matProj, const float fovYRad, const float aspectRatio, const float zNear) const;

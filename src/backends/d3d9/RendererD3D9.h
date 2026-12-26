@@ -35,7 +35,7 @@ namespace Synesthesia3D
         RendererD3D9();
         virtual ~RendererD3D9();
 
-        void        CheckDeviceCaps();
+        const bool  CheckDeviceCaps();
         void        ValidatePresentParameters(D3DPRESENT_PARAMETERS& pp);
         const bool  ResetDevice(D3DPRESENT_PARAMETERS& pp);
 
@@ -56,7 +56,7 @@ namespace Synesthesia3D
         static  RendererD3D9* const  GetInstance() { assert(ms_eAPI == API_D3D9); return (RendererD3D9*)ms_pInstance; };
 #endif
 
-        void        Initialize(void* hWnd);
+        const bool  Initialize(void* hWnd);
 
         const bool          SetDisplayResolution(const Vec2i size, const Vec2i offset = Vec2i(0, 0), const bool fullscreen = false, const unsigned int refreshRate = 0, const bool vsync = true);
         const Vec2i         GetDisplayResolution() const { return Vec2i(m_ePresentParameters.BackBufferWidth, m_ePresentParameters.BackBufferHeight); }
