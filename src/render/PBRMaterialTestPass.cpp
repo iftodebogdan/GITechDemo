@@ -1,5 +1,7 @@
 #include "stdafx.h"
 
+#include <algorithm>
+
 #include <Synesthesia3D/Renderer.h>
 #include <Synesthesia3D/Texture.h>
 #include <Synesthesia3D/Profiler.h>
@@ -31,7 +33,8 @@ void PBRMaterialTestPass::Draw()
 
     ThreadSafeList<RenderResource*>::Reader arrRenderResourceListReader = RenderResource::GetResourceList().GetReader();
     const vector<RenderResource*>& tRenderResourceList = arrRenderResourceListReader.GetList();
-    const unsigned int pbrMaterialCount = RenderResource::GetResourceCountByType(PBRMaterial::RES_PBR_MATERIAL);
+    const unsigned int pbrMaterialCount = (unsigned int)std::count_if(tRenderResourceList.begin(), tRenderResourceList.end(),
+        [](RenderResource* const resource) { return resource->GetResourceType() == PBRMaterial::RES_PBR_MATERIAL; });
 
     for (unsigned int resIdx = 0, pbrMatIdx = 0; resIdx < tRenderResourceList.size(); resIdx++)
     {

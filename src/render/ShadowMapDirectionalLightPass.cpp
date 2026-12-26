@@ -1,5 +1,7 @@
 #include "stdafx.h"
 
+#include <algorithm>
+
 #include <SynesthesiaCore/utils/PerlinNoise.h>
 
 #include <Synesthesia3D/Renderer.h>
@@ -318,7 +320,8 @@ void ShadowMapDirectionalLightPass::Draw()
 
         ThreadSafeList<RenderResource*>::Reader tRenderResourceListReader = RenderResource::GetResourceList().GetReader();
         const vector<RenderResource*>& arrRenderResourceList = tRenderResourceListReader.GetList();
-        const unsigned int pbrMaterialCount = RenderResource::GetResourceCountByType(PBRMaterial::RES_PBR_MATERIAL);
+        const unsigned int pbrMaterialCount = (unsigned int)std::count_if(arrRenderResourceList.begin(), arrRenderResourceList.end(),
+            [](RenderResource* const resource) { return resource->GetResourceType() == PBRMaterial::RES_PBR_MATERIAL; });
 
         for (unsigned int resIdx = 0, pbrMatIdx = 0; resIdx < arrRenderResourceList.size(); resIdx++)
         {

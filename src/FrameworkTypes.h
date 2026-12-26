@@ -6,6 +6,7 @@
 #include <SynesthesiaCore/render/RenderResource.h>
 #include <SynesthesiaCore/render/ArtistParameter.h>
 #include <SynesthesiaCore/app/Time.h>
+#include <SynesthesiaCore/utils/ThreadSafeList.h>
 
 namespace GITechDemoApp
 {
@@ -18,4 +19,5 @@ namespace GITechDemoApp
     using SynesthesiaCore::ShaderConstantTemplate;
     using SynesthesiaCore::ArtistParameter;
     using SynesthesiaCore::Time;
+    using SynesthesiaCore::ThreadSafeList;
 }
