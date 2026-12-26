@@ -50,8 +50,8 @@ void SceneGeometryPass::Draw()
         for (unsigned int mesh = 0; mesh < SponzaScene.GetModel()->arrMesh.size(); mesh++)
         {
             const unsigned int matIdx = SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx;
-            const s3dSampler2D diffuseTexIdx = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_DIFFUSE, matIdx);
-            Synesthesia3D::Texture* const diffuseTex = ResMgr->GetTexture(diffuseTexIdx);
+            const s3dSampler2D diffuseTexHandle = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_DIFFUSE, matIdx);
+            Synesthesia3D::Texture* const diffuseTex = ResMgr->GetTexture(diffuseTexHandle);
             const s3dByte* const texDiffuseData = diffuseTex->GetMipData();
 
             assert(diffuseTex->GetPixelFormat() == PF_X8R8G8B8 || diffuseTex->GetPixelFormat() == PF_A8R8G8B8);
@@ -74,13 +74,13 @@ void SceneGeometryPass::Draw()
             for (unsigned int mesh = 0; mesh < SponzaScene.GetModel()->arrMesh.size(); mesh++)
             {
                 const unsigned int matIdx = SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx;
-                const s3dSampler2D diffuseTexIdx = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_DIFFUSE, matIdx);
-                Synesthesia3D::Texture* const diffuseTex = ResMgr->GetTexture(diffuseTexIdx);
+                const s3dSampler2D diffuseTexHandle = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_DIFFUSE, matIdx);
+                Synesthesia3D::Texture* const diffuseTex = ResMgr->GetTexture(diffuseTexHandle);
                 const s3dByte* const texDiffuseData = diffuseTex->GetMipData();
 
                 if (SponzaScene.GetModel()->arrMaterial[matIdx]->fOpacity < 1.f)
                 {
-                    HLSL::DepthPassAlphaTest_Diffuse = diffuseTexIdx;
+                    HLSL::DepthPassAlphaTest_Diffuse = diffuseTexHandle;
                     DepthPassAlphaTestShader.CommitShaderInputs();
 
                     PUSH_PROFILE_MARKER(SponzaScene.GetModel()->arrMaterial[SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx]->szName.c_str());
@@ -108,15 +108,15 @@ void SceneGeometryPass::Draw()
     {
         PUSH_PROFILE_MARKER(SponzaScene.GetModel()->arrMaterial[SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx]->szName.c_str());
 
-        const unsigned int diffuseTexIdx = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_DIFFUSE, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
-        const unsigned int normalTexIdx = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_HEIGHT, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
-        const unsigned int specTexIdx = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_SPECULAR, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
-        const unsigned int matTexIdx = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_AMBIENT, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
-        const unsigned int roughnessTexIdx = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_SHININESS, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
+        const s3dSampler2D diffuseTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_DIFFUSE, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
+        const s3dSampler2D normalTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_HEIGHT, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
+        const s3dSampler2D specTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_SPECULAR, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
+        const s3dSampler2D matTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_AMBIENT, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
+        const s3dSampler2D roughnessTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_SHININESS, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
 
-        if (diffuseTexIdx != ~0u && ((matTexIdx != ~0u && roughnessTexIdx != ~0u) || RenderConfig::DirectionalLight::BRDFModel == HLSL::BRDF::BlinnPhong))
+        if (diffuseTex && ((matTex && roughnessTex) || RenderConfig::DirectionalLight::BRDFModel == HLSL::BRDF::BlinnPhong))
         {
-            RenderContext->GetResourceManager()->GetTexture(diffuseTexIdx)->SetAnisotropy((unsigned int)RenderConfig::GBuffer::DiffuseAnisotropy);
+            RenderContext->GetResourceManager()->GetTexture(diffuseTex)->SetAnisotropy((unsigned int)RenderConfig::GBuffer::DiffuseAnisotropy);
 
             // Normally, we'd set diffuse textures to linearize sRGB when sampling in the GBuffer generation shader, but actually we want to keep non-linear sRGB data in the GBuffer.
             // The reason for this is that the albedo buffer is 8bpc and banding is a very real possibility. Keeping sRGB data up until we're actually using the data in calculations
@@ -124,20 +124,20 @@ void SceneGeometryPass::Draw()
             // linearize the data when sampling from the GBuffer during the lighting phase. That is done in GBufferPass.cpp in the Update() function.
             // Kudos to VladC of FUN labs for pointing this out!
 
-            // RenderContext->GetResourceManager()->GetTexture(diffuseTexIdx)->SetSRGBEnabled(true);
+            // RenderContext->GetResourceManager()->GetTexture(diffuseTex)->SetSRGBEnabled(true);
 
-            HLSL::GBufferGeneration_Diffuse = diffuseTexIdx;
-            HLSL::GBufferGeneration_Normal = normalTexIdx;
-            HLSL::GBufferGenerationParams->HasNormalMap = (HLSL::GBufferGeneration_Normal != -1) && RenderConfig::GBuffer::UseNormalMaps;
+            HLSL::GBufferGeneration_Diffuse = diffuseTex;
+            HLSL::GBufferGeneration_Normal = normalTex;
+            HLSL::GBufferGenerationParams->HasNormalMap = normalTex && RenderConfig::GBuffer::UseNormalMaps;
 
             // For Blinn-Phong BRDF
-            HLSL::GBufferGeneration_Spec = specTexIdx;
-            HLSL::GBufferGenerationParams->HasSpecMap = (HLSL::GBufferGeneration_Spec != -1);
+            HLSL::GBufferGeneration_Spec = specTex;
+            HLSL::GBufferGenerationParams->HasSpecMap = (bool)specTex;
             HLSL::GBufferGenerationParams->SpecIntensity = SponzaScene.GetModel()->arrMaterial[SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx]->fShininessStrength;
 
             // For Cook-Torrance BRDF
-            HLSL::GBufferGeneration_MatType = matTexIdx;
-            HLSL::GBufferGeneration_Roughness = roughnessTexIdx;
+            HLSL::GBufferGeneration_MatType = matTex;
+            HLSL::GBufferGeneration_Roughness = roughnessTex;
 
             GBufferGenerationShader.Enable();
             RenderContext->DrawVertexBuffer(SponzaScene.GetModel()->arrMesh[mesh]->pVertexBuffer);

@@ -14,7 +14,6 @@ using namespace GITechDemoApp;
 ASCIIPass::ASCIIPass(const char* const passName, RenderPass* const parentPass)
     : RenderPass(passName, parentPass)
     , m_pSourceImageMipChain(nullptr)
-    , m_nSourceImageMipChainIdx(~0u)
 {}
 
 ASCIIPass::~ASCIIPass()
@@ -42,11 +41,11 @@ void ASCIIPass::Update(const float fDeltaTime)
     {
         if (m_pSourceImageMipChain)
         {
-            ResourceMgr->ReleaseRenderTarget(m_nSourceImageMipChainIdx);
+            ResourceMgr->ReleaseRenderTarget(m_hSourceImageMipChain);
             m_pSourceImageMipChain = nullptr;
         }
 
-        m_nSourceImageMipChainIdx = ResourceMgr->CreateRenderTarget(
+        m_hSourceImageMipChain = ResourceMgr->CreateRenderTarget(
             sourceImage->GetTargetCount(),
             sourceImage->GetPixelFormat(),
             sourceImage->GetWidth(),
@@ -54,7 +53,7 @@ void ASCIIPass::Update(const float fDeltaTime)
             true,
             false,
             PF_NONE);
-        m_pSourceImageMipChain = ResourceMgr->GetRenderTarget(m_nSourceImageMipChainIdx);
+        m_pSourceImageMipChain = ResourceMgr->GetRenderTarget(m_hSourceImageMipChain);
     }
 
     Synesthesia3D::Texture* const sourceImageMipChain = ResourceMgr->GetTexture(m_pSourceImageMipChain->GetColorBuffer());

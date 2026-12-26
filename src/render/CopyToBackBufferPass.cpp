@@ -13,7 +13,6 @@ using namespace GITechDemoApp;
 
 CopyToBackBufferPass::CopyToBackBufferPass(const char* const passName, RenderPass* const parentPass)
     : RenderPass(passName, parentPass)
-    , m_pFinalImageBuffer(nullptr)
 {}
 
 CopyToBackBufferPass::~CopyToBackBufferPass()
@@ -21,37 +20,37 @@ CopyToBackBufferPass::~CopyToBackBufferPass()
 
 void CopyToBackBufferPass::Update(const float fDeltaTime)
 {
-    m_pFinalImageBuffer = nullptr;
+    Synesthesia3D::RenderTarget* finalImageBuffer = nullptr;
 
     if (RenderConfig::PostProcessing::Enabled)
     {
-        m_pFinalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
+        finalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
 
         if (RenderConfig::PostProcessing::DepthOfField::Enabled)
-            m_pFinalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
+            finalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
 
         if (RenderConfig::PostProcessing::MotionBlur::Enabled)
-            m_pFinalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
+            finalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
 
         if (RenderConfig::PostProcessing::Bloom::Enabled)
-            m_pFinalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
+            finalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
 
         if (RenderConfig::PostProcessing::LensFlare::Enabled)
-            m_pFinalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
+            finalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
 
         if (RenderConfig::PostProcessing::ToneMapping::Enabled)
-            m_pFinalImageBuffer = LDRToneMappedImageBuffer.GetRenderTarget();
+            finalImageBuffer = LDRToneMappedImageBuffer.GetRenderTarget();
 
         if (RenderConfig::PostProcessing::FastApproximateAntiAliasing::Enabled)
-            m_pFinalImageBuffer = LDRFxaaImageBuffer.GetRenderTarget();
+            finalImageBuffer = LDRFxaaImageBuffer.GetRenderTarget();
 
         if (RenderConfig::PostProcessing::ASCIIEffect::Enabled)
-            m_pFinalImageBuffer = ASCIIEffectBuffer.GetRenderTarget();
+            finalImageBuffer = ASCIIEffectBuffer.GetRenderTarget();
     }
     else
-        m_pFinalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
+        finalImageBuffer = LightAccumulationBuffer.GetRenderTarget();
 
-    HLSL::ColorCopy_SourceTexture = m_pFinalImageBuffer->GetColorBuffer(0);
+    HLSL::ColorCopy_SourceTexture = finalImageBuffer->GetColorBuffer();
     HLSL::ColorCopyParams->SingleChannelCopy = false;
     HLSL::ColorCopyParams->CustomColorModulator = Vec4f(1.f, 1.f, 1.f, 1.f);
     HLSL::ColorCopyParams->ApplyTonemap = false;
@@ -83,7 +82,7 @@ void CopyToBackBufferPass::Update(const float fDeltaTime)
 void CopyToBackBufferPass::Draw()
 {
     Renderer* RenderContext = Renderer::GetInstance();
-    if (!RenderContext || !m_pFinalImageBuffer)
+    if (!RenderContext)
         return;
 
     PUSH_PROFILE_MARKER("Copy to back buffer");

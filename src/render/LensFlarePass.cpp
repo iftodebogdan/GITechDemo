@@ -32,15 +32,15 @@ void LensFlarePass::Update(const float fDeltaTime)
 
     LensFlareGhostColorLUT.GetTexture()->SetAddressingMode(SAM_MIRROR);
     LensFlareGhostColorLUT.GetTexture()->SetFilter(SF_MIN_MAG_LINEAR_MIP_NONE);
-    HLSL::SphericalLensFlareFeatures_GhostColorLUT = LensFlareGhostColorLUT.GetTextureIndex();
+    HLSL::SphericalLensFlareFeatures_GhostColorLUT = LensFlareGhostColorLUT.GetHandle();
 
     LensFlareDirtTexture.GetTexture()->SetAddressingMode(SAM_CLAMP);
     LensFlareDirtTexture.GetTexture()->SetFilter(SF_MIN_MAG_LINEAR_MIP_LINEAR);
-    HLSL::LensFlareApply_Dirt = LensFlareDirtTexture.GetTextureIndex();
+    HLSL::LensFlareApply_Dirt = LensFlareDirtTexture.GetHandle();
 
     LensFlareStarBurstTexture.GetTexture()->SetAddressingMode(SAM_CLAMP);
     LensFlareStarBurstTexture.GetTexture()->SetFilter(SF_MIN_MAG_LINEAR_MIP_LINEAR);
-    HLSL::LensFlareApply_StarBurst = LensFlareStarBurstTexture.GetTextureIndex();
+    HLSL::LensFlareApply_StarBurst = LensFlareStarBurstTexture.GetHandle();
 
     HLSL::DownsampleParams->DownsampleFactor = 1;
     HLSL::DownsampleParams->DepthDownsample = false;

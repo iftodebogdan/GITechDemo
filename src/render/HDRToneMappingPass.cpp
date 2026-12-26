@@ -55,7 +55,7 @@ void HDRToneMappingPass::Update(const float fDeltaTime)
     HLSL::HDRToneMappingParams->FrameTime = gmtl::Math::clamp(Time::GetRealDeltaTime(), 0.f, 1.f / RenderConfig::PostProcessing::ToneMapping::AutoExposureSpeed);
 
     HLSL::LumaAdapt_LumaTarget = AverageLuminanceBuffer[3]->GetRenderTarget()->GetColorBuffer(0);
-    HLSL::HDRToneMapping_ColorCorrectionTexture = ColorCorrectionTexture.GetTextureIndex();
+    HLSL::HDRToneMapping_ColorCorrectionTexture = ColorCorrectionTexture.GetHandle();
 
     HLSL::LumaCaptureParams->AvgLumaClamp = RenderConfig::PostProcessing::ToneMapping::AvgLumaClamp;
 

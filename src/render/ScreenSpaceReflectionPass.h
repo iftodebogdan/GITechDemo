@@ -17,7 +17,7 @@ namespace GITechDemoApp
         void CopyLightAccumulationBuffer();
         void ApplyScreenSpaceReflection();
 
-        Synesthesia3D::RenderTarget*    m_pLightAccumulationBufferCopyRT;
-        unsigned int                    m_nLightAccumulationBufferCopyRTIdx;
+        Synesthesia3D::RenderTarget*    m_pLightAccumulationBufferCopyRT = nullptr;
+        Synesthesia3D::Handle<Synesthesia3D::RenderTarget> m_hLightAccumulationBufferCopyRT;
     };
 }

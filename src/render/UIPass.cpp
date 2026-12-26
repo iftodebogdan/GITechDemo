@@ -322,7 +322,7 @@ void UIPass::SetupUI()
 
                 if (arrRenderResourceList[i]->GetResourceType() == RenderResource::RES_TEXTURE)
                 {
-                    texList.push_back(((Texture*)arrRenderResourceList[i])->GetTextureIndex());
+                    texList.push_back(((Texture*)arrRenderResourceList[i])->GetHandle());
                     texDesc += arrRenderResourceList[i]->GetDesc();
                     texDesc += '\0';
                 }
@@ -332,9 +332,10 @@ void UIPass::SetupUI()
             const float viewerHeight = ImGui::GetWindowHeight() - ImGui::GetCursorPosY() - style.WindowPadding.y;
             const float viewerPosY = ImGui::GetCursorPosY();
 
-            Synesthesia3D::Texture* const tex = m_nTextureViewerIdx >= 0 ? Renderer::GetInstance()->GetResourceManager()->GetTexture(texList[m_nTextureViewerIdx]) : nullptr;
+            const s3dSampler texHandle = m_nTextureViewerIdx >= 0 ? texList[m_nTextureViewerIdx] : NullHandle;
+            Synesthesia3D::Texture* const tex = Renderer::GetInstance()->GetResourceManager()->GetTexture(texHandle);
 
-            if (m_nTextureViewerIdx >= 0)
+            if (tex)
             {
                 float imgWidth, imgHeight;
 
@@ -351,7 +352,7 @@ void UIPass::SetupUI()
                     ImGui::SetCursorPosX(gmtl::Math::clamp((viewerWidth - imgWidth) * 0.5f, 0.f, viewerWidth));
                 }
 
-                ImGui::Image(tex, ImVec2(imgWidth, imgHeight), ImVec2(0, 0), ImVec2(1, 1),
+                ImGui::Image(ImGuiModule::GetTextureID(texHandle), ImVec2(imgWidth, imgHeight), ImVec2(0, 0), ImVec2(1, 1),
                     ImVec4(m_bChannelMask[0] ? 1.f : 0.f, m_bChannelMask[1] ? 1.f : 0.f, m_bChannelMask[2] ? 1.f : 0.f, 1.f), ImVec4(1, 0, 0, 1));
                 const ImVec2 imgPos = ImGui::GetItemRectMin();
 
@@ -365,7 +366,7 @@ void UIPass::SetupUI()
                     //ImGui::Text("Max: (%d, %d)", int(round((focus_x + focus_sz) * tex->GetWidth() / imgWidth)), int(round((focus_y + focus_sz) * tex->GetHeight() / imgHeight)));
                     ImVec2 uv0 = ImVec2((focus_x) / imgWidth, (focus_y) / imgHeight);
                     ImVec2 uv1 = ImVec2((focus_x + focus_sz) / imgWidth, (focus_y + focus_sz) / imgHeight);
-                    ImGui::Image(tex, ImVec2(256, 256), uv0, uv1, ImVec4(m_bChannelMask[0] ? 1.f : 0.f, m_bChannelMask[1] ? 1.f : 0.f, m_bChannelMask[2] ? 1.f : 0.f, 1.f), ImColor(255, 255, 255, 128));
+                    ImGui::Image(ImGuiModule::GetTextureID(texHandle), ImVec2(256, 256), uv0, uv1, ImVec4(m_bChannelMask[0] ? 1.f : 0.f, m_bChannelMask[1] ? 1.f : 0.f, m_bChannelMask[2] ? 1.f : 0.f, 1.f), ImColor(255, 255, 255, 128));
                     ImGui::EndTooltip();
                 }
             }

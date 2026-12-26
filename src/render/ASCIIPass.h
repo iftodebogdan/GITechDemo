@@ -18,6 +18,6 @@ namespace GITechDemoApp
         void ApplyASCIIEffect();
 
         Synesthesia3D::RenderTarget* m_pSourceImageMipChain;
-        unsigned int m_nSourceImageMipChainIdx;
+        Synesthesia3D::Handle<Synesthesia3D::RenderTarget> m_hSourceImageMipChain;
     };
 }

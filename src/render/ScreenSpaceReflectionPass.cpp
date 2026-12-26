@@ -38,11 +38,11 @@ void ScreenSpaceReflectionPass::Update(const float fDeltaTime)
     {
         if (m_pLightAccumulationBufferCopyRT)
         {
-            ResourceMgr->ReleaseRenderTarget(m_nLightAccumulationBufferCopyRTIdx);
+            ResourceMgr->ReleaseRenderTarget(m_hLightAccumulationBufferCopyRT);
             m_pLightAccumulationBufferCopyRT = nullptr;
         }
 
-        m_nLightAccumulationBufferCopyRTIdx = ResourceMgr->CreateRenderTarget(
+        m_hLightAccumulationBufferCopyRT = ResourceMgr->CreateRenderTarget(
             ltAccBuf->GetTargetCount(),
             ltAccBuf->GetPixelFormat(),
             ltAccBuf->GetWidth(),
@@ -50,7 +50,7 @@ void ScreenSpaceReflectionPass::Update(const float fDeltaTime)
             true,
             false,
             PF_NONE);
-        m_pLightAccumulationBufferCopyRT = ResourceMgr->GetRenderTarget(m_nLightAccumulationBufferCopyRTIdx);
+        m_pLightAccumulationBufferCopyRT = ResourceMgr->GetRenderTarget(m_hLightAccumulationBufferCopyRT);
     }
 
     Synesthesia3D::Texture* const ltAccBufCopy = ResourceMgr->GetTexture(m_pLightAccumulationBufferCopyRT->GetColorBuffer());

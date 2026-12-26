@@ -17,7 +17,7 @@ namespace GITechDemoApp
 
     private:
         // A cube used to draw the sky
-        VertexBuffer*   m_pSkyBoxCube;
-        unsigned int    m_nSkyBoxCubeIdx;
+        VertexBuffer*           m_pSkyBoxCube;
+        Handle<VertexBuffer>    m_hSkyBoxCube;
     };
 }

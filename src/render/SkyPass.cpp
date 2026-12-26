@@ -20,7 +20,6 @@ using namespace GITechDemoApp;
 SkyPass::SkyPass(const char* const passName, RenderPass* const parentPass)
     : RenderPass(passName, parentPass)
     , m_pSkyBoxCube(nullptr)
-    , m_nSkyBoxCubeIdx(~0u)
 {}
 
 SkyPass::~SkyPass()
@@ -44,11 +43,11 @@ void SkyPass::AllocateResources()
     // NB: in the pixel shader responsible for drawing the sky, the visible face(s)
     // are pushed back to the maximum depth (far plane) so as not to be drawn
     // over objects that are not inside the cube (bigger depth).
-    const unsigned int vfIdx = ResourceMgr->CreateVertexFormat(1, VAS_POSITION, VAT_FLOAT4, 0);
-    VertexFormat* vf = ResourceMgr->GetVertexFormat(vfIdx);
+    const Handle<VertexFormat> vfHandle = ResourceMgr->CreateVertexFormat(1, VAS_POSITION, VAT_FLOAT4, 0);
+    VertexFormat* vf = ResourceMgr->GetVertexFormat(vfHandle);
 
-    const unsigned int ibIdx = ResourceMgr->CreateIndexBuffer(36);
-    IndexBuffer* ib = ResourceMgr->GetIndexBuffer(ibIdx);
+    const Handle<IndexBuffer> ibHandle = ResourceMgr->CreateIndexBuffer(36);
+    IndexBuffer* ib = ResourceMgr->GetIndexBuffer(ibHandle);
     const unsigned short sbIndices[] = {
         0, 1, 2, 2, 1, 3,   // front
         5, 4, 7, 7, 4, 6,   // back
@@ -62,8 +61,8 @@ void SkyPass::AllocateResources()
     ib->Update();
     ib->Unlock();
 
-    m_nSkyBoxCubeIdx = ResourceMgr->CreateVertexBuffer(vf, 8, ib);
-    m_pSkyBoxCube = ResourceMgr->GetVertexBuffer(m_nSkyBoxCubeIdx);
+    m_hSkyBoxCube = ResourceMgr->CreateVertexBuffer(vf, 8, ib);
+    m_pSkyBoxCube = ResourceMgr->GetVertexBuffer(m_hSkyBoxCube);
 
     m_pSkyBoxCube->Lock(BL_WRITE_ONLY);
     m_pSkyBoxCube->Position<Vec4f>(0) = Vec4f(-1.f, 1.f, 1.f, 1.f);
@@ -84,11 +83,11 @@ void SkyPass::ReleaseResources()
     if (RenderContext)
     {
         ResourceManager* ResourceMgr = RenderContext->GetResourceManager();
-        if (ResourceMgr && m_nSkyBoxCubeIdx != ~0u)
-            ResourceMgr->ReleaseVertexBuffer(m_nSkyBoxCubeIdx);
+        if (ResourceMgr)
+            ResourceMgr->ReleaseVertexBuffer(m_hSkyBoxCube);
     }
 
-    m_nSkyBoxCubeIdx = ~0u;
+    m_hSkyBoxCube = NullHandle;
     m_pSkyBoxCube = nullptr;
 }
 
@@ -125,7 +124,7 @@ void SkyPass::Update(const float fDeltaTime)
     SkyTexture.GetTexture()->SetFilter(SF_MIN_MAG_LINEAR_MIP_LINEAR);
     SkyTexture.GetTexture()->SetSRGBEnabled(true);
 
-    HLSL::Skybox_SkyCube = SkyTexture.GetTextureIndex();
+    HLSL::Skybox_SkyCube = SkyTexture.GetHandle();
 
     HLSL::SkyboxParams->SunRadius = RenderConfig::SkyBox::SunRadius;
     HLSL::SkyboxParams->SunBrightness = RenderConfig::SkyBox::SunBrightness;

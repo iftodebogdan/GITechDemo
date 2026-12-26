@@ -26,7 +26,7 @@ namespace GITechDemoApp
         const char* GetResourceTypeName() const { return "PBR material"; }
 
         Synesthesia3D::Texture* const GetTexture(const PBRTextureType type) const { assert(type < PBRTT_MAX); return arrTexture[type]->GetTexture(); }
-        const unsigned int GetTextureIndex(const PBRTextureType type) const { assert(type < PBRTT_MAX); return arrTexture[type]->GetTextureIndex(); }
+        const Synesthesia3D::Handle<Synesthesia3D::Texture> GetTextureHandle(const PBRTextureType type) const { assert(type < PBRTT_MAX); return arrTexture[type]->GetHandle(); }
 
         const bool Init();
         void Free();

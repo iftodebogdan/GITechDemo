@@ -48,12 +48,12 @@ void PBRMaterialTestPass::Draw()
             HLSL::DepthPassAlphaTestParams->WorldViewProjMat = HLSL::FrameParams->ProjMat * HLSL::GBufferGenerationParams->WorldViewMat;
             HLSL::DepthPassParams->WorldViewProjMat = HLSL::FrameParams->ProjMat * HLSL::GBufferGenerationParams->WorldViewMat;
 
-            const unsigned int diffuseTexIdx = pbrMaterial->GetTextureIndex(PBRMaterial::PBRTT_ALBEDO);
-            const unsigned int normalTexIdx = pbrMaterial->GetTextureIndex(PBRMaterial::PBRTT_NORMAL);
-            const unsigned int matTexIdx = pbrMaterial->GetTextureIndex(PBRMaterial::PBRTT_MATERIAL);
-            const unsigned int roughnessTexIdx = pbrMaterial->GetTextureIndex(PBRMaterial::PBRTT_ROUGHNESS);
+            const s3dSampler2D diffuseTex = pbrMaterial->GetTextureHandle(PBRMaterial::PBRTT_ALBEDO);
+            const s3dSampler2D normalTex = pbrMaterial->GetTextureHandle(PBRMaterial::PBRTT_NORMAL);
+            const s3dSampler2D matTex = pbrMaterial->GetTextureHandle(PBRMaterial::PBRTT_MATERIAL);
+            const s3dSampler2D roughnessTex = pbrMaterial->GetTextureHandle(PBRMaterial::PBRTT_ROUGHNESS);
 
-            if (diffuseTexIdx != ~0u && normalTexIdx != ~0u && matTexIdx != ~0u && roughnessTexIdx != ~0u)
+            if (diffuseTex && normalTex && matTex && roughnessTex)
             {
                 // Reset texture states
                 for (unsigned int i = 0; i < PBRMaterial::PBRTT_MAX; i++)
@@ -63,17 +63,17 @@ void PBRMaterialTestPass::Draw()
                 }
                 pbrMaterial->GetTexture(PBRMaterial::PBRTT_ALBEDO)->SetAnisotropy((unsigned int)RenderConfig::GBuffer::DiffuseAnisotropy);
 
-                HLSL::GBufferGeneration_Diffuse = diffuseTexIdx;
-                HLSL::GBufferGeneration_Normal = normalTexIdx;
-                HLSL::GBufferGenerationParams->HasNormalMap = (HLSL::GBufferGeneration_Normal != -1) && RenderConfig::GBuffer::UseNormalMaps;
+                HLSL::GBufferGeneration_Diffuse = diffuseTex;
+                HLSL::GBufferGeneration_Normal = normalTex;
+                HLSL::GBufferGenerationParams->HasNormalMap = normalTex && RenderConfig::GBuffer::UseNormalMaps;
 
                 // For Blinn-Phong BRDF
-                HLSL::GBufferGeneration_Spec = roughnessTexIdx;
+                HLSL::GBufferGeneration_Spec = roughnessTex;
                 HLSL::GBufferGenerationParams->HasSpecMap = true;
 
                 // For Cook-Torrance BRDF
-                HLSL::GBufferGeneration_MatType = matTexIdx;
-                HLSL::GBufferGeneration_Roughness = roughnessTexIdx;
+                HLSL::GBufferGeneration_MatType = matTex;
+                HLSL::GBufferGeneration_Roughness = roughnessTex;
 
                 GBufferGenerationShader.Enable();
 

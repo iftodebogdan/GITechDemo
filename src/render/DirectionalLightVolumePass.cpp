@@ -46,7 +46,7 @@ void DirectionalLightVolumePass::Update(const float fDeltaTime)
     RenderConfig::DirectionalLightVolume::LightColor[3] = 1.f;
     BayerMatrix.GetTexture()->SetAddressingMode(SAM_WRAP);
     BayerMatrix.GetTexture()->SetFilter(SF_MIN_MAG_POINT_MIP_NONE);
-    HLSL::PostProcessing_DitherMap = BayerMatrix.GetTextureIndex();
+    HLSL::PostProcessing_DitherMap = BayerMatrix.GetHandle();
     NoiseTexture.GetTexture()->SetAddressingMode(SAM_WRAP);
     NoiseTexture.GetTexture()->SetFilter(SF_MIN_MAG_LINEAR_MIP_NONE);
     HLSL::DirectionalLightVolume_Noise = NoiseTexture;
