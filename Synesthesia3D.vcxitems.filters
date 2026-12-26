@@ -153,6 +153,9 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\Export.h">
       <Filter>include\Synesthesia3D</Filter>
     </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\Handle.h">
+      <Filter>include\Synesthesia3D</Filter>
+    </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\Profiler.h">
       <Filter>include\Synesthesia3D</Filter>
     </ClInclude>
@@ -404,6 +407,9 @@
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)src\backends\null\ProfilerNULL.h">
       <Filter>src\backends\null</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\utils\ResourcePool.h">
+      <Filter>include\Synesthesia3D\utils</Filter>
     </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)include\Synesthesia3D\utils\ThreadSafeList.h">
       <Filter>include\Synesthesia3D\utils</Filter>

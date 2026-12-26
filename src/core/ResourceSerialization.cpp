@@ -218,23 +218,23 @@ namespace Synesthesia3D
         delete[] meshName;
 
         // vertex format data
-        mesh_out.nVfIdx = resMan->CreateVertexFormat(0);
-        mesh_out.pVertexFormat = resMan->GetVertexFormat(mesh_out.nVfIdx);
+        mesh_out.hVertexFormat = resMan->CreateVertexFormat(0);
+        mesh_out.pVertexFormat = resMan->GetVertexFormat(mesh_out.hVertexFormat);
         s_in >> *(mesh_out.pVertexFormat);
         mesh_out.pVertexFormat->Bind();
 
         // index buffer data
-        mesh_out.nIbIdx = resMan->CreateIndexBuffer(0);
-        mesh_out.pIndexBuffer = resMan->GetIndexBuffer(mesh_out.nIbIdx);
+        mesh_out.hIndexBuffer = resMan->CreateIndexBuffer(0);
+        mesh_out.pIndexBuffer = resMan->GetIndexBuffer(mesh_out.hIndexBuffer);
         s_in >> *(mesh_out.pIndexBuffer);
         mesh_out.pIndexBuffer->Bind();
 
         // vertex buffer data
-        mesh_out.nVbIdx = resMan->CreateVertexBuffer(
+        mesh_out.hVertexBuffer = resMan->CreateVertexBuffer(
             mesh_out.pVertexFormat,
             0,
             mesh_out.pIndexBuffer);
-        mesh_out.pVertexBuffer = resMan->GetVertexBuffer(mesh_out.nVbIdx);
+        mesh_out.pVertexBuffer = resMan->GetVertexBuffer(mesh_out.hVertexBuffer);
         s_in >> *(mesh_out.pVertexBuffer);
         mesh_out.pVertexBuffer->Bind();
 
@@ -472,10 +472,9 @@ namespace Synesthesia3D
             ResourceManager* resMan = Renderer::GetInstance()->GetResourceManager();
             if (resMan)
             {
-                resMan->ReleaseVertexFormat(nVfIdx);
-                resMan->ReleaseIndexBuffer(nIbIdx);
-                resMan->ReleaseVertexBuffer(nVbIdx);
-                nVfIdx = nIbIdx = nVbIdx = ~0u;
+                resMan->ReleaseVertexFormat(hVertexFormat);
+                resMan->ReleaseIndexBuffer(hIndexBuffer);
+                resMan->ReleaseVertexBuffer(hVertexBuffer);
                 pVertexFormat = nullptr;
                 pIndexBuffer = nullptr;
                 pVertexBuffer = nullptr;

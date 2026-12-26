@@ -8,7 +8,6 @@ Unless an entry says otherwise, it was found by reading the code on 2026-12-20 a
 
 | Where | Problem | Suggested fix |
 |---|---|---|
-| `ResourceManager::ReleaseAll()` | clears the resource lists but not the free-slot lists, so a later `Create*` can write past the end of an empty list. Harmless when followed only by shutdown | clear the free-slot lists too |
 | `Texture::Bind()`, `Texture::SetDynamicSizeRatios()` | for ratio-sized render target textures, free the shadow copy without nulling `m_pData`. If `GetMipData()` had allocated it, the pointer dangles and is freed again later | set `m_pData` to `nullptr` after `delete[]` |
 | `ShaderInput::SetIntArray()` | for `int` registers the copy size is a register count used as a byte count, so elements are truncated | copy `nColumns * sizeof(int)` bytes per element |
 | `IndexBuffer::GetIndex()` | reads 32 bits regardless of format; wrong for `IBF_INDEX16` | read according to `GetIndexFormat()` |

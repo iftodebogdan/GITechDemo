@@ -18,8 +18,7 @@ RenderTarget::RenderTarget(const unsigned int targetCount, PixelFormat pixelForm
     , m_fHeightRatio(0)
     , m_bHasMipmaps(hasMipmaps)
     , m_bHasDepthStencil(hasDepthStencil)
-    , m_nColorBufferTexIdx(nullptr)
-    , m_nDepthBufferTexIdx(UINT_MAX)
+    , m_hColorBuffer(nullptr)
     , m_pColorBuffer(nullptr)
     , m_pDepthBuffer(nullptr)
 {
@@ -36,21 +35,21 @@ RenderTarget::RenderTarget(const unsigned int targetCount, PixelFormat pixelForm
         pixelFormat = PF_NONE;
     }
 
-    m_nColorBufferTexIdx = new unsigned int[m_nTargetCount];
+    m_hColorBuffer = new Handle<Texture>[m_nTargetCount];
     m_pColorBuffer = new Texture*[m_nTargetCount];
     
     for (unsigned int i = 0; i < m_nTargetCount; i++)
     {
-        m_nColorBufferTexIdx[i] = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
+        m_hColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
             pixelFormat, TT_2D, width, height, 1, hasMipmaps ? 0 : 1, BU_RENDERTAGET);
-        m_pColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_nColorBufferTexIdx[i]);
+        m_pColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_hColorBuffer[i]);
     }
 
     if (hasDepthStencil)
     {
-        m_nDepthBufferTexIdx = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
+        m_hDepthBuffer = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
             depthStencilFormat, TT_2D, width, height, 1, 1, BU_DEPTHSTENCIL);
-        m_pDepthBuffer = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_nDepthBufferTexIdx);
+        m_pDepthBuffer = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_hDepthBuffer);
     }
 }
 
@@ -63,8 +62,7 @@ RenderTarget::RenderTarget(const unsigned int targetCount, PixelFormat pixelForm
     , m_fHeightRatio(heightRatio)
     , m_bHasMipmaps(hasMipmaps)
     , m_bHasDepthStencil(hasDepthStencil)
-    , m_nColorBufferTexIdx(nullptr)
-    , m_nDepthBufferTexIdx(UINT_MAX)
+    , m_hColorBuffer(nullptr)
     , m_pColorBuffer(nullptr)
     , m_pDepthBuffer(nullptr)
 {
@@ -81,22 +79,22 @@ RenderTarget::RenderTarget(const unsigned int targetCount, PixelFormat pixelForm
         pixelFormat = PF_NONE;
     }
 
-    m_nColorBufferTexIdx = new unsigned int[m_nTargetCount];
+    m_hColorBuffer = new Handle<Texture>[m_nTargetCount];
     m_pColorBuffer = new Texture*[m_nTargetCount];
 
     for (unsigned int i = 0; i < m_nTargetCount; i++)
     {
-        m_nColorBufferTexIdx[i] = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
+        m_hColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
             pixelFormat, TT_2D, 0, 0, 1, hasMipmaps ? 0 : 1, BU_RENDERTAGET);
-        m_pColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_nColorBufferTexIdx[i]);
+        m_pColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_hColorBuffer[i]);
         m_pColorBuffer[i]->SetDynamicSizeRatios(widthRatio, heightRatio);
     }
 
     if (hasDepthStencil)
     {
-        m_nDepthBufferTexIdx = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
+        m_hDepthBuffer = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
             depthStencilFormat, TT_2D, 0, 0, 1, 1, BU_DEPTHSTENCIL);
-        m_pDepthBuffer = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_nDepthBufferTexIdx);
+        m_pDepthBuffer = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_hDepthBuffer);
         m_pDepthBuffer->SetDynamicSizeRatios(widthRatio, heightRatio);
     }
 }
@@ -111,8 +109,7 @@ RenderTarget::RenderTarget(const unsigned int targetCount,
     , m_fHeightRatio(0)
     , m_bHasMipmaps(hasMipmaps)
     , m_bHasDepthStencil(hasDepthStencil)
-    , m_nColorBufferTexIdx(nullptr)
-    , m_nDepthBufferTexIdx(UINT_MAX)
+    , m_hColorBuffer(nullptr)
     , m_pColorBuffer(nullptr)
     , m_pDepthBuffer(nullptr)
 {
@@ -129,7 +126,7 @@ RenderTarget::RenderTarget(const unsigned int targetCount,
         pixelFormatRT0 = PF_NONE;
     }
 
-    m_nColorBufferTexIdx = new unsigned int[m_nTargetCount];
+    m_hColorBuffer = new Handle<Texture>[m_nTargetCount];
     m_pColorBuffer = new Texture*[m_nTargetCount];
 
     for (unsigned int i = 0; i < m_nTargetCount; i++)
@@ -153,16 +150,16 @@ RenderTarget::RenderTarget(const unsigned int targetCount,
 
         //assert(pf != PF_NONE);
 
-        m_nColorBufferTexIdx[i] = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
+        m_hColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
             pf, TT_2D, width, height, 1, hasMipmaps ? 0 : 1, BU_RENDERTAGET);
-        m_pColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_nColorBufferTexIdx[i]);
+        m_pColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_hColorBuffer[i]);
     }
 
     if (hasDepthStencil)
     {
-        m_nDepthBufferTexIdx = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
+        m_hDepthBuffer = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
             depthStencilFormat, TT_2D, width, height, 1, 1, BU_DEPTHSTENCIL);
-        m_pDepthBuffer = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_nDepthBufferTexIdx);
+        m_pDepthBuffer = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_hDepthBuffer);
     }
 }
 
@@ -176,8 +173,7 @@ RenderTarget::RenderTarget(const unsigned int targetCount,
     , m_fHeightRatio(heightRatio)
     , m_bHasMipmaps(hasMipmaps)
     , m_bHasDepthStencil(hasDepthStencil)
-    , m_nColorBufferTexIdx(nullptr)
-    , m_nDepthBufferTexIdx(UINT_MAX)
+    , m_hColorBuffer(nullptr)
     , m_pColorBuffer(nullptr)
     , m_pDepthBuffer(nullptr)
 {
@@ -194,7 +190,7 @@ RenderTarget::RenderTarget(const unsigned int targetCount,
         pixelFormatRT0 = PF_NONE;
     }
 
-    m_nColorBufferTexIdx = new unsigned int[m_nTargetCount];
+    m_hColorBuffer = new Handle<Texture>[m_nTargetCount];
     m_pColorBuffer = new Texture*[m_nTargetCount];
 
     for (unsigned int i = 0; i < m_nTargetCount; i++)
@@ -218,17 +214,17 @@ RenderTarget::RenderTarget(const unsigned int targetCount,
 
         assert(pf != PF_NONE);
 
-        m_nColorBufferTexIdx[i] = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
+        m_hColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
             pf, TT_2D, 0, 0, 1, hasMipmaps ? 0 : 1, BU_RENDERTAGET);
-        m_pColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_nColorBufferTexIdx[i]);
+        m_pColorBuffer[i] = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_hColorBuffer[i]);
         m_pColorBuffer[i]->SetDynamicSizeRatios(widthRatio, heightRatio);
     }
 
     if (hasDepthStencil)
     {
-        m_nDepthBufferTexIdx = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
+        m_hDepthBuffer = Renderer::GetInstance()->GetResourceManager()->CreateTexture(
             depthStencilFormat, TT_2D, 0, 0, 1, 1, BU_DEPTHSTENCIL);
-        m_pDepthBuffer = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_nDepthBufferTexIdx);
+        m_pDepthBuffer = Renderer::GetInstance()->GetResourceManager()->GetTexture(m_hDepthBuffer);
         m_pDepthBuffer->SetDynamicSizeRatios(widthRatio, heightRatio);
     }
 }
@@ -240,8 +236,8 @@ RenderTarget::~RenderTarget()
     if (m_pColorBuffer)
         delete[] m_pColorBuffer;
 
-    if (m_nColorBufferTexIdx)
-        delete[] m_nColorBufferTexIdx;
+    if (m_hColorBuffer)
+        delete[] m_hColorBuffer;
 }
 
 void RenderTarget::Bind()
@@ -284,15 +280,15 @@ const unsigned int RenderTarget::GetHeight() const
     return m_pColorBuffer[0]->GetHeight();
 }
 
-const unsigned int RenderTarget::GetColorBuffer(const unsigned int colorBufferIdx) const
+const Handle<Texture> RenderTarget::GetColorBuffer(const unsigned int colorBufferIdx) const
 {
     assert(colorBufferIdx < m_nTargetCount);
-    return m_nColorBufferTexIdx[colorBufferIdx];
+    return m_hColorBuffer[colorBufferIdx];
 }
 
-const unsigned int RenderTarget::GetDepthBuffer() const
+const Handle<Texture> RenderTarget::GetDepthBuffer() const
 {
-    return m_nDepthBufferTexIdx;
+    return m_hDepthBuffer;
 }
 
 const bool RenderTarget::HasMipmaps() const

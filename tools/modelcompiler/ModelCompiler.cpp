@@ -216,10 +216,10 @@ void ModelCompiler::Run(int argc, char* argv[])
         Log << "\t[/VERTEX FORMAT]" << "\n";
 
         // Create the vertex format
-        const unsigned int vfIdx = resMan->CreateVertexFormat((unsigned int)arrVAS.size()
+        model.arrMesh.back()->hVertexFormat = resMan->CreateVertexFormat((unsigned int)arrVAS.size()
             + (maxUVChannels ? maxUVChannels - 1 : 0)
             + (maxColorChannels ? maxColorChannels - 1 : 0));
-        model.arrMesh.back()->pVertexFormat = resMan->GetVertexFormat(vfIdx);
+        model.arrMesh.back()->pVertexFormat = resMan->GetVertexFormat(model.arrMesh.back()->hVertexFormat);
         for (unsigned int vauIdx = 0, attribIdx = 0, offset = 0; vauIdx < arrVAS.size(); vauIdx++)
         {
             VertexAttributeType type = VAT_NONE;
@@ -276,10 +276,10 @@ void ModelCompiler::Run(int argc, char* argv[])
         model.arrMesh.back()->pVertexFormat->SetStride(model.arrMesh.back()->pVertexFormat->CalculateStride());
         model.arrMesh.back()->pVertexFormat->Update();
 
-        const unsigned int ibIdx = resMan->CreateIndexBuffer(totalIndexCount, totalIndexCount > 65535 ? IBF_INDEX32 : IBF_INDEX16);
-        model.arrMesh.back()->pIndexBuffer = resMan->GetIndexBuffer(ibIdx);
-        const unsigned int vbIdx = resMan->CreateVertexBuffer(model.arrMesh.back()->pVertexFormat, meshVertexCount, model.arrMesh.back()->pIndexBuffer);
-        model.arrMesh.back()->pVertexBuffer = resMan->GetVertexBuffer(vbIdx);
+        model.arrMesh.back()->hIndexBuffer = resMan->CreateIndexBuffer(totalIndexCount, totalIndexCount > 65535 ? IBF_INDEX32 : IBF_INDEX16);
+        model.arrMesh.back()->pIndexBuffer = resMan->GetIndexBuffer(model.arrMesh.back()->hIndexBuffer);
+        model.arrMesh.back()->hVertexBuffer = resMan->CreateVertexBuffer(model.arrMesh.back()->pVertexFormat, meshVertexCount, model.arrMesh.back()->pIndexBuffer);
+        model.arrMesh.back()->pVertexBuffer = resMan->GetVertexBuffer(model.arrMesh.back()->hVertexBuffer);
 
         model.arrMesh.back()->pIndexBuffer->Lock(BL_WRITE_ONLY);
         model.arrMesh.back()->pVertexBuffer->Lock(BL_WRITE_ONLY);
@@ -579,8 +579,7 @@ void ModelCompiler::Run(int argc, char* argv[])
     delete[] compressedBuffer;
 
 #ifdef _DEBUG
-    unsigned int modelIdx = resMan->CreateModel(outFilePath.c_str());
-    Model* modelIn = resMan->GetModel(modelIdx);
+    Model* modelIn = resMan->GetModel(resMan->CreateModel(outFilePath.c_str()));
 
     assert(model.szName == modelIn->szName);
     assert(model.arrMaterial.size() == modelIn->arrMaterial.size());

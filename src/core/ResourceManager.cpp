@@ -54,85 +54,70 @@ ResourceManager::~ResourceManager()
 }
 
 template <typename T>
-static void ResourceManager::DeleteResourcesAndClearList(ThreadSafeList<T>& resourceList)
+static void ResourceManager::ReleaseResources(ResourcePool<T>& pool)
 {
-    ThreadSafeList<T>::Writer listWriter = resourceList.GetWriter();
-    std::vector<T>& list = listWriter.GetList();
-
-    for (unsigned int i = 0; i < list.size(); i++)
-        delete list[i];
-
-    list.clear();
+    for (T* const resource : pool.RemoveAll())
+        delete resource;
 }
 
 void ResourceManager::ReleaseAll()
 {
     UnbindAll();
 
-    DeleteResourcesAndClearList(m_arrModel);
-    DeleteResourcesAndClearList(m_arrVertexFormat);
-    DeleteResourcesAndClearList(m_arrIndexBuffer);
-    DeleteResourcesAndClearList(m_arrVertexBuffer);
-    DeleteResourcesAndClearList(m_arrShaderInput);
-    DeleteResourcesAndClearList(m_arrShaderProgram);
-    DeleteResourcesAndClearList(m_arrRenderTarget);
-    DeleteResourcesAndClearList(m_arrTexture);
+    ReleaseResources(m_tModels);
+    ReleaseResources(m_tVertexFormats);
+    ReleaseResources(m_tIndexBuffers);
+    ReleaseResources(m_tVertexBuffers);
+    ReleaseResources(m_tShaderInputs);
+    ReleaseResources(m_tShaderPrograms);
+    ReleaseResources(m_tRenderTargets);
+    ReleaseResources(m_tTextures);
 }
 
 template <typename T>
-static void ResourceManager::BindResourcesInList(ThreadSafeList<T>& resourceList)
+static void ResourceManager::BindResources(const ResourcePool<T>& pool)
 {
-    ThreadSafeList<T>::Reader listReader = resourceList.GetReader();
-    const std::vector<T>& list = listReader.GetList();
-
-    for (unsigned int i = 0; i < list.size(); i++)
-        if (list[i])
-            list[i]->Bind();
+    pool.ForEach([](T& resource) { resource.Bind(); });
 }
 
 void ResourceManager::BindAll()
 {
-    BindResourcesInList(m_arrVertexFormat);
-    BindResourcesInList(m_arrIndexBuffer);
-    BindResourcesInList(m_arrVertexBuffer);
-    //BindResourcesInList(m_arrShaderProgram);
-    BindResourcesInList(m_arrTexture);
-    BindResourcesInList(m_arrRenderTarget);
+    BindResources(m_tVertexFormats);
+    BindResources(m_tIndexBuffers);
+    BindResources(m_tVertexBuffers);
+    //BindResources(m_tShaderPrograms);
+    BindResources(m_tTextures);
+    BindResources(m_tRenderTargets);
 }
 
 template <typename T>
-static void ResourceManager::UnbindResourcesInList(ThreadSafeList<T>& resourceList)
+static void ResourceManager::UnbindResources(const ResourcePool<T>& pool)
 {
-    ThreadSafeList<T>::Reader listReader = resourceList.GetReader();
-    const std::vector<T>& list = listReader.GetList();
-
-    for (unsigned int i = 0; i < list.size(); i++)
-        if (list[i])
-            list[i]->Unbind();
+    pool.ForEach([](T& resource) { resource.Unbind(); });
 }
 
 void ResourceManager::UnbindAll()
 {
-    UnbindResourcesInList(m_arrVertexFormat);
-    UnbindResourcesInList(m_arrIndexBuffer);
-    UnbindResourcesInList(m_arrVertexBuffer);
-    //UnbindResourcesInList(m_arrShaderProgram);
-    UnbindResourcesInList(m_arrTexture);
-    UnbindResourcesInList(m_arrRenderTarget);
+    UnbindResources(m_tVertexFormats);
+    UnbindResources(m_tIndexBuffers);
+    UnbindResources(m_tVertexBuffers);
+    //UnbindResources(m_tShaderPrograms);
+    UnbindResources(m_tTextures);
+    UnbindResources(m_tRenderTargets);
 
     if(Renderer::GetInstance()->GetProfiler())
         Renderer::GetInstance()->GetProfiler()->ReleaseGPUProfileMarkerResults();
 }
 
-const unsigned int ResourceManager::CreateShaderInput(ShaderProgram* const shaderProgram)
+const Handle<ShaderInput> ResourceManager::CreateShaderInput(ShaderProgram* const shaderProgram)
 {
     ShaderInput* const shdIn = new ShaderInput(shaderProgram);
     return AddShaderInput(shdIn);
 }
 
-const unsigned int ResourceManager::CreateTexture(const char* pathToFile)
+const Handle<Texture> ResourceManager::CreateTexture(const char* pathToFile)
 {
-    unsigned int texIdx = ~0u;
+    Handle<Texture> texHandle;
     std::ifstream texFile;
     texFile.open(pathToFile, std::ios::binary);
 
@@ -167,9 +152,9 @@ const unsigned int ResourceManager::CreateTexture(const char* pathToFile)
                     if (readBytes == compressedBufferSize)
                     {
                         imemstream  texBuffer(decompressedBuffer, decompressedBufferSize);
-                        texIdx = CreateTexture(PF_NONE, TT_1D, 0, 0, 0, 0, BU_NONE);
-                        GetTexture(texIdx)->m_szSourceFile = pathToFile;
-                        texBuffer >> *GetTexture(texIdx);
+                        texHandle = CreateTexture(PF_NONE, TT_1D, 0, 0, 0, 0, BU_NONE);
+                        GetTexture(texHandle)->m_szSourceFile = pathToFile;
+                        texBuffer >> *GetTexture(texHandle);
                     }
                     else
                     {
@@ -201,12 +186,12 @@ const unsigned int ResourceManager::CreateTexture(const char* pathToFile)
         texFile.close();
     }
 
-    return texIdx;
+    return texHandle;
 }
 
-const unsigned int ResourceManager::CreateModel(const char* pathToFile)
+const Handle<Model> ResourceManager::CreateModel(const char* pathToFile)
 {
-    unsigned int modelIdx = ~0u;
+    Handle<Model> modelHandle;
     std::ifstream modelFile;
     modelFile.open(pathToFile, std::ios::binary);
 
@@ -243,7 +228,7 @@ const unsigned int ResourceManager::CreateModel(const char* pathToFile)
                         imemstream  modelBuffer(decompressedBuffer, decompressedBufferSize);
                         Model* const mdl = new Model;
                         mdl->szSourceFile = pathToFile;
-                        modelIdx = AddModel(mdl);
+                        modelHandle = AddModel(mdl);
                         modelBuffer >> *mdl;
                     }
                     else
@@ -276,249 +261,252 @@ const unsigned int ResourceManager::CreateModel(const char* pathToFile)
         modelFile.close();
     }
 
-    return modelIdx;
+    return modelHandle;
 }
 
 template <typename T>
-static const unsigned int ResourceManager::FindByName(const char* pathToFile, const bool strict, ThreadSafeList<T>& resourceList)
+static const Handle<T> ResourceManager::FindByName(const char* pathToFile, const bool strict, const ResourcePool<T>& pool)
 {
-    ThreadSafeList<T>::Reader listReader = resourceList.GetReader();
-    const std::vector<T>& list = listReader.GetList();
+    Handle<T> handle = pool.Find([pathToFile](const T& resource) { return resource.GetSourceFile() == pathToFile; });
 
-    for (unsigned int i = 0; i < list.size(); i++)
-        if (list[i] && list[i]->GetSourceFile() == pathToFile)
-            return i;
+    if (!handle && !strict)
+        handle = pool.Find([pathToFile](const T& resource) { return resource.GetSourceFile().find(pathToFile) != std::string::npos; });
 
-    if (!strict)
-        for (unsigned int i = 0; i < list.size(); i++)
-            if (list[i] && list[i]->GetSourceFile().find(pathToFile) != std::string::npos)
-                return i;
-
-    return ~0u;
+    return handle;
 }
 
-const unsigned int ResourceManager::FindTexture(const char * pathToFile, const bool strict)
+const Handle<Texture> ResourceManager::FindTexture(const char * pathToFile, const bool strict)
 {
-    return FindByName(pathToFile, strict, m_arrTexture);
+    return FindByName(pathToFile, strict, m_tTextures);
 }
 
-const unsigned int ResourceManager::FindModel(const char * pathToFile, const bool strict)
+const Handle<Model> ResourceManager::FindModel(const char * pathToFile, const bool strict)
 {
-    return FindByName(pathToFile, strict, m_arrModel);
+    return FindByName(pathToFile, strict, m_tModels);
 }
 
-template <typename T>
-static T ResourceManager::GetResourceFromIndex(const unsigned int idx, const ThreadSafeList<T>& resourceList)
+VertexFormat* const ResourceManager::GetVertexFormat(const Handle<VertexFormat> handle) const
 {
-    ThreadSafeList<T>::Reader listReader = resourceList.GetReader();
-    const std::vector<T>& list = listReader.GetList();
-
-    assert(idx < list.size());
-    if (idx >= list.size())
-        return nullptr;
-    return list[idx];
+    return m_tVertexFormats.Get(handle);
 }
 
-VertexFormat* const ResourceManager::GetVertexFormat(const unsigned int idx) const
+IndexBuffer* const ResourceManager::GetIndexBuffer(const Handle<IndexBuffer> handle) const
 {
-    return GetResourceFromIndex(idx, m_arrVertexFormat);
+    return m_tIndexBuffers.Get(handle);
 }
 
-IndexBuffer* const ResourceManager::GetIndexBuffer(const unsigned int idx) const
+VertexBuffer* const ResourceManager::GetVertexBuffer(const Handle<VertexBuffer> handle) const
 {
-    return GetResourceFromIndex(idx, m_arrIndexBuffer);
+    return m_tVertexBuffers.Get(handle);
 }
 
-VertexBuffer* const ResourceManager::GetVertexBuffer(const unsigned int idx) const
+ShaderInput* const ResourceManager::GetShaderInput(const Handle<ShaderInput> handle) const
 {
-    return GetResourceFromIndex(idx, m_arrVertexBuffer);
+    return m_tShaderInputs.Get(handle);
 }
 
-ShaderInput* const ResourceManager::GetShaderInput(const unsigned int idx) const
+ShaderProgram* const ResourceManager::GetShaderProgram(const Handle<ShaderProgram> handle) const
 {
-    return GetResourceFromIndex(idx, m_arrShaderInput);
+    return m_tShaderPrograms.Get(handle);
 }
 
-ShaderProgram* const ResourceManager::GetShaderProgram(const unsigned int idx) const
+Texture* const ResourceManager::GetTexture(const Handle<Texture> handle) const
 {
-    return GetResourceFromIndex(idx, m_arrShaderProgram);
+    return m_tTextures.Get(handle);
 }
 
-Texture* const ResourceManager::GetTexture(const unsigned int idx) const
+RenderTarget* const ResourceManager::GetRenderTarget(const Handle<RenderTarget> handle) const
 {
-    return GetResourceFromIndex(idx, m_arrTexture);
+    return m_tRenderTargets.Get(handle);
 }
 
-RenderTarget* const ResourceManager::GetRenderTarget(const unsigned int idx) const
+Model* const ResourceManager::GetModel(const Handle<Model> handle) const
 {
-    return GetResourceFromIndex(idx, m_arrRenderTarget);
-}
-
-Model* const ResourceManager::GetModel(const unsigned int idx) const
-{
-    return GetResourceFromIndex(idx, m_arrModel);
+    return m_tModels.Get(handle);
 }
 
 const unsigned int ResourceManager::GetVertexFormatCount() const
 {
-    return (unsigned int)m_arrVertexFormat.GetReader().GetList().size();
+    return m_tVertexFormats.GetCount();
 }
 
 const unsigned int ResourceManager::GetIndexBufferCount() const
 {
-    return (unsigned int)m_arrIndexBuffer.GetReader().GetList().size();
+    return m_tIndexBuffers.GetCount();
 }
 
 const unsigned int ResourceManager::GetVertexBufferCount() const
 {
-    return (unsigned int)m_arrVertexBuffer.GetReader().GetList().size();
+    return m_tVertexBuffers.GetCount();
 }
 
 const unsigned int ResourceManager::GetShaderInputCount() const
 {
-    return (unsigned int)m_arrShaderInput.GetReader().GetList().size();
+    return m_tShaderInputs.GetCount();
 }
 
 const unsigned int ResourceManager::GetShaderProgramCount() const
 {
-    return (unsigned int)m_arrShaderProgram.GetReader().GetList().size();
+    return m_tShaderPrograms.GetCount();
 }
 
 const unsigned int ResourceManager::GetTextureCount() const
 {
-    return (unsigned int)m_arrTexture.GetReader().GetList().size();
+    return m_tTextures.GetCount();
 }
 
 const unsigned int ResourceManager::GetRenderTargetCount() const
 {
-    return (unsigned int)m_arrRenderTarget.GetReader().GetList().size();
+    return m_tRenderTargets.GetCount();
 }
 
 const unsigned int ResourceManager::GetModelCount() const
 {
-    return (unsigned int)m_arrModel.GetReader().GetList().size();
+    return m_tModels.GetCount();
 }
 
 template <typename T>
-static void ResourceManager::ReleaseResourceByIndex(const unsigned int idx, ThreadSafeList<T>& resourceList, ThreadSafeList<unsigned int>& freeSlotsList)
+static void ResourceManager::ReleaseResource(const Handle<T>& handle, ResourcePool<T>& pool)
 {
-    ThreadSafeList<T>::Writer listWriter = resourceList.GetWriter();
-    std::vector<T>& list = listWriter.GetList();
-
-    assert(idx < list.size());
-    if (idx >= list.size())
-        return;
-
-    delete list[idx];
-    list[idx] = nullptr;
-
-    freeSlotsList.GetWriter().GetList().push_back(idx);
-}
-
-void ResourceManager::ReleaseVertexFormat(const unsigned int idx)
-{
-    ReleaseResourceByIndex(idx, m_arrVertexFormat, m_arrVertexFormatFreeSlots);
-}
-
-void ResourceManager::ReleaseIndexBuffer(const unsigned int idx)
-{
-    ReleaseResourceByIndex(idx, m_arrIndexBuffer, m_arrIndexBufferFreeSlots);
-}
-
-void ResourceManager::ReleaseVertexBuffer(const unsigned int idx)
-{
-    ReleaseResourceByIndex(idx, m_arrVertexBuffer, m_arrVertexBufferFreeSlots);
-}
-
-void ResourceManager::ReleaseShaderInput(const unsigned int idx)
-{
-    ReleaseResourceByIndex(idx, m_arrShaderInput, m_arrShaderInputFreeSlots);
-}
-
-void ResourceManager::ReleaseShaderProgram(const unsigned int idx)
-{
-    ReleaseResourceByIndex(idx, m_arrShaderProgram, m_arrShaderProgramFreeSlots);
-}
-
-void ResourceManager::ReleaseTexture(const unsigned int idx)
-{
-    ReleaseResourceByIndex(idx, m_arrTexture, m_arrTextureFreeSlots);
-}
-
-void ResourceManager::ReleaseRenderTarget(const unsigned int idx)
-{
-    ReleaseResourceByIndex(idx, m_arrRenderTarget, m_arrRenderTargetFreeSlots);
-}
-
-void ResourceManager::ReleaseModel(const unsigned int idx)
-{
-    ReleaseResourceByIndex(idx, m_arrModel, m_arrModelFreeSlots);
+    T* const resource = pool.Remove(handle);
+    assert(resource || !handle); // Was this resource already released?
+    delete resource;
 }
 
 template <typename T>
-static const unsigned int ResourceManager::AddResourceAndGetIndex(T resource, ThreadSafeList<T>& resourceList, ThreadSafeList<unsigned int>& freeSlotsList)
+static void ResourceManager::ReleaseResource(Handle<T>& handle, ResourcePool<T>& pool)
 {
-    unsigned int idx = ~0u;
-
-    ThreadSafeList<T>::Writer resourceListWriter = resourceList.GetWriter();
-    std::vector<T>& resources = resourceListWriter.GetList();
-
-    {
-        ThreadSafeList<unsigned int>::Writer freeSlotsListWriter = freeSlotsList.GetWriter();
-        std::vector<unsigned int>& freeSlots = freeSlotsListWriter.GetList();
-
-        if (!freeSlots.empty())
-        {
-            idx = freeSlots.front();
-            resources[idx] = resource;
-            freeSlots.erase(freeSlots.begin());
-
-            return idx;
-        }
-    }
-
-    resources.push_back(resource);
-    idx = (unsigned int)resources.size() - 1;
-
-    return idx;
+    const Handle<T> released = handle;
+    handle = NullHandle;
+    ReleaseResource(released, pool);
 }
 
-const unsigned int ResourceManager::AddVertexFormat(VertexFormat* vf)
+void ResourceManager::ReleaseVertexFormat(const Handle<VertexFormat>& handle)
 {
-    return AddResourceAndGetIndex(vf, m_arrVertexFormat, m_arrVertexFormatFreeSlots);
+    ReleaseResource(handle, m_tVertexFormats);
 }
 
-const unsigned int ResourceManager::AddIndexBuffer(IndexBuffer* ib)
+void ResourceManager::ReleaseVertexFormat(Handle<VertexFormat>& handle)
 {
-    return AddResourceAndGetIndex(ib, m_arrIndexBuffer, m_arrIndexBufferFreeSlots);
+    ReleaseResource(handle, m_tVertexFormats);
 }
 
-const unsigned int ResourceManager::AddVertexBuffer(VertexBuffer* vb)
+void ResourceManager::ReleaseIndexBuffer(const Handle<IndexBuffer>& handle)
 {
-    return AddResourceAndGetIndex(vb, m_arrVertexBuffer, m_arrVertexBufferFreeSlots);
+    ReleaseResource(handle, m_tIndexBuffers);
 }
 
-const unsigned int ResourceManager::AddShaderProgram(ShaderProgram* shdProg)
+void ResourceManager::ReleaseIndexBuffer(Handle<IndexBuffer>& handle)
 {
-    return AddResourceAndGetIndex(shdProg, m_arrShaderProgram, m_arrShaderProgramFreeSlots);
+    ReleaseResource(handle, m_tIndexBuffers);
 }
 
-const unsigned int ResourceManager::AddTexture(Texture* tex)
+void ResourceManager::ReleaseVertexBuffer(const Handle<VertexBuffer>& handle)
 {
-    return AddResourceAndGetIndex(tex, m_arrTexture, m_arrTextureFreeSlots);
+    ReleaseResource(handle, m_tVertexBuffers);
 }
 
-const unsigned int ResourceManager::AddRenderTarget(RenderTarget* rt)
+void ResourceManager::ReleaseVertexBuffer(Handle<VertexBuffer>& handle)
 {
-    return AddResourceAndGetIndex(rt, m_arrRenderTarget, m_arrRenderTargetFreeSlots);
+    ReleaseResource(handle, m_tVertexBuffers);
 }
 
-const unsigned int ResourceManager::AddShaderInput(ShaderInput* shdIn)
+void ResourceManager::ReleaseShaderInput(const Handle<ShaderInput>& handle)
 {
-    return AddResourceAndGetIndex(shdIn, m_arrShaderInput, m_arrShaderInputFreeSlots);
+    ReleaseResource(handle, m_tShaderInputs);
 }
 
-const unsigned int ResourceManager::AddModel(Model* mdl)
+void ResourceManager::ReleaseShaderInput(Handle<ShaderInput>& handle)
 {
-    return AddResourceAndGetIndex(mdl, m_arrModel, m_arrModelFreeSlots);
+    ReleaseResource(handle, m_tShaderInputs);
+}
+
+void ResourceManager::ReleaseShaderProgram(const Handle<ShaderProgram>& handle)
+{
+    ReleaseResource(handle, m_tShaderPrograms);
+}
+
+void ResourceManager::ReleaseShaderProgram(Handle<ShaderProgram>& handle)
+{
+    ReleaseResource(handle, m_tShaderPrograms);
+}
+
+void ResourceManager::ReleaseTexture(const Handle<Texture>& handle)
+{
+    ReleaseResource(handle, m_tTextures);
+}
+
+void ResourceManager::ReleaseTexture(Handle<Texture>& handle)
+{
+    ReleaseResource(handle, m_tTextures);
+}
+
+void ResourceManager::ReleaseRenderTarget(const Handle<RenderTarget>& handle)
+{
+    ReleaseResource(handle, m_tRenderTargets);
+}
+
+void ResourceManager::ReleaseRenderTarget(Handle<RenderTarget>& handle)
+{
+    ReleaseResource(handle, m_tRenderTargets);
+}
+
+void ResourceManager::ReleaseModel(const Handle<Model>& handle)
+{
+    ReleaseResource(handle, m_tModels);
+}
+
+void ResourceManager::ReleaseModel(Handle<Model>& handle)
+{
+    ReleaseResource(handle, m_tModels);
+}
+
+template <typename T>
+static const Handle<T> ResourceManager::AddResource(T* const resource, ResourcePool<T>& pool)
+{
+    const Handle<T> handle = pool.Add(resource);
+    if (!handle)
+        delete resource;
+
+    return handle;
+}
+
+const Handle<VertexFormat> ResourceManager::AddVertexFormat(VertexFormat* vf)
+{
+    return AddResource(vf, m_tVertexFormats);
+}
+
+const Handle<IndexBuffer> ResourceManager::AddIndexBuffer(IndexBuffer* ib)
+{
+    return AddResource(ib, m_tIndexBuffers);
+}
+
+const Handle<VertexBuffer> ResourceManager::AddVertexBuffer(VertexBuffer* vb)
+{
+    return AddResource(vb, m_tVertexBuffers);
+}
+
+const Handle<ShaderProgram> ResourceManager::AddShaderProgram(ShaderProgram* shdProg)
+{
+    return AddResource(shdProg, m_tShaderPrograms);
+}
+
+const Handle<Texture> ResourceManager::AddTexture(Texture* tex)
+{
+    return AddResource(tex, m_tTextures);
+}
+
+const Handle<RenderTarget> ResourceManager::AddRenderTarget(RenderTarget* rt)
+{
+    return AddResource(rt, m_tRenderTargets);
+}
+
+const Handle<ShaderInput> ResourceManager::AddShaderInput(ShaderInput* shdIn)
+{
+    return AddResource(shdIn, m_tShaderInputs);
+}
+
+const Handle<Model> ResourceManager::AddModel(Model* mdl)
+{
+    return AddResource(mdl, m_tModels);
 }

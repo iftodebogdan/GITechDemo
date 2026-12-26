@@ -12,13 +12,13 @@
 #include "ResourceManagerNULL.h"
 using namespace Synesthesia3D;
 
-const unsigned int ResourceManagerNULL::CreateVertexFormat(const unsigned int attributeCount)
+const Handle<VertexFormat> ResourceManagerNULL::CreateVertexFormat(const unsigned int attributeCount)
 {
     VertexFormat* const vf = new VertexFormatNULL(attributeCount);
     return AddVertexFormat(vf);
 }
 
-const unsigned int ResourceManagerNULL::CreateVertexFormat(
+const Handle<VertexFormat> ResourceManagerNULL::CreateVertexFormat(
     const unsigned int attributeCount, const VertexAttributeSemantic semantic,
     const VertexAttributeType type, const unsigned int semanticIdx, ...)
 {
@@ -46,7 +46,7 @@ const unsigned int ResourceManagerNULL::CreateVertexFormat(
     return AddVertexFormat(vf);
 }
 
-const unsigned int ResourceManagerNULL::CreateIndexBuffer(
+const Handle<IndexBuffer> ResourceManagerNULL::CreateIndexBuffer(
     const unsigned int indexCount, const IndexBufferFormat indexFormat,
     const BufferUsage usage)
 {
@@ -54,7 +54,7 @@ const unsigned int ResourceManagerNULL::CreateIndexBuffer(
     return AddIndexBuffer(ib);
 }
 
-const unsigned int ResourceManagerNULL::CreateVertexBuffer(
+const Handle<VertexBuffer> ResourceManagerNULL::CreateVertexBuffer(
     VertexFormat* const vertexFormat, const unsigned int vertexCount,
     IndexBuffer* const indexBuffer, const BufferUsage usage)
 {
@@ -62,14 +62,14 @@ const unsigned int ResourceManagerNULL::CreateVertexBuffer(
     return AddVertexBuffer(vb);
 }
 
-const unsigned int ResourceManagerNULL::CreateShaderProgram(const char* filePath, const ShaderProgramType programType, const char* entryPoint)
+const Handle<ShaderProgram> ResourceManagerNULL::CreateShaderProgram(const char* filePath, const ShaderProgramType programType, const char* entryPoint)
 {
     ShaderProgramNULL* sp = new ShaderProgramNULL(programType, "", "", "");
     sp->Compile(filePath, entryPoint);
     return AddShaderProgram(sp);
 }
 
-const unsigned int ResourceManagerNULL::CreateTexture(
+const Handle<Texture> ResourceManagerNULL::CreateTexture(
     const PixelFormat pixelFormat, const TextureType texType,
     const unsigned int sizeX, const unsigned int sizeY, const unsigned int sizeZ,
     const unsigned int mipCount, const BufferUsage usage)
@@ -78,21 +78,21 @@ const unsigned int ResourceManagerNULL::CreateTexture(
     return AddTexture(tex);
 }
 
-const unsigned int ResourceManagerNULL::CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat,
+const Handle<RenderTarget> ResourceManagerNULL::CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat,
     const unsigned int width, const unsigned int height, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat)
 {
     RenderTarget* rt = new RenderTargetNULL(targetCount, pixelFormat, width, height, hasMipmaps, hasDepthStencil, depthStencilFormat);
     return AddRenderTarget(rt);
 }
 
-const unsigned int ResourceManagerNULL::CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat,
+const Handle<RenderTarget> ResourceManagerNULL::CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat,
     const float widthRatio, const float heightRatio, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat)
 {
     RenderTarget* rt = new RenderTargetNULL(targetCount, pixelFormat, widthRatio, heightRatio, hasMipmaps, hasDepthStencil, depthStencilFormat);
     return AddRenderTarget(rt);
 }
 
-const unsigned int ResourceManagerNULL::CreateRenderTarget(const unsigned int targetCount,
+const Handle<RenderTarget> ResourceManagerNULL::CreateRenderTarget(const unsigned int targetCount,
     PixelFormat pixelFormatRT0, PixelFormat pixelFormatRT1, PixelFormat pixelFormatRT2, PixelFormat pixelFormatRT3,
     const unsigned int width, const unsigned int height, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat)
 {
@@ -102,7 +102,7 @@ const unsigned int ResourceManagerNULL::CreateRenderTarget(const unsigned int ta
     return AddRenderTarget(rt);
 }
 
-const unsigned int ResourceManagerNULL::CreateRenderTarget(const unsigned int targetCount,
+const Handle<RenderTarget> ResourceManagerNULL::CreateRenderTarget(const unsigned int targetCount,
     PixelFormat pixelFormatRT0, PixelFormat pixelFormatRT1, PixelFormat pixelFormatRT2, PixelFormat pixelFormatRT3,
     const float widthRatio, const float heightRatio, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat)
 {

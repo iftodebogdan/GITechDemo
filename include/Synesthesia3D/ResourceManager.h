@@ -1,7 +1,8 @@
 #pragma once
 
 #include <Synesthesia3D/ResourceData.h>
-#include <Synesthesia3D/utils/ThreadSafeList.h>
+#include <Synesthesia3D/Handle.h>
+#include <Synesthesia3D/utils/ResourcePool.h>
 
 namespace Synesthesia3D
 {
@@ -47,11 +48,11 @@ namespace Synesthesia3D
          *
          * @param[in]   attributeCount  The number of vertex format attributes.
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see     VertexFormat
          */
-        virtual SYNESTHESIA3D_DLL   const unsigned int      CreateVertexFormat(const unsigned int attributeCount) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const Handle<VertexFormat>  CreateVertexFormat(const unsigned int attributeCount) PURE_VIRTUAL;
 
         /**
          * @brief   Describes a vertex format.
@@ -62,11 +63,11 @@ namespace Synesthesia3D
          * @param[in]   semanticIdx     Semantic index.
          * @param[in]   ...             attributeCount - 1 pairs of semantic and semanticIdx.
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see     VertexFormat
          */
-        virtual SYNESTHESIA3D_DLL   const unsigned int      CreateVertexFormat(const unsigned int attributeCount, const VertexAttributeSemantic semantic, const VertexAttributeType type, const unsigned int semanticIdx, ...) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const Handle<VertexFormat>  CreateVertexFormat(const unsigned int attributeCount, const VertexAttributeSemantic semantic, const VertexAttributeType type, const unsigned int semanticIdx, ...) PURE_VIRTUAL;
 
         /**
          * @brief   Creates an index buffer.
@@ -75,11 +76,11 @@ namespace Synesthesia3D
          * @param[in]   indexFormat     Bit size of an index.
          * @param[in]   usage           Memory access type for buffer.
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see IndexBuffer
          */
-        virtual SYNESTHESIA3D_DLL   const unsigned int      CreateIndexBuffer(const unsigned int indexCount, const IndexBufferFormat indexFormat = IBF_INDEX16, const BufferUsage usage = BU_STATIC) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const Handle<IndexBuffer>   CreateIndexBuffer(const unsigned int indexCount, const IndexBufferFormat indexFormat = IBF_INDEX16, const BufferUsage usage = BU_STATIC) PURE_VIRTUAL;
 
         /**
          * @brief   Creates a vertex buffer.
@@ -89,22 +90,22 @@ namespace Synesthesia3D
          * @param[in]   indexBuffer     Optional index buffer.
          * @param[in]   usage           Memory access type for buffer.
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see     VertexBuffer
          */
-        virtual SYNESTHESIA3D_DLL   const unsigned int      CreateVertexBuffer(VertexFormat* const vertexFormat, const unsigned int vertexCount, IndexBuffer* const indexBuffer = nullptr, const BufferUsage usage = BU_STATIC) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const Handle<VertexBuffer>  CreateVertexBuffer(VertexFormat* const vertexFormat, const unsigned int vertexCount, IndexBuffer* const indexBuffer = nullptr, const BufferUsage usage = BU_STATIC) PURE_VIRTUAL;
 
         /**
          * @brief   Creates a shader input object which allows for configuring shader constants.
          *
          * @param[in]   shaderProgram       Shader binary object used for describing shader inputs.
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see     ShaderInput
          */
-                SYNESTHESIA3D_DLL   const unsigned int      CreateShaderInput(ShaderProgram* const shaderProgram);
+                SYNESTHESIA3D_DLL   const Handle<ShaderInput>   CreateShaderInput(ShaderProgram* const shaderProgram);
 
         /**
          * @brief   Creates a shader program.
@@ -113,11 +114,11 @@ namespace Synesthesia3D
          * @param[in]   programType     Shader stage.
          * @param[in]   entryPoint      Optional entry function name.
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see     ShaderProgram
          */
-        virtual SYNESTHESIA3D_DLL   const unsigned int      CreateShaderProgram(const char* filePath, const ShaderProgramType programType, const char* entryPoint = "") PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const Handle<ShaderProgram> CreateShaderProgram(const char* filePath, const ShaderProgramType programType, const char* entryPoint = "") PURE_VIRTUAL;
 
         /**
          * @brief   Creates a texture.
@@ -130,22 +131,22 @@ namespace Synesthesia3D
          * @param[in]   mipCount        Number of mips (0 for max).
          * @param[in]   usage           Memory access type.
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see     Texture
          */
-        virtual SYNESTHESIA3D_DLL   const unsigned int      CreateTexture(const PixelFormat pixelFormat, const TextureType texType, const unsigned int sizeX, const unsigned int sizeY = 1, const unsigned int sizeZ = 1, const unsigned int mipCount = 0, const BufferUsage usage = BU_TEXTURE) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const Handle<Texture>       CreateTexture(const PixelFormat pixelFormat, const TextureType texType, const unsigned int sizeX, const unsigned int sizeY = 1, const unsigned int sizeZ = 1, const unsigned int mipCount = 0, const BufferUsage usage = BU_TEXTURE) PURE_VIRTUAL;
 
         /**
          * @brief   Creates a texture and load data from an image file.
          *
          * @param[in]   pathToFile  Path to texture file (*.s3dtex)
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see     Texture
          */
-                SYNESTHESIA3D_DLL   const unsigned int      CreateTexture(const char* pathToFile);
+                SYNESTHESIA3D_DLL   const Handle<Texture>       CreateTexture(const char* pathToFile);
 
         /**
          * @brief   Creates a render target.
@@ -158,11 +159,11 @@ namespace Synesthesia3D
          * @param[in]   hasDepthStencil     Has depth target.
          * @param[in]   depthStencilFormat  Pixel format of depth target.
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see     RenderTarget
          */
-        virtual SYNESTHESIA3D_DLL   const unsigned int      CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat, const unsigned int width, const unsigned int height, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const Handle<RenderTarget>  CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat, const unsigned int width, const unsigned int height, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat) PURE_VIRTUAL;
 
         /**
          * @brief   Creates a render target.
@@ -178,11 +179,11 @@ namespace Synesthesia3D
          * @param[in]   hasDepthStencil     Has depth target.
          * @param[in]   depthStencilFormat  Pixel format of depth target.
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see     RenderTarget
          */
-        virtual SYNESTHESIA3D_DLL   const unsigned int      CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat, const float widthRatio, const float heightRatio, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const Handle<RenderTarget>  CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat, const float widthRatio, const float heightRatio, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat) PURE_VIRTUAL;
 
         /**
          * @brief   Creates a render target.
@@ -198,11 +199,11 @@ namespace Synesthesia3D
          * @param[in]   hasDepthStencil     Has depth target.
          * @param[in]   depthStencilFormat  Pixel format of depth target.
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see     RenderTarget
          */
-        virtual SYNESTHESIA3D_DLL   const unsigned int      CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormatRT0, PixelFormat pixelFormatRT1, PixelFormat pixelFormatRT2, PixelFormat pixelFormatRT3, const unsigned int width, const unsigned int height, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const Handle<RenderTarget>  CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormatRT0, PixelFormat pixelFormatRT1, PixelFormat pixelFormatRT2, PixelFormat pixelFormatRT3, const unsigned int width, const unsigned int height, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat) PURE_VIRTUAL;
 
         /**
          * @brief   Creates a render target.
@@ -221,110 +222,110 @@ namespace Synesthesia3D
          * @param[in]   hasDepthStencil     Has depth target.
          * @param[in]   depthStencilFormat  Pixel format of depth target.
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see     RenderTarget
          */
-        virtual SYNESTHESIA3D_DLL   const unsigned int      CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormatRT0, PixelFormat pixelFormatRT1, PixelFormat pixelFormatRT2, PixelFormat pixelFormatRT3, const float widthRatio, const float heightRatio, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat) PURE_VIRTUAL;
+        virtual SYNESTHESIA3D_DLL   const Handle<RenderTarget>  CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormatRT0, PixelFormat pixelFormatRT1, PixelFormat pixelFormatRT2, PixelFormat pixelFormatRT3, const float widthRatio, const float heightRatio, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat) PURE_VIRTUAL;
 
         /**
          * @brief   Loads a model file.
          *
          * @param[in]   pathToFile  Path to model file (*.s3dmdl).
          *
-         * @return  Resource ID corresponding to the created resource.
+         * @return  Handle of the created resource.
          *
          * @see Model
          */
-                SYNESTHESIA3D_DLL   const unsigned int      CreateModel(const char* pathToFile);
+                SYNESTHESIA3D_DLL   const Handle<Model>         CreateModel(const char* pathToFile);
 
         /**
          * @brief   Gets a vertex format.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource.
          *
-         * @return  Vertex format object corresponding to the provided resource ID.
+         * @return  Vertex format object the handle refers to, or nullptr if the handle is empty or stale.
          *
          * @see CreateVertexFormat()
          */
-                SYNESTHESIA3D_DLL VertexFormat*     const   GetVertexFormat(const unsigned int idx)     const;
+                SYNESTHESIA3D_DLL VertexFormat*     const   GetVertexFormat(const Handle<VertexFormat> handle)   const;
                 
         /**
          * @brief   Gets a index buffer.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource.
          *
-         * @return  Index buffer object corresponding to the provided resource ID.
+         * @return  Index buffer object the handle refers to, or nullptr if the handle is empty or stale.
          *
          * @see CreateIndexBuffer()
          */
-                SYNESTHESIA3D_DLL IndexBuffer*      const   GetIndexBuffer(const unsigned int idx)      const;
+                SYNESTHESIA3D_DLL IndexBuffer*      const   GetIndexBuffer(const Handle<IndexBuffer> handle)     const;
                 
         /**
          * @brief   Gets a vertex buffer.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource.
          *
-         * @return  Vertex buffer object corresponding to the provided resource ID.
+         * @return  Vertex buffer object the handle refers to, or nullptr if the handle is empty or stale.
          *
          * @see CreateVertexBuffer()
          */
-                SYNESTHESIA3D_DLL VertexBuffer*     const   GetVertexBuffer(const unsigned int idx)     const;
+                SYNESTHESIA3D_DLL VertexBuffer*     const   GetVertexBuffer(const Handle<VertexBuffer> handle)   const;
 
         /**
          * @brief   Gets a shader input.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource.
          *
-         * @return  Shader input object corresponding to the provided resource ID.
+         * @return  Shader input object the handle refers to, or nullptr if the handle is empty or stale.
          *
          * @see CreateShaderInput()
          */
-                SYNESTHESIA3D_DLL ShaderInput*      const   GetShaderInput(const unsigned int idx)      const;
+                SYNESTHESIA3D_DLL ShaderInput*      const   GetShaderInput(const Handle<ShaderInput> handle)     const;
 
         /**
          * @brief   Gets a shader program.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource.
          *
-         * @return  Shader program object corresponding to the provided resource ID.
+         * @return  Shader program object the handle refers to, or nullptr if the handle is empty or stale.
          *
          * @see CreateShaderProgram()
          */
-                SYNESTHESIA3D_DLL ShaderProgram*    const   GetShaderProgram(const unsigned int idx)    const;
+                SYNESTHESIA3D_DLL ShaderProgram*    const   GetShaderProgram(const Handle<ShaderProgram> handle) const;
 
         /**
          * @brief   Gets a texture.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource.
          *
-         * @return  Texture object corresponding to the provided resource ID.
+         * @return  Texture object the handle refers to, or nullptr if the handle is empty or stale.
          *
          * @see CreateTexture()
          */
-                SYNESTHESIA3D_DLL Texture*          const   GetTexture(const unsigned int idx)          const;
+                SYNESTHESIA3D_DLL Texture*          const   GetTexture(const Handle<Texture> handle)             const;
                 
         /**
          * @brief   Gets a render target.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource.
          *
-         * @return  Render target object corresponding to the provided resource ID.
+         * @return  Render target object the handle refers to, or nullptr if the handle is empty or stale.
          *
          * @see CreateRenderTarget()
          */
-                SYNESTHESIA3D_DLL RenderTarget*     const   GetRenderTarget(const unsigned int idx)     const;
+                SYNESTHESIA3D_DLL RenderTarget*     const   GetRenderTarget(const Handle<RenderTarget> handle)   const;
                 
         /**
          * @brief   Gets a model.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource.
          *
-         * @return  Model object corresponding to the provided resource ID.
+         * @return  Model object the handle refers to, or nullptr if the handle is empty or stale.
          *
          * @see CreateModel()
          */
-                SYNESTHESIA3D_DLL Model*            const   GetModel(const unsigned int idx)            const;
+                SYNESTHESIA3D_DLL Model*            const   GetModel(const Handle<Model> handle)                 const;
                 
         /**
          * @brief   Gets the number of vertex formats.
@@ -408,9 +409,9 @@ namespace Synesthesia3D
          * @param[in]   pathToFile  Texture file name.
          * @param[in]   strict      Searching mode.
          *
-         * @return  Resource ID corresponding to the texture.
+         * @return  Handle of the texture, or an empty one if there is none.
          */
-                SYNESTHESIA3D_DLL   const unsigned int      FindTexture(const char* pathToFile, const bool strict = true);
+                SYNESTHESIA3D_DLL   const Handle<Texture>       FindTexture(const char* pathToFile, const bool strict = true);
                 
         /**
          * @brief   Finds a model by its original file name from which it was loaded.
@@ -422,83 +423,91 @@ namespace Synesthesia3D
          * @param[in]   pathToFile  Model file name.
          * @param[in]   strict      Searching mode.
          *
-         * @return  Resource ID corresponding to the model.
+         * @return  Handle of the model, or an empty one if there is none.
          */
-                SYNESTHESIA3D_DLL   const unsigned int      FindModel(const char* pathToFile, const bool strict = true);
+                SYNESTHESIA3D_DLL   const Handle<Model>         FindModel(const char* pathToFile, const bool strict = true);
 
         /**
          * @brief   Destroys a vertex format.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource. If it is not const, it is set to @ref NullHandle.
          *
          * @see CreateVertexFormat()
          */
-                SYNESTHESIA3D_DLL           void            ReleaseVertexFormat(const unsigned int idx);
+                SYNESTHESIA3D_DLL           void            ReleaseVertexFormat(const Handle<VertexFormat>& handle);
+                SYNESTHESIA3D_DLL           void            ReleaseVertexFormat(Handle<VertexFormat>& handle);
                 
         /**
          * @brief   Destroys an index buffer.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource. If it is not const, it is set to @ref NullHandle.
          *
          * @see CreateIndexBuffer()
          */
-                SYNESTHESIA3D_DLL           void            ReleaseIndexBuffer(const unsigned int idx);
+                SYNESTHESIA3D_DLL           void            ReleaseIndexBuffer(const Handle<IndexBuffer>& handle);
+                SYNESTHESIA3D_DLL           void            ReleaseIndexBuffer(Handle<IndexBuffer>& handle);
                 
         /**
          * @brief   Destroys a vertex buffer.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource. If it is not const, it is set to @ref NullHandle.
          *
          * @see CreateVertexBuffer()
          */
-                SYNESTHESIA3D_DLL           void            ReleaseVertexBuffer(const unsigned int idx);
+                SYNESTHESIA3D_DLL           void            ReleaseVertexBuffer(const Handle<VertexBuffer>& handle);
+                SYNESTHESIA3D_DLL           void            ReleaseVertexBuffer(Handle<VertexBuffer>& handle);
                 
         /**
          * @brief   Destroys a shader input.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource. If it is not const, it is set to @ref NullHandle.
          *
          * @see CreateShaderInput()
          */
-                SYNESTHESIA3D_DLL           void            ReleaseShaderInput(const unsigned int idx);
+                SYNESTHESIA3D_DLL           void            ReleaseShaderInput(const Handle<ShaderInput>& handle);
+                SYNESTHESIA3D_DLL           void            ReleaseShaderInput(Handle<ShaderInput>& handle);
                 
         /**
          * @brief   Destroys a shader program.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource. If it is not const, it is set to @ref NullHandle.
          *
          * @see CreateShaderProgram()
          */
-                SYNESTHESIA3D_DLL           void            ReleaseShaderProgram(const unsigned int idx);
+                SYNESTHESIA3D_DLL           void            ReleaseShaderProgram(const Handle<ShaderProgram>& handle);
+                SYNESTHESIA3D_DLL           void            ReleaseShaderProgram(Handle<ShaderProgram>& handle);
 
         /**
          * @brief   Destroys a texture.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource. If it is not const, it is set to @ref NullHandle.
          *
          * @see CreateTexture()
          */
-                SYNESTHESIA3D_DLL           void            ReleaseTexture(const unsigned int idx);
+                SYNESTHESIA3D_DLL           void            ReleaseTexture(const Handle<Texture>& handle);
+                SYNESTHESIA3D_DLL           void            ReleaseTexture(Handle<Texture>& handle);
                 
         /**
          * @brief   Destroys a render target.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource. If it is not const, it is set to @ref NullHandle.
          *
          * @see CreateRenderTarget()
          */
-                SYNESTHESIA3D_DLL           void            ReleaseRenderTarget(const unsigned int idx);
+                SYNESTHESIA3D_DLL           void            ReleaseRenderTarget(const Handle<RenderTarget>& handle);
+                SYNESTHESIA3D_DLL           void            ReleaseRenderTarget(Handle<RenderTarget>& handle);
                 
         /**
          * @brief   Destroys a model.
          * @note    Destroying a model will also destroy underlying resource such as vertex buffers,
          *          vertex formats, index buffers and textures.
          *
-         * @param[in]   idx     Resource ID.
+         * @param[in]   handle  Handle of the resource. If it is not const, it is set to @ref NullHandle.
          *
          * @see CreateModel()
          */
-                SYNESTHESIA3D_DLL           void            ReleaseModel(const unsigned int idx);
+                SYNESTHESIA3D_DLL           void            ReleaseModel(const Handle<Model>& handle);
+                SYNESTHESIA3D_DLL           void            ReleaseModel(Handle<Model>& handle);
                 
     protected:
         
@@ -516,55 +525,46 @@ namespace Synesthesia3D
          */
         virtual ~ResourceManager();
 
-        const unsigned int AddVertexFormat(VertexFormat* vf);           /**< @brief Adds a vertex format resource object to the corresponding resource list and returns the resource handle. */
-        const unsigned int AddIndexBuffer(IndexBuffer* ib);             /**< @brief Adds an index buffer resource object to the corresponding resource list and returns the resource handle. */
-        const unsigned int AddVertexBuffer(VertexBuffer* vb);           /**< @brief Adds a vertex buffer resource object to the corresponding resource list and returns the resource handle. */
-        const unsigned int AddShaderProgram(ShaderProgram* shdProg);    /**< @brief Adds a shader program resource object to the corresponding resource list and returns the resource handle. */
-        const unsigned int AddTexture(Texture* tex);                    /**< @brief Adds a textureresource object to the corresponding resource list and returns the resource handle. */
-        const unsigned int AddRenderTarget(RenderTarget* rt);           /**< @brief Adds a render target resource object to the corresponding resource list and returns the resource handle. */
-        const unsigned int AddShaderInput(ShaderInput* shdIn);          /**< @brief Adds a shader input resource object to the corresponding resource list and returns the resource handle. */
-        const unsigned int AddModel(Model* mdl);                        /**< @brief Adds a model resource object to the corresponding resource list and returns the resource handle. */
+        const Handle<VertexFormat> AddVertexFormat(VertexFormat* vf);         /**< @brief Adds a vertex format to the corresponding pool and returns its handle. */
+        const Handle<IndexBuffer> AddIndexBuffer(IndexBuffer* ib);            /**< @brief Adds an index buffer to the corresponding pool and returns its handle. */
+        const Handle<VertexBuffer> AddVertexBuffer(VertexBuffer* vb);         /**< @brief Adds a vertex buffer to the corresponding pool and returns its handle. */
+        const Handle<ShaderProgram> AddShaderProgram(ShaderProgram* shdProg); /**< @brief Adds a shader program to the corresponding pool and returns its handle. */
+        const Handle<Texture> AddTexture(Texture* tex);                       /**< @brief Adds a texture to the corresponding pool and returns its handle. */
+        const Handle<RenderTarget> AddRenderTarget(RenderTarget* rt);         /**< @brief Adds a render target to the corresponding pool and returns its handle. */
+        const Handle<ShaderInput> AddShaderInput(ShaderInput* shdIn);         /**< @brief Adds a shader input to the corresponding pool and returns its handle. */
+        const Handle<Model> AddModel(Model* mdl);                             /**< @brief Adds a model to the corresponding pool and returns its handle. */
 
-        ThreadSafeList<VertexFormat*>      m_arrVertexFormat;      /**< @brief Array of vertex formats created by the resource manager. */
-        ThreadSafeList<IndexBuffer*>       m_arrIndexBuffer;       /**< @brief Array of index buffers created by the resource manager. */
-        ThreadSafeList<VertexBuffer*>      m_arrVertexBuffer;      /**< @brief Array of vertex buffers created by the resource manager. */
-        ThreadSafeList<ShaderInput*>       m_arrShaderInput;       /**< @brief Array of shader inputs created by the resource manager */
-        ThreadSafeList<ShaderProgram*>     m_arrShaderProgram;     /**< @brief Array of shader programs created by the resource manager. */
-        ThreadSafeList<Texture*>           m_arrTexture;           /**< @brief Array of textures created by the resource manager. */
-        ThreadSafeList<RenderTarget*>      m_arrRenderTarget;      /**< @brief Array of render targets created by the resource manager. */
-        ThreadSafeList<Model*>             m_arrModel;             /**< @brief Array of models created by the resource manager. */
-
-        ThreadSafeList<unsigned int>       m_arrVertexFormatFreeSlots;     /**< @brief Array of vertex format resource handles that have been freed and can be reused. */
-        ThreadSafeList<unsigned int>       m_arrIndexBufferFreeSlots;      /**< @brief Array of index buffer resource handles that have been freed and can be reused. */
-        ThreadSafeList<unsigned int>       m_arrVertexBufferFreeSlots;     /**< @brief Array of vertex buffer resource handles that have been freed and can be reused. */
-        ThreadSafeList<unsigned int>       m_arrShaderInputFreeSlots;      /**< @brief Array of shader input resource handles that have been freed and can be reused. */
-        ThreadSafeList<unsigned int>       m_arrShaderProgramFreeSlots;    /**< @brief Array of shader program resource handles that have been freed and can be reused. */
-        ThreadSafeList<unsigned int>       m_arrTextureFreeSlots;          /**< @brief Array of texture resource handles that have been freed and can be reused. */
-        ThreadSafeList<unsigned int>       m_arrRenderTargetFreeSlots;     /**< @brief Array of render target resource handles that have been freed and can be reused. */
-        ThreadSafeList<unsigned int>       m_arrModelFreeSlots;            /**< @brief Array of model resource handles that have been freed and can be reused. */
+        ResourcePool<VertexFormat>      m_tVertexFormats;       /**< @brief The vertex formats created by the resource manager. */
+        ResourcePool<IndexBuffer>       m_tIndexBuffers;        /**< @brief The index buffers created by the resource manager. */
+        ResourcePool<VertexBuffer>      m_tVertexBuffers;       /**< @brief The vertex buffers created by the resource manager. */
+        ResourcePool<ShaderInput>       m_tShaderInputs;        /**< @brief The shader inputs created by the resource manager. */
+        ResourcePool<ShaderProgram>     m_tShaderPrograms;      /**< @brief The shader programs created by the resource manager. */
+        ResourcePool<Texture>           m_tTextures;            /**< @brief The textures created by the resource manager. */
+        ResourcePool<RenderTarget>      m_tRenderTargets;       /**< @brief The render targets created by the resource manager. */
+        ResourcePool<Model>             m_tModels;              /**< @brief The models created by the resource manager. */
 
         friend class Renderer;
 
     private:
         template <typename T>
-        static void DeleteResourcesAndClearList(ThreadSafeList<T>& resourceList);
+        static const Handle<T> AddResource(T* const resource, ResourcePool<T>& pool);
 
         template <typename T>
-        static void BindResourcesInList(ThreadSafeList<T>& resourceList);
+        static void ReleaseResource(const Handle<T>& handle, ResourcePool<T>& pool);
 
         template <typename T>
-        static void UnbindResourcesInList(ThreadSafeList<T>& resourceList);
+        static void ReleaseResource(Handle<T>& handle, ResourcePool<T>& pool);
 
         template <typename T>
-        static const unsigned int FindByName(const char* pathToFile, const bool strict, ThreadSafeList<T>& resourceList);
+        static void ReleaseResources(ResourcePool<T>& pool);
 
         template <typename T>
-        static T GetResourceFromIndex(const unsigned int idx, const ThreadSafeList<T>& resourceList);
+        static void BindResources(const ResourcePool<T>& pool);
 
         template <typename T>
-        static void ReleaseResourceByIndex(const unsigned int idx, ThreadSafeList<T>& resourceList, ThreadSafeList<unsigned int>& freeSlotsList);
+        static void UnbindResources(const ResourcePool<T>& pool);
 
         template <typename T>
-        static const unsigned int AddResourceAndGetIndex(T resource, ThreadSafeList<T>& resourceList, ThreadSafeList<unsigned int>& freeSlotsList);
+        static const Handle<T> FindByName(const char* pathToFile, const bool strict, const ResourcePool<T>& pool);
     };
 }

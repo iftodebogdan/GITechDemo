@@ -33,7 +33,7 @@ Synesthesia3D is a small C++ rendering engine, built as a Windows DLL on **Direc
 
 It provides a thin abstraction over the graphics API:
 
-- resource creation and lifetime (buffers, textures, render targets, shaders), addressed by integer handles;
+- resource creation and lifetime (buffers, textures, render targets, shaders), addressed by typed handles;
 - shader constant management;
 - render and sampler state with redundant-change filtering;
 - device loss and resolution changes;
@@ -87,6 +87,7 @@ At the root: `Synesthesia3D_win.vcxproj` (engine DLL), `Synesthesia3D.vcxitems` 
 |---|---|---|
 | `Renderer.h` | `Renderer`, `DeviceCaps` | `src/core/Renderer.cpp` |
 | `ResourceManager.h` | `ResourceManager` | `src/core/ResourceManager.cpp` |
+| `Handle.h` | `Handle<T>` | - |
 | `ResourceData.h` | enums (`API`, `PixelFormat`, `BufferUsage`, ...), `s3d*` types, `VertexElement`, `ShaderInputDesc`, `Model`, file format constants | `src/core/ResourceSerialization.cpp` |
 | `Buffer.h` | `Buffer` | `src/core/Buffer.cpp` |
 | `VertexFormat.h` | `VertexFormat` | `src/core/VertexFormat.cpp` |
@@ -206,27 +207,30 @@ The renderer owns one of each:
 
 ### Core classes and backend subclasses
 
-Each class with API-specific behaviour is an abstract (or partly abstract) class in `include/Synesthesia3D/`, with shared logic in `src/core/` and one subclass per backend in `src/backends/`. Constructors and destructors are protected: only `ResourceManager` (for resources) and `Renderer` (for managers) create them. Client code holds raw pointers and integer handles, never owns objects.
+Each class with API-specific behaviour is an abstract (or partly abstract) class in `include/Synesthesia3D/`, with shared logic in `src/core/` and one subclass per backend in `src/backends/`. Constructors and destructors are protected: only `ResourceManager` (for resources) and `Renderer` (for managers) create them. Client code holds handles and raw pointers, and never deletes these objects itself.
 
 A backend override normally calls the base method, which does the API-independent bookkeeping (render target stack, active shader input, lock state, device state).
 
 ### Handles
 
-`ResourceManager` keeps one list per resource type: vertex formats, index buffers, vertex buffers, shader inputs, shader programs, textures, render targets, models.
+`ResourceManager` keeps one `ResourcePool` per resource type: vertex formats, index buffers, vertex buffers, shader inputs, shader programs, textures, render targets, models.
 
-- `Create*` returns an `unsigned int` handle, which is the index in that type's list. Handles of different types overlap, so a handle is only meaningful with the matching `Get*`.
-- `~0u` means failure or "none".
-- `Release*` deletes the object, leaves `nullptr` in the slot and queues the slot for reuse (first freed, first reused). A stale handle can therefore later refer to a different resource.
-- `Get*` returns `nullptr` (and asserts) for an out-of-range handle, and `nullptr` for a released one.
+- `Create*` returns a `Handle<T>`, such as `Handle<Texture>`. It is a 32-bit value: the slot in the pool (low 16 bits) and that slot's generation (high 16 bits). Handles of different types do not convert into each other.
+- A default constructed handle (value 0) means failure or "none", which can also be written as `NullHandle`. Test it with `if (handle)`. This does not tell whether the resource still exists; `Get*` does.
+- `Release*` deletes the object and raises the slot's generation before the slot is reused, so the old handles are stale: they never refer to another resource. It also sets the handle it is given to `NullHandle`, unless that is const or a temporary; other copies become stale. It ignores an empty handle, and asserts on a stale one, because that means a double release.
+- `Get*` returns `nullptr` for an empty or stale handle, without an assert.
+- `Get*Count()` is the number of existing resources. Resources cannot be enumerated by counting up handles.
+- A pool has at most 65,536 slots, and a slot is retired after 65,535 uses. `Create*` asserts and returns an empty handle when the pool is full.
 - `FindTexture()` and `FindModel()` look up by the path the resource was loaded from; with `strict = false` a substring match is tried after the exact one.
 
 ### Ownership rules that are easy to get wrong
 
+- Every resource has **one owner, which releases it**; there is no reference counting. Everything else keeps the handle and calls `Get*` when it needs the object. Only the owner may also keep the pointer, because it dangles after the release.
 - A `Model` owns its meshes' vertex format, index buffer and vertex buffer: `ReleaseModel()` releases them through `Model::Mesh::~Mesh()`.
 - A `Model` does **not** own or load textures. `Model::TextureDesc` only stores a file path; the application loads the texture itself. (The `ReleaseModel()` doc comment says textures are destroyed too; the code does not do that.)
 - A `RenderTarget` creates its color and depth textures as ordinary `ResourceManager` textures, but `ReleaseRenderTarget()` does **not** release them. They live until `ReleaseTexture()` or `ReleaseAll()`. Never release one while its render target still exists: the target keeps raw pointers to it.
 - A `ShaderInput` refers to its `ShaderProgram`; release the input first. A `VertexBuffer` refers to its `VertexFormat` and `IndexBuffer`.
-- `ReleaseAll()` unbinds everything, then deletes models, vertex formats, index buffers, vertex buffers, shader inputs, shader programs, render targets and textures, in that order.
+- `ReleaseAll()` unbinds everything, then deletes models, vertex formats, index buffers, vertex buffers, shader inputs, shader programs, render targets and textures, in that order. All handles are stale afterwards, and new resources can be created.
 
 ## 6. Resources
 
@@ -282,7 +286,7 @@ Usage:
 Rules:
 
 - Values changed after `Enable()` are not uploaded until `CommitShaderInput(input)`. The no-argument `CommitShaderInput()` asserts in Debug builds (see [KNOWN_ISSUES.md](KNOWN_ISSUES.md)).
-- A sampler constant stores a **texture handle**. The buffer is zero-filled, so an unset sampler refers to texture handle 0, not to "no texture". Set `~0u` for none.
+- A sampler constant stores a `Handle<Texture>` (`s3dSampler`). An unset one is empty, and so is one whose texture was released: `Enable()` then binds no texture for it.
 - `Enable()` asserts if the program is already enabled.
 - Constants are packed in table order at `ShaderInputDesc::nOffsetInBytes`. Array elements are spaced 16 bytes apart (one `float4` register).
 - Matrices are uploaded one column per register (GMTL is column-major, matching HLSL's default packing).
@@ -375,7 +379,7 @@ Consequences:
 
 ### Shutdown
 
-Release application objects that hold handles or pointers, then `Renderer::DestroyInstance()`. It releases every remaining resource. `ReleaseAll()` is only safe during shutdown (see [KNOWN_ISSUES.md](KNOWN_ISSUES.md)).
+Release application objects that hold handles or pointers, then `Renderer::DestroyInstance()`. It releases every remaining resource.
 
 ## 8. Backends
 
@@ -448,16 +452,16 @@ One renderer, one rendering thread. Only resource bookkeeping is designed for co
 
 | Area | Protection |
 |---|---|
-| `ResourceManager` lists | `ThreadSafeList` (`include/Synesthesia3D/utils/ThreadSafeList.h`), a list behind a `std::shared_mutex` with `Reader` and `Writer` guards |
+| `ResourceManager` pools | `ResourcePool` (`include/Synesthesia3D/utils/ResourcePool.h`), one `std::shared_mutex` per resource type |
 | `Profiler` | a `std::recursive_mutex` |
 | D3D9 device | created with `D3DCREATE_MULTITHREADED` |
 | resource objects, render and sampler state | none |
 
 - GITechDemo creates resources from one worker thread per CPU core (`CreateModel()`, `CreateTexture()` and so on) while the window thread keeps pumping messages.
 - A resource object must be used by one thread at a time.
-- `Get*` releases the list lock before returning the raw pointer, so releasing a resource on one thread while another uses it is a use-after-free.
+- `Get*` releases the pool's lock before returning the raw pointer, so releasing a resource on one thread while another uses it is a use-after-free.
 - "Find, then create if missing" is not atomic.
-- Where both list locks are taken, the order is resource list first, then free-slot list. Keep it.
+- `BindAll()` and `UnbindAll()` hold a pool's lock while they call the resources' `Bind()` or `Unbind()`, so these must not create or release resources of their own type. Destructors run outside the lock.
 - Initialization, drawing, `SetDisplayResolution()` and `DestroyInstance()` belong on the window thread, with no loaders running.
 
 ## 10. Serialization
@@ -508,7 +512,8 @@ Loading a mesh creates and binds the three resources through the `ResourceManage
 | File | Visibility | Contents |
 |---|---|---|
 | `include/Synesthesia3D/utils/Hash.h` | public | `S3DHASH("...")`, for hashing constant names once instead of comparing strings |
-| `include/Synesthesia3D/utils/ThreadSafeList.h` | public | the locked list used by `ResourceManager` |
+| `include/Synesthesia3D/utils/ResourcePool.h` | public | `ResourcePool`, the locked storage behind the handles of `ResourceManager` |
+| `include/Synesthesia3D/utils/ThreadSafeList.h` | public | a list behind a `std::shared_mutex`, with `Reader` and `Writer` guards. Only used by clients |
 | `include/Synesthesia3D/utils/HalfFloat.h`, `src/utils/HalfFloat.cpp` | public | `HalfFloat` (`s3dHalf`), a 16-bit float |
 | `include/Synesthesia3D/utils/ColorUtility.h`, `src/utils/ColorUtility.cpp` | public | packing helpers and per-format conversion to and from `Vec4f` |
 | `src/utils/Debug.h`, `Debug.cpp` | private | `S3D_DBGPRINT`, printed with `OutputDebugString` in `_DEBUG` builds only |
@@ -602,7 +607,7 @@ General rules:
 ### Add a resource type
 
 1. Public class in `include/`, shared logic in `src/core/`, subclasses in **both** backends.
-2. In `ResourceManager`: a list and a free-slot list, pure virtual `Create*`, `Get*`, `Release*`, and `Create*` in both backend managers.
+2. In `ResourceManager`: a `ResourcePool`, pure virtual `Create*`, `Get*`, `Release*`, and `Create*` in both backend managers.
 3. Include it in `ReleaseAll()`, and in `UnbindAll()` / `BindAll()` if it holds device objects.
 
 ### Add a backend

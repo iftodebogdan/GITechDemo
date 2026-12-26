@@ -55,7 +55,7 @@ namespace Synesthesia3D
          *          memory for their shadow copy when they are created. Instead, that memory
          *          is allocated only when required (for example, when using @ref CopyColorBuffer()).
          *          If you wish to force the initialization of the shadow copy at a more convenient
-         *          time, retrieve the texture ID using @ref GetColorBuffer() and use it to retrieve
+         *          time, retrieve the texture handle using @ref GetColorBuffer() and use it to retrieve
          *          a pointer to the actual texture using @ref ResourceManager::GetTexture().
          *          After retrieving the texture, a simple call to @ref Texture::GetMipData() will
          *          allocate the memory for the render target's shadow copy.
@@ -103,24 +103,24 @@ namespace Synesthesia3D
                 SYNESTHESIA3D_DLL   const gmtl::Vec2i   GetSize() const;
 
         /**
-         * @brief   Retrieves the ID for the texture corresponding to the specified color buffer.
+         * @brief   Retrieves the handle of the texture corresponding to the specified color buffer.
          *
          * @param[in]   colorBufferIdx      Index of the color buffer to be retrieved.
          *
-         * @return  The resource ID for the color buffer.
+         * @return  The texture handle of the color buffer.
          *
          * @note    Use the @ref ResourceManager to retrieve a pointer to the texture.
          */
-                SYNESTHESIA3D_DLL   const unsigned int  GetColorBuffer(const unsigned int colorBufferIdx = 0) const;
+                SYNESTHESIA3D_DLL   const Handle<Texture>   GetColorBuffer(const unsigned int colorBufferIdx = 0) const;
                 
         /**
-         * @brief   Retrieves the ID for the texture corresponding to the depth buffer.
+         * @brief   Retrieves the handle of the texture corresponding to the depth buffer.
          *
-         * @return  The resource ID for the depth buffer.
+         * @return  The texture handle of the depth buffer.
          *
          * @note    Use the @ref ResourceManager to retrieve a pointer to the texture.
          */
-                SYNESTHESIA3D_DLL   const unsigned int  GetDepthBuffer() const;
+                SYNESTHESIA3D_DLL   const Handle<Texture>   GetDepthBuffer() const;
                 
         /**
          * @brief   Determines if the render target has mipmaps.
@@ -244,8 +244,8 @@ namespace Synesthesia3D
         float           m_fHeightRatio;         /**< @brief The height of the render targets as a ratio of the height of the back buffer. */
         bool            m_bHasMipmaps;          /**< @brief The render target has auto generated mip-maps. */
         bool            m_bHasDepthStencil;     /**< @brief A depth-stencil target is present. */
-        unsigned int*   m_nColorBufferTexIdx;   /**< @brief The array with texture IDs for each color target. */
-        unsigned int    m_nDepthBufferTexIdx;   /**< @brief The texture ID for the depth-stencil target. */
+        Handle<Texture>*    m_hColorBuffer;     /**< @brief The array of handles to each color texture. */
+        Handle<Texture>     m_hDepthBuffer;     /**< @brief The handle of the depth-stencil texture. */
         Texture**       m_pColorBuffer;         /**< @brief The array of pointers to each color textures. */
         Texture*        m_pDepthBuffer;         /**< @brief The pointer to the depth-stencil texture. */
 

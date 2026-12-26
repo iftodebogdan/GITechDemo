@@ -503,36 +503,27 @@ Texture* const ShaderInput::GetTexture(const unsigned int handle) const
 {
     assert(handle < m_pShaderProgram->m_arrInputDesc.size());
     const ShaderInputDesc& desc = m_pShaderProgram->m_arrInputDesc[handle];
-    const unsigned int texIdx = *(unsigned int*)(m_pData + desc.nOffsetInBytes);
-    return Renderer::GetInstance()->GetResourceManager()->GetTexture(texIdx);
+    const Handle<Texture> texture = *(Handle<Texture>*)(m_pData + desc.nOffsetInBytes);
+    return Renderer::GetInstance()->GetResourceManager()->GetTexture(texture);
 }
 
-void ShaderInput::SetTexture(const unsigned int handle, const unsigned int texIdx)
+void ShaderInput::SetTexture(const unsigned int handle, const Handle<Texture> texture)
 {
     assert(handle < m_pShaderProgram->m_arrInputDesc.size());
     const ShaderInputDesc& desc = m_pShaderProgram->m_arrInputDesc[handle];
 
+#ifdef _DEBUG
+    const Texture* const tex = Renderer::GetInstance()->GetResourceManager()->GetTexture(texture);
     assert(
-        texIdx == -1 ||
+        !tex ||
         (desc.eInputType == IT_SAMPLER) ||
-        (desc.eInputType == IT_SAMPLER1D && Renderer::GetInstance()->GetResourceManager()->GetTexture(texIdx)->GetTextureType() == TT_1D) ||
-        (desc.eInputType == IT_SAMPLER2D && Renderer::GetInstance()->GetResourceManager()->GetTexture(texIdx)->GetTextureType() == TT_2D) ||
-        (desc.eInputType == IT_SAMPLER3D && Renderer::GetInstance()->GetResourceManager()->GetTexture(texIdx)->GetTextureType() == TT_3D) ||
-        (desc.eInputType == IT_SAMPLERCUBE && Renderer::GetInstance()->GetResourceManager()->GetTexture(texIdx)->GetTextureType() == TT_CUBE)
+        (desc.eInputType == IT_SAMPLER1D && tex->GetTextureType() == TT_1D) ||
+        (desc.eInputType == IT_SAMPLER2D && tex->GetTextureType() == TT_2D) ||
+        (desc.eInputType == IT_SAMPLER3D && tex->GetTextureType() == TT_3D) ||
+        (desc.eInputType == IT_SAMPLERCUBE && tex->GetTextureType() == TT_CUBE)
         );
-    *(unsigned int*)(m_pData + desc.nOffsetInBytes) = (unsigned int)texIdx;
-}
-
-void ShaderInput::SetTexture(const unsigned int handle, const Texture* const tex)
-{
-    const ResourceManager* const resMan = Renderer::GetInstance()->GetResourceManager();
-    const unsigned int texCount = resMan->GetTextureCount();
-    for (unsigned int i = 0; i < texCount; i++)
-        if (resMan->GetTexture(i) == tex)
-        {
-            SetTexture(handle, i);
-            break;
-        }
+#endif
+    *(Handle<Texture>*)(m_pData + desc.nOffsetInBytes) = texture;
 }
 
 const unsigned int ShaderInput::GetInputCount() const

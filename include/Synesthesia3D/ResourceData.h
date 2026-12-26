@@ -18,6 +18,7 @@
 #endif
 
 #include <assert.h>
+#include <Synesthesia3D/Handle.h>
 #include <Synesthesia3D/utils/HalfFloat.h>
 
 namespace Synesthesia3DTools
@@ -36,11 +37,12 @@ namespace Synesthesia3D
     typedef unsigned long       s3dDword;   /**< @brief Double word (32 bits) value. */
     typedef unsigned long long  s3dQword;   /**< @brief Quadword (64 bits) value. */
 
-    typedef unsigned int        s3dSampler;     /**< General texture resource ID */
-    typedef s3dSampler          s3dSampler1D;   /**< 1D texture resource ID */
-    typedef s3dSampler          s3dSampler2D;   /**< 2D texture resource ID */
-    typedef s3dSampler          s3dSampler3D;   /**< 3D texture resource ID */
-    typedef s3dSampler          s3dSamplerCUBE; /**< Cube texture resource ID */
+    class Texture;
+    typedef Handle<Texture>     s3dSampler;     /**< General texture handle */
+    typedef s3dSampler          s3dSampler1D;   /**< 1D texture handle */
+    typedef s3dSampler          s3dSampler2D;   /**< 2D texture handle */
+    typedef s3dSampler          s3dSampler3D;   /**< 3D texture handle */
+    typedef s3dSampler          s3dSamplerCUBE; /**< Cube texture handle */
 
     ////////////////////////////////////////////////
 
@@ -575,9 +577,9 @@ namespace Synesthesia3D
         struct Mesh
         {
             std::string     szName;         /**< Name of mesh (not required). */
-            unsigned int    nVfIdx;         /**< Index for the corresponding vertex format resource in the resource manager. */
-            unsigned int    nIbIdx;         /**< Index for the corresponding index buffer resource in the resource manager. */
-            unsigned int    nVbIdx;         /**< Index for the corresponding vertex buffer resource in the resource manager. */
+            Handle<VertexFormat>    hVertexFormat;  /**< Handle of the mesh's vertex format, which the mesh owns. */
+            Handle<IndexBuffer>     hIndexBuffer;   /**< Handle of the mesh's index buffer, which the mesh owns. */
+            Handle<VertexBuffer>    hVertexBuffer;  /**< Handle of the mesh's vertex buffer, which the mesh owns. */
             VertexFormat*   pVertexFormat;  /**< The vertex format for the vertex buffer in which the mesh's vertices are stored. */
             IndexBuffer*    pIndexBuffer;   /**< The index buffer for the vertex buffer in which the mesh's vertices are stored. */
             VertexBuffer*   pVertexBuffer;  /**< The vertex buffer in which the mesh's vertices are stored. */

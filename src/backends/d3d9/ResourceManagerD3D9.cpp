@@ -11,13 +11,13 @@
 #include "ProfilerD3D9.h"
 using namespace Synesthesia3D;
 
-const unsigned int ResourceManagerD3D9::CreateVertexFormat(const unsigned int attributeCount)
+const Handle<VertexFormat> ResourceManagerD3D9::CreateVertexFormat(const unsigned int attributeCount)
 {
     VertexFormat* const vf = new VertexFormatD3D9(attributeCount);
     return AddVertexFormat(vf);
 }
 
-const unsigned int ResourceManagerD3D9::CreateVertexFormat(
+const Handle<VertexFormat> ResourceManagerD3D9::CreateVertexFormat(
     const unsigned int attributeCount, const VertexAttributeSemantic semantic,
     const VertexAttributeType type, const unsigned int semanticIdx, ...)
 {
@@ -45,7 +45,7 @@ const unsigned int ResourceManagerD3D9::CreateVertexFormat(
     return AddVertexFormat(vf);
 }
 
-const unsigned int ResourceManagerD3D9::CreateIndexBuffer(
+const Handle<IndexBuffer> ResourceManagerD3D9::CreateIndexBuffer(
     const unsigned int indexCount, const IndexBufferFormat indexFormat,
     const BufferUsage usage)
 {
@@ -53,7 +53,7 @@ const unsigned int ResourceManagerD3D9::CreateIndexBuffer(
     return AddIndexBuffer(ib);
 }
 
-const unsigned int ResourceManagerD3D9::CreateVertexBuffer(
+const Handle<VertexBuffer> ResourceManagerD3D9::CreateVertexBuffer(
     VertexFormat* const vertexFormat, const unsigned int vertexCount,
     IndexBuffer* const indexBuffer, const BufferUsage usage)
 {
@@ -61,14 +61,14 @@ const unsigned int ResourceManagerD3D9::CreateVertexBuffer(
     return AddVertexBuffer(vb);
 }
 
-const unsigned int ResourceManagerD3D9::CreateShaderProgram(const char* filePath, const ShaderProgramType programType, const char* entryPoint)
+const Handle<ShaderProgram> ResourceManagerD3D9::CreateShaderProgram(const char* filePath, const ShaderProgramType programType, const char* entryPoint)
 {
     ShaderProgramD3D9* sp = new ShaderProgramD3D9(programType);
     sp->Compile(filePath, entryPoint);
     return AddShaderProgram(sp);
 }
 
-const unsigned int ResourceManagerD3D9::CreateTexture(
+const Handle<Texture> ResourceManagerD3D9::CreateTexture(
     const PixelFormat pixelFormat, const TextureType texType,
     const unsigned int sizeX, const unsigned int sizeY, const unsigned int sizeZ,
     const unsigned int mipCount, const BufferUsage usage)
@@ -77,21 +77,21 @@ const unsigned int ResourceManagerD3D9::CreateTexture(
     return AddTexture(tex);
 }
 
-const unsigned int ResourceManagerD3D9::CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat,
+const Handle<RenderTarget> ResourceManagerD3D9::CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat,
     const unsigned int width, const unsigned int height, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat)
 {
     RenderTarget* rt = new RenderTargetD3D9(targetCount, pixelFormat, width, height, hasMipmaps, hasDepthStencil, depthStencilFormat);
     return AddRenderTarget(rt);
 }
 
-const unsigned int ResourceManagerD3D9::CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat,
+const Handle<RenderTarget> ResourceManagerD3D9::CreateRenderTarget(const unsigned int targetCount, PixelFormat pixelFormat,
     const float widthRatio, const float heightRatio, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat)
 {
     RenderTarget* rt = new RenderTargetD3D9(targetCount, pixelFormat, widthRatio, heightRatio, hasMipmaps, hasDepthStencil, depthStencilFormat);
     return AddRenderTarget(rt);
 }
 
-const unsigned int ResourceManagerD3D9::CreateRenderTarget(const unsigned int targetCount,
+const Handle<RenderTarget> ResourceManagerD3D9::CreateRenderTarget(const unsigned int targetCount,
     PixelFormat pixelFormatRT0, PixelFormat pixelFormatRT1, PixelFormat pixelFormatRT2, PixelFormat pixelFormatRT3,
     const unsigned int width, const unsigned int height, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat)
 {
@@ -101,7 +101,7 @@ const unsigned int ResourceManagerD3D9::CreateRenderTarget(const unsigned int ta
     return AddRenderTarget(rt);
 }
 
-const unsigned int ResourceManagerD3D9::CreateRenderTarget(const unsigned int targetCount,
+const Handle<RenderTarget> ResourceManagerD3D9::CreateRenderTarget(const unsigned int targetCount,
     PixelFormat pixelFormatRT0, PixelFormat pixelFormatRT1, PixelFormat pixelFormatRT2, PixelFormat pixelFormatRT3,
     const float widthRatio, const float heightRatio, bool hasMipmaps, bool hasDepthStencil, PixelFormat depthStencilFormat)
 {

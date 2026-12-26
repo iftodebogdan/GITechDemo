@@ -83,8 +83,8 @@ void ShaderProgram::Disable()
     {
         if (m_arrInputDesc[i].eInputType >= IT_SAMPLER && m_arrInputDesc[i].eInputType <= IT_SAMPLERCUBE)
         {
-            const unsigned int texIdx = *(unsigned int*)(m_pShaderInput->GetData() + m_arrInputDesc[i].nOffsetInBytes);
-            const Texture* const tex = texIdx != -1 ? Renderer::GetInstance()->GetResourceManager()->GetTexture(texIdx) : nullptr;
+            const Handle<Texture> texture = *(Handle<Texture>*)(m_pShaderInput->GetData() + m_arrInputDesc[i].nOffsetInBytes);
+            const Texture* const tex = Renderer::GetInstance()->GetResourceManager()->GetTexture(texture);
             if (tex)
                 tex->Disable(m_arrInputDesc[i].nRegisterIndex);
         }
@@ -126,8 +126,8 @@ void ShaderProgram::CommitShaderInput(ShaderInput* const shaderInput)
         {
             if (m_arrInputDesc[i].eInputType >= IT_SAMPLER && m_arrInputDesc[i].eInputType <= IT_SAMPLERCUBE)
             {
-                const unsigned int texIdx = *(unsigned int*)(m_pShaderInput->GetData() + m_arrInputDesc[i].nOffsetInBytes);
-                const Texture* const tex = texIdx != -1 ? Renderer::GetInstance()->GetResourceManager()->GetTexture(texIdx) : nullptr;
+                const Handle<Texture> texture = *(Handle<Texture>*)(m_pShaderInput->GetData() + m_arrInputDesc[i].nOffsetInBytes);
+                const Texture* const tex = Renderer::GetInstance()->GetResourceManager()->GetTexture(texture);
 
                 if (tex)
                 {

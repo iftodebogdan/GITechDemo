@@ -461,7 +461,7 @@ void TextureCompiler::Run(int argc, char* argv[])
     ILinfo info;
     iluGetImageInfo(&info);
 
-    unsigned int texIdx = -1;
+    Handle<Texture> texHandle;
     Texture* texDst = nullptr;
     bool swizzle = false;
 
@@ -500,11 +500,11 @@ void TextureCompiler::Run(int argc, char* argv[])
     if (format == PF_NONE || format == srcFormat)
     {
         format = srcFormat;
-        texIdx = resMan->CreateTexture(format, texType, info.Width, info.Height, info.Depth, mipCount, BU_TEXTURE);
+        texHandle = resMan->CreateTexture(format, texType, info.Width, info.Height, info.Depth, mipCount, BU_TEXTURE);
 
-        if (texIdx != -1)
+        if (texHandle)
         {
-            texDst = resMan->GetTexture(texIdx);
+            texDst = resMan->GetTexture(texHandle);
         }
         else
         {
@@ -547,11 +547,11 @@ void TextureCompiler::Run(int argc, char* argv[])
     }
     else
     {
-        texIdx = resMan->CreateTexture(format, texType, info.Width, info.Height, info.Depth, mipCount, BU_TEXTURE);
+        texHandle = resMan->CreateTexture(format, texType, info.Width, info.Height, info.Depth, mipCount, BU_TEXTURE);
 
-        if (texIdx != -1)
+        if (texHandle)
         {
-            texDst = resMan->GetTexture(texIdx);
+            texDst = resMan->GetTexture(texHandle);
         }
         else
         {
@@ -667,8 +667,8 @@ void TextureCompiler::Run(int argc, char* argv[])
     delete[] compressedBuffer;
 
 #ifdef _DEBUG
-    texIdx = resMan->CreateTexture(outFilePath.c_str());
-    Texture* texIn = resMan->GetTexture(texIdx);
+    texHandle = resMan->CreateTexture(outFilePath.c_str());
+    Texture* texIn = resMan->GetTexture(texHandle);
 
     assert(texIn->GetPixelFormat() == texDst->GetPixelFormat());
     assert(texIn->GetTextureType() == texDst->GetTextureType());

@@ -19,17 +19,9 @@ namespace Synesthesia3D
          * @brief   Sets a texture using a texture handle.
          *
          * @param[in]   handle  Handle for the shader constant obtained from @ref ShaderInput::GetInputHandleByName().
-         * @param[in]   texIdx  Texture handle obtained from @ref ResourceManager::CreateTexture().
+         * @param[in]   texture Texture handle obtained from @ref ResourceManager::CreateTexture(), or an empty one for no texture.
          */
-        SYNESTHESIA3D_DLL void  SetTexture(const unsigned int handle, const unsigned int texIdx);
-        
-        /**
-         * @brief   Sets a texture using a pointer to the texture object.
-         *
-         * @param[in]   handle  Handle for the shader constant obtained from @ref GetInputHandleByName().
-         * @param[in]   tex     Texture object obtained from @ref ResourceManager::GetTexture().
-         */
-        SYNESTHESIA3D_DLL void  SetTexture(const unsigned int handle, const Texture* const tex);
+        SYNESTHESIA3D_DLL void  SetTexture(const unsigned int handle, const Handle<Texture> texture);
         
         /**
          * @brief   Sets a bool array using a shader constant handle.
