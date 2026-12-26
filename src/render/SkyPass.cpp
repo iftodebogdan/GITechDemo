@@ -19,7 +19,6 @@ using namespace GITechDemoApp;
 
 SkyPass::SkyPass(const char* const passName, RenderPass* const parentPass)
     : RenderPass(passName, parentPass)
-    , m_pSkyBoxCube(nullptr)
 {}
 
 SkyPass::~SkyPass()
@@ -43,11 +42,11 @@ void SkyPass::AllocateResources()
     // NB: in the pixel shader responsible for drawing the sky, the visible face(s)
     // are pushed back to the maximum depth (far plane) so as not to be drawn
     // over objects that are not inside the cube (bigger depth).
-    const Handle<VertexFormat> vfHandle = ResourceMgr->CreateVertexFormat(1, VAS_POSITION, VAT_FLOAT4, 0);
-    VertexFormat* vf = ResourceMgr->GetVertexFormat(vfHandle);
+    m_hVertexFormat = ResourceMgr->CreateVertexFormat(1, VAS_POSITION, VAT_FLOAT4, 0);
+    VertexFormat* vf = ResourceMgr->GetVertexFormat(m_hVertexFormat);
 
-    const Handle<IndexBuffer> ibHandle = ResourceMgr->CreateIndexBuffer(36);
-    IndexBuffer* ib = ResourceMgr->GetIndexBuffer(ibHandle);
+    m_hIndexBuffer = ResourceMgr->CreateIndexBuffer(36);
+    IndexBuffer* ib = ResourceMgr->GetIndexBuffer(m_hIndexBuffer);
     const unsigned short sbIndices[] = {
         0, 1, 2, 2, 1, 3,   // front
         5, 4, 7, 7, 4, 6,   // back
@@ -84,10 +83,16 @@ void SkyPass::ReleaseResources()
     {
         ResourceManager* ResourceMgr = RenderContext->GetResourceManager();
         if (ResourceMgr)
+        {
             ResourceMgr->ReleaseVertexBuffer(m_hSkyBoxCube);
+            ResourceMgr->ReleaseIndexBuffer(m_hIndexBuffer);
+            ResourceMgr->ReleaseVertexFormat(m_hVertexFormat);
+        }
     }
 
     m_hSkyBoxCube = NullHandle;
+    m_hIndexBuffer = NullHandle;
+    m_hVertexFormat = NullHandle;
     m_pSkyBoxCube = nullptr;
 }
 

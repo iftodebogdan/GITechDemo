@@ -44,16 +44,16 @@ void PostProcessingPass::AllocateResources()
         return;
 
     // Create a full screen quad (it's actually an over-sized triangle) for fullscreen effects and processing
-    Handle<VertexFormat> vfHandle = ResourceMgr->CreateVertexFormat(1, VAS_POSITION, VAT_FLOAT4, 0);
-    VertexFormat* vf = ResourceMgr->GetVertexFormat(vfHandle);
+    m_hVertexFormat = ResourceMgr->CreateVertexFormat(1, VAS_POSITION, VAT_FLOAT4, 0);
+    VertexFormat* vf = ResourceMgr->GetVertexFormat(m_hVertexFormat);
 
-    Handle<IndexBuffer> ibHandle = ResourceMgr->CreateIndexBuffer(3);
-    IndexBuffer* ib = ResourceMgr->GetIndexBuffer(ibHandle);
+    m_hIndexBuffer = ResourceMgr->CreateIndexBuffer(3);
+    IndexBuffer* ib = ResourceMgr->GetIndexBuffer(m_hIndexBuffer);
     const unsigned short fsqIndices[] = { 0, 1, 2 };
     ib->SetIndices(fsqIndices, 3);
 
-    Handle<VertexBuffer> vbHandle = ResourceMgr->CreateVertexBuffer(vf, 3, ib);
-    FullScreenTri = ResourceMgr->GetVertexBuffer(vbHandle);
+    m_hVertexBuffer = ResourceMgr->CreateVertexBuffer(vf, 3, ib);
+    FullScreenTri = ResourceMgr->GetVertexBuffer(m_hVertexBuffer);
 
     FullScreenTri->Lock(BL_WRITE_ONLY);
     FullScreenTri->Position<Vec4f>(0) = Vec4f(-1.f, 1.f, 1.f, 1.f);
@@ -65,5 +65,20 @@ void PostProcessingPass::AllocateResources()
 
 void PostProcessingPass::ReleaseResources()
 {
+    Renderer* RenderContext = Renderer::GetInstance();
+    if (RenderContext)
+    {
+        ResourceManager* ResourceMgr = RenderContext->GetResourceManager();
+        if (ResourceMgr)
+        {
+            ResourceMgr->ReleaseVertexBuffer(m_hVertexBuffer);
+            ResourceMgr->ReleaseIndexBuffer(m_hIndexBuffer);
+            ResourceMgr->ReleaseVertexFormat(m_hVertexFormat);
+        }
+    }
+
+    m_hVertexBuffer = NullHandle;
+    m_hIndexBuffer = NullHandle;
+    m_hVertexFormat = NullHandle;
     FullScreenTri = nullptr;
 }

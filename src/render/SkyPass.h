@@ -4,6 +4,8 @@
 
 namespace Synesthesia3D
 {
+    class VertexFormat;
+    class IndexBuffer;
     class VertexBuffer;
 }
 
@@ -17,7 +19,9 @@ namespace GITechDemoApp
 
     private:
         // A cube used to draw the sky
-        VertexBuffer*           m_pSkyBoxCube;
+        VertexBuffer*           m_pSkyBoxCube = nullptr;
         Handle<VertexBuffer>    m_hSkyBoxCube;
+        Handle<IndexBuffer>     m_hIndexBuffer;
+        Handle<VertexFormat>    m_hVertexFormat;
     };
 }
