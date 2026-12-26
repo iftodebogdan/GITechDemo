@@ -8,7 +8,6 @@ Unless an entry says otherwise, it was found by reading the code on 2026-12-20 a
 
 | Where | Problem | Suggested fix |
 |---|---|---|
-| `Texture::Bind()`, `Texture::SetDynamicSizeRatios()` | for ratio-sized render target textures, free the shadow copy without nulling `m_pData`. If `GetMipData()` had allocated it, the pointer dangles and is freed again later | set `m_pData` to `nullptr` after `delete[]` |
 | `ShaderInput::SetIntArray()` | for `int` registers the copy size is a register count used as a byte count, so elements are truncated | copy `nColumns * sizeof(int)` bytes per element |
 | `IndexBuffer::GetIndex()` | reads 32 bits regardless of format; wrong for `IBF_INDEX16` | read according to `GetIndexFormat()` |
 | `ShaderProgram::CommitShaderInput(input)` | vertex shader textures and sampler states are bound to the pixel sampler slots, so vertex texture fetch does not work | offset vertex shader slots by `D3DVERTEXTEXTURESAMPLER0`; `SamplerState` also needs to track those slots |
@@ -39,7 +38,6 @@ Unless an entry says otherwise, it was found by reading the code on 2026-12-20 a
 | `HalfFloat` | 0.0 converts to the smallest normal half (about 6e-5) |
 | `Profiler.cpp` | `new char[]` released with `delete` |
 | `Texture::GenerateMips()` | loops over six faces even for non-cube textures |
-| `ReleaseRenderTarget()` | leaves the target's textures alive; decide whether that is intended |
 | asset loading | `LZ4_decompress_fast` and unchecked sizes make untrusted files unsafe |
 | error handling | several failure paths are only `assert`s, which vanish in Release |
 | tools | the exit code is 0 on failure |

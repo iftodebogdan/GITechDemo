@@ -461,9 +461,9 @@ void Texture::SetDynamicSizeRatios(const float widthRatio, const float heightRat
 
         ComputeTextureProperties(Vec3i(0, 0, 1));
 
-        // Reallocate memory for our texture
+        // GetMipData() allocates it again on demand
         delete[] m_pData;
-        // m_pData = new s3dByte[m_nSize];
+        m_pData = nullptr;
 
         Bind();
     }
@@ -611,9 +611,9 @@ void Texture::Bind()
     {
         ComputeTextureProperties(Vec3i(0, 0, 1));
 
-        // Reallocate memory for our texture
+        // GetMipData() allocates it again on demand
         delete[] m_pData;
-        //m_pData = new s3dByte[m_nSize];
+        m_pData = nullptr;
     }
 }
 

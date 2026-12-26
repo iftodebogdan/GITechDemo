@@ -472,9 +472,9 @@ namespace Synesthesia3D
             ResourceManager* resMan = Renderer::GetInstance()->GetResourceManager();
             if (resMan)
             {
-                resMan->ReleaseVertexFormat(hVertexFormat);
-                resMan->ReleaseIndexBuffer(hIndexBuffer);
                 resMan->ReleaseVertexBuffer(hVertexBuffer);
+                resMan->ReleaseIndexBuffer(hIndexBuffer);
+                resMan->ReleaseVertexFormat(hVertexFormat);
                 pVertexFormat = nullptr;
                 pIndexBuffer = nullptr;
                 pVertexBuffer = nullptr;

@@ -227,10 +227,10 @@ A backend override normally calls the base method, which does the API-independen
 
 - Every resource has **one owner, which releases it**; there is no reference counting. Everything else keeps the handle and calls `Get*` when it needs the object. Only the owner may also keep the pointer, because it dangles after the release.
 - A `Model` owns its meshes' vertex format, index buffer and vertex buffer: `ReleaseModel()` releases them through `Model::Mesh::~Mesh()`.
-- A `Model` does **not** own or load textures. `Model::TextureDesc` only stores a file path; the application loads the texture itself. (The `ReleaseModel()` doc comment says textures are destroyed too; the code does not do that.)
-- A `RenderTarget` creates its color and depth textures as ordinary `ResourceManager` textures, but `ReleaseRenderTarget()` does **not** release them. They live until `ReleaseTexture()` or `ReleaseAll()`. Never release one while its render target still exists: the target keeps raw pointers to it.
-- A `ShaderInput` refers to its `ShaderProgram`; release the input first. A `VertexBuffer` refers to its `VertexFormat` and `IndexBuffer`.
-- `ReleaseAll()` unbinds everything, then deletes models, vertex formats, index buffers, vertex buffers, shader inputs, shader programs, render targets and textures, in that order. All handles are stale afterwards, and new resources can be created.
+- A `Model` does **not** own or load textures. `Model::TextureDesc` only stores a file path; the application loads the texture itself.
+- A `RenderTarget` owns its color and depth textures: it creates them through the `ResourceManager` and releases them when it is released. Never release one of them yourself.
+- A `VertexBuffer` keeps pointers to its `VertexFormat` and `IndexBuffer`, and a `ShaderInput` to its `ShaderProgram`. Release the vertex buffer before the other two, and the input before the program.
+- `ReleaseAll()` unbinds everything, then deletes models, vertex buffers, index buffers, vertex formats, shader inputs, shader programs, render targets and textures, in that order. All handles are stale afterwards, and new resources can be created.
 
 ## 6. Resources
 
@@ -452,7 +452,7 @@ One renderer, one rendering thread. Only resource bookkeeping is designed for co
 
 | Area | Protection |
 |---|---|
-| `ResourceManager` pools | `ResourcePool` (`include/Synesthesia3D/utils/ResourcePool.h`), one `std::shared_mutex` per resource type |
+| `ResourceManager` pools | `ResourcePool` (`src/utils/ResourcePool.h`), one `std::shared_mutex` per resource type |
 | `Profiler` | a `std::recursive_mutex` |
 | D3D9 device | created with `D3DCREATE_MULTITHREADED` |
 | resource objects, render and sampler state | none |
@@ -512,10 +512,10 @@ Loading a mesh creates and binds the three resources through the `ResourceManage
 | File | Visibility | Contents |
 |---|---|---|
 | `include/Synesthesia3D/utils/Hash.h` | public | `S3DHASH("...")`, for hashing constant names once instead of comparing strings |
-| `include/Synesthesia3D/utils/ResourcePool.h` | public | `ResourcePool`, the locked storage behind the handles of `ResourceManager` |
 | `include/Synesthesia3D/utils/ThreadSafeList.h` | public | a list behind a `std::shared_mutex`, with `Reader` and `Writer` guards. Only used by clients |
 | `include/Synesthesia3D/utils/HalfFloat.h`, `src/utils/HalfFloat.cpp` | public | `HalfFloat` (`s3dHalf`), a 16-bit float |
 | `include/Synesthesia3D/utils/ColorUtility.h`, `src/utils/ColorUtility.cpp` | public | packing helpers and per-format conversion to and from `Vec4f` |
+| `src/utils/ResourcePool.h` | private | `ResourcePool`, the locked storage behind the handles of `ResourceManager` |
 | `src/utils/Debug.h`, `Debug.cpp` | private | `S3D_DBGPRINT`, printed with `OutputDebugString` in `_DEBUG` builds only |
 | `src/stdafx.h` | private | precompiled header: Windows headers, `<vld.h>` in `_DEBUG`, `<assert.h>`, `<malloc.h>` |
 
@@ -607,7 +607,7 @@ General rules:
 ### Add a resource type
 
 1. Public class in `include/`, shared logic in `src/core/`, subclasses in **both** backends.
-2. In `ResourceManager`: a `ResourcePool`, pure virtual `Create*`, `Get*`, `Release*`, and `Create*` in both backend managers.
+2. In `ResourceManager`: a pool in `ResourcePools` (`src/core/ResourceManager.cpp`), pure virtual `Create*`, `Get*`, `Release*`, and `Create*` in both backend managers.
 3. Include it in `ReleaseAll()`, and in `UnbindAll()` / `BindAll()` if it holds device objects.
 
 ### Add a backend

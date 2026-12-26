@@ -15,6 +15,7 @@ using namespace Synesthesia3D;
 #include <fstream>
 
 #include "utils/Debug.h"
+#include "utils/ResourcePool.h"
 
 #include <lz4/lz4hc.h>
 
@@ -32,7 +33,76 @@ struct imemstream : virtual membuf, std::istream {
     }
 };
 
+struct ResourceManager::ResourcePools
+{
+    ResourcePool<VertexFormat>      tVertexFormats;
+    ResourcePool<IndexBuffer>       tIndexBuffers;
+    ResourcePool<VertexBuffer>      tVertexBuffers;
+    ResourcePool<ShaderInput>       tShaderInputs;
+    ResourcePool<ShaderProgram>     tShaderPrograms;
+    ResourcePool<Texture>           tTextures;
+    ResourcePool<RenderTarget>      tRenderTargets;
+    ResourcePool<Model>             tModels;
+
+    template <typename T>
+    static const Handle<T> Add(T* const resource, ResourcePool<T>& pool)
+    {
+        const Handle<T> handle = pool.Add(resource);
+        if (!handle)
+            delete resource;
+
+        return handle;
+    }
+
+    template <typename T>
+    static void Release(const Handle<T>& handle, ResourcePool<T>& pool)
+    {
+        T* const resource = pool.Remove(handle);
+        assert(resource || !handle); // Was this resource already released?
+        delete resource;
+    }
+
+    template <typename T>
+    static void Release(Handle<T>& handle, ResourcePool<T>& pool)
+    {
+        const Handle<T> released = handle;
+        handle = NullHandle;
+        Release(released, pool);
+    }
+
+    template <typename T>
+    static void ReleaseAll(ResourcePool<T>& pool)
+    {
+        for (T* const resource : pool.RemoveAll())
+            delete resource;
+    }
+
+    template <typename T>
+    static void BindAll(const ResourcePool<T>& pool)
+    {
+        pool.ForEach([](T& resource) { resource.Bind(); });
+    }
+
+    template <typename T>
+    static void UnbindAll(const ResourcePool<T>& pool)
+    {
+        pool.ForEach([](T& resource) { resource.Unbind(); });
+    }
+
+    template <typename T>
+    static const Handle<T> FindByName(const char* pathToFile, const bool strict, const ResourcePool<T>& pool)
+    {
+        Handle<T> handle = pool.Find([pathToFile](const T& resource) { return resource.GetSourceFile() == pathToFile; });
+
+        if (!handle && !strict)
+            handle = pool.Find([pathToFile](const T& resource) { return resource.GetSourceFile().find(pathToFile) != std::string::npos; });
+
+        return handle;
+    }
+};
+
 ResourceManager::ResourceManager()
+    : m_pPools(new ResourcePools)
 {
 
 }
@@ -51,59 +121,42 @@ ResourceManager::~ResourceManager()
         GetRenderTargetCount() ||
         GetModelCount())
         ReleaseAll();
-}
 
-template <typename T>
-static void ResourceManager::ReleaseResources(ResourcePool<T>& pool)
-{
-    for (T* const resource : pool.RemoveAll())
-        delete resource;
+    delete m_pPools;
 }
 
 void ResourceManager::ReleaseAll()
 {
     UnbindAll();
 
-    ReleaseResources(m_tModels);
-    ReleaseResources(m_tVertexFormats);
-    ReleaseResources(m_tIndexBuffers);
-    ReleaseResources(m_tVertexBuffers);
-    ReleaseResources(m_tShaderInputs);
-    ReleaseResources(m_tShaderPrograms);
-    ReleaseResources(m_tRenderTargets);
-    ReleaseResources(m_tTextures);
-}
-
-template <typename T>
-static void ResourceManager::BindResources(const ResourcePool<T>& pool)
-{
-    pool.ForEach([](T& resource) { resource.Bind(); });
+    ResourcePools::ReleaseAll(m_pPools->tModels);
+    ResourcePools::ReleaseAll(m_pPools->tVertexBuffers);
+    ResourcePools::ReleaseAll(m_pPools->tIndexBuffers);
+    ResourcePools::ReleaseAll(m_pPools->tVertexFormats);
+    ResourcePools::ReleaseAll(m_pPools->tShaderInputs);
+    ResourcePools::ReleaseAll(m_pPools->tShaderPrograms);
+    ResourcePools::ReleaseAll(m_pPools->tRenderTargets);
+    ResourcePools::ReleaseAll(m_pPools->tTextures);
 }
 
 void ResourceManager::BindAll()
 {
-    BindResources(m_tVertexFormats);
-    BindResources(m_tIndexBuffers);
-    BindResources(m_tVertexBuffers);
-    //BindResources(m_tShaderPrograms);
-    BindResources(m_tTextures);
-    BindResources(m_tRenderTargets);
-}
-
-template <typename T>
-static void ResourceManager::UnbindResources(const ResourcePool<T>& pool)
-{
-    pool.ForEach([](T& resource) { resource.Unbind(); });
+    ResourcePools::BindAll(m_pPools->tVertexFormats);
+    ResourcePools::BindAll(m_pPools->tIndexBuffers);
+    ResourcePools::BindAll(m_pPools->tVertexBuffers);
+    //ResourcePools::BindAll(m_pPools->tShaderPrograms);
+    ResourcePools::BindAll(m_pPools->tTextures);
+    ResourcePools::BindAll(m_pPools->tRenderTargets);
 }
 
 void ResourceManager::UnbindAll()
 {
-    UnbindResources(m_tVertexFormats);
-    UnbindResources(m_tIndexBuffers);
-    UnbindResources(m_tVertexBuffers);
-    //UnbindResources(m_tShaderPrograms);
-    UnbindResources(m_tTextures);
-    UnbindResources(m_tRenderTargets);
+    ResourcePools::UnbindAll(m_pPools->tVertexFormats);
+    ResourcePools::UnbindAll(m_pPools->tIndexBuffers);
+    ResourcePools::UnbindAll(m_pPools->tVertexBuffers);
+    //ResourcePools::UnbindAll(m_pPools->tShaderPrograms);
+    ResourcePools::UnbindAll(m_pPools->tTextures);
+    ResourcePools::UnbindAll(m_pPools->tRenderTargets);
 
     if(Renderer::GetInstance()->GetProfiler())
         Renderer::GetInstance()->GetProfiler()->ReleaseGPUProfileMarkerResults();
@@ -264,249 +317,212 @@ const Handle<Model> ResourceManager::CreateModel(const char* pathToFile)
     return modelHandle;
 }
 
-template <typename T>
-static const Handle<T> ResourceManager::FindByName(const char* pathToFile, const bool strict, const ResourcePool<T>& pool)
-{
-    Handle<T> handle = pool.Find([pathToFile](const T& resource) { return resource.GetSourceFile() == pathToFile; });
-
-    if (!handle && !strict)
-        handle = pool.Find([pathToFile](const T& resource) { return resource.GetSourceFile().find(pathToFile) != std::string::npos; });
-
-    return handle;
-}
-
 const Handle<Texture> ResourceManager::FindTexture(const char * pathToFile, const bool strict)
 {
-    return FindByName(pathToFile, strict, m_tTextures);
+    return ResourcePools::FindByName(pathToFile, strict, m_pPools->tTextures);
 }
 
 const Handle<Model> ResourceManager::FindModel(const char * pathToFile, const bool strict)
 {
-    return FindByName(pathToFile, strict, m_tModels);
+    return ResourcePools::FindByName(pathToFile, strict, m_pPools->tModels);
 }
 
 VertexFormat* const ResourceManager::GetVertexFormat(const Handle<VertexFormat> handle) const
 {
-    return m_tVertexFormats.Get(handle);
+    return m_pPools->tVertexFormats.Get(handle);
 }
 
 IndexBuffer* const ResourceManager::GetIndexBuffer(const Handle<IndexBuffer> handle) const
 {
-    return m_tIndexBuffers.Get(handle);
+    return m_pPools->tIndexBuffers.Get(handle);
 }
 
 VertexBuffer* const ResourceManager::GetVertexBuffer(const Handle<VertexBuffer> handle) const
 {
-    return m_tVertexBuffers.Get(handle);
+    return m_pPools->tVertexBuffers.Get(handle);
 }
 
 ShaderInput* const ResourceManager::GetShaderInput(const Handle<ShaderInput> handle) const
 {
-    return m_tShaderInputs.Get(handle);
+    return m_pPools->tShaderInputs.Get(handle);
 }
 
 ShaderProgram* const ResourceManager::GetShaderProgram(const Handle<ShaderProgram> handle) const
 {
-    return m_tShaderPrograms.Get(handle);
+    return m_pPools->tShaderPrograms.Get(handle);
 }
 
 Texture* const ResourceManager::GetTexture(const Handle<Texture> handle) const
 {
-    return m_tTextures.Get(handle);
+    return m_pPools->tTextures.Get(handle);
 }
 
 RenderTarget* const ResourceManager::GetRenderTarget(const Handle<RenderTarget> handle) const
 {
-    return m_tRenderTargets.Get(handle);
+    return m_pPools->tRenderTargets.Get(handle);
 }
 
 Model* const ResourceManager::GetModel(const Handle<Model> handle) const
 {
-    return m_tModels.Get(handle);
+    return m_pPools->tModels.Get(handle);
 }
 
 const unsigned int ResourceManager::GetVertexFormatCount() const
 {
-    return m_tVertexFormats.GetCount();
+    return m_pPools->tVertexFormats.GetCount();
 }
 
 const unsigned int ResourceManager::GetIndexBufferCount() const
 {
-    return m_tIndexBuffers.GetCount();
+    return m_pPools->tIndexBuffers.GetCount();
 }
 
 const unsigned int ResourceManager::GetVertexBufferCount() const
 {
-    return m_tVertexBuffers.GetCount();
+    return m_pPools->tVertexBuffers.GetCount();
 }
 
 const unsigned int ResourceManager::GetShaderInputCount() const
 {
-    return m_tShaderInputs.GetCount();
+    return m_pPools->tShaderInputs.GetCount();
 }
 
 const unsigned int ResourceManager::GetShaderProgramCount() const
 {
-    return m_tShaderPrograms.GetCount();
+    return m_pPools->tShaderPrograms.GetCount();
 }
 
 const unsigned int ResourceManager::GetTextureCount() const
 {
-    return m_tTextures.GetCount();
+    return m_pPools->tTextures.GetCount();
 }
 
 const unsigned int ResourceManager::GetRenderTargetCount() const
 {
-    return m_tRenderTargets.GetCount();
+    return m_pPools->tRenderTargets.GetCount();
 }
 
 const unsigned int ResourceManager::GetModelCount() const
 {
-    return m_tModels.GetCount();
-}
-
-template <typename T>
-static void ResourceManager::ReleaseResource(const Handle<T>& handle, ResourcePool<T>& pool)
-{
-    T* const resource = pool.Remove(handle);
-    assert(resource || !handle); // Was this resource already released?
-    delete resource;
-}
-
-template <typename T>
-static void ResourceManager::ReleaseResource(Handle<T>& handle, ResourcePool<T>& pool)
-{
-    const Handle<T> released = handle;
-    handle = NullHandle;
-    ReleaseResource(released, pool);
+    return m_pPools->tModels.GetCount();
 }
 
 void ResourceManager::ReleaseVertexFormat(const Handle<VertexFormat>& handle)
 {
-    ReleaseResource(handle, m_tVertexFormats);
+    ResourcePools::Release(handle, m_pPools->tVertexFormats);
 }
 
 void ResourceManager::ReleaseVertexFormat(Handle<VertexFormat>& handle)
 {
-    ReleaseResource(handle, m_tVertexFormats);
+    ResourcePools::Release(handle, m_pPools->tVertexFormats);
 }
 
 void ResourceManager::ReleaseIndexBuffer(const Handle<IndexBuffer>& handle)
 {
-    ReleaseResource(handle, m_tIndexBuffers);
+    ResourcePools::Release(handle, m_pPools->tIndexBuffers);
 }
 
 void ResourceManager::ReleaseIndexBuffer(Handle<IndexBuffer>& handle)
 {
-    ReleaseResource(handle, m_tIndexBuffers);
+    ResourcePools::Release(handle, m_pPools->tIndexBuffers);
 }
 
 void ResourceManager::ReleaseVertexBuffer(const Handle<VertexBuffer>& handle)
 {
-    ReleaseResource(handle, m_tVertexBuffers);
+    ResourcePools::Release(handle, m_pPools->tVertexBuffers);
 }
 
 void ResourceManager::ReleaseVertexBuffer(Handle<VertexBuffer>& handle)
 {
-    ReleaseResource(handle, m_tVertexBuffers);
+    ResourcePools::Release(handle, m_pPools->tVertexBuffers);
 }
 
 void ResourceManager::ReleaseShaderInput(const Handle<ShaderInput>& handle)
 {
-    ReleaseResource(handle, m_tShaderInputs);
+    ResourcePools::Release(handle, m_pPools->tShaderInputs);
 }
 
 void ResourceManager::ReleaseShaderInput(Handle<ShaderInput>& handle)
 {
-    ReleaseResource(handle, m_tShaderInputs);
+    ResourcePools::Release(handle, m_pPools->tShaderInputs);
 }
 
 void ResourceManager::ReleaseShaderProgram(const Handle<ShaderProgram>& handle)
 {
-    ReleaseResource(handle, m_tShaderPrograms);
+    ResourcePools::Release(handle, m_pPools->tShaderPrograms);
 }
 
 void ResourceManager::ReleaseShaderProgram(Handle<ShaderProgram>& handle)
 {
-    ReleaseResource(handle, m_tShaderPrograms);
+    ResourcePools::Release(handle, m_pPools->tShaderPrograms);
 }
 
 void ResourceManager::ReleaseTexture(const Handle<Texture>& handle)
 {
-    ReleaseResource(handle, m_tTextures);
+    ResourcePools::Release(handle, m_pPools->tTextures);
 }
 
 void ResourceManager::ReleaseTexture(Handle<Texture>& handle)
 {
-    ReleaseResource(handle, m_tTextures);
+    ResourcePools::Release(handle, m_pPools->tTextures);
 }
 
 void ResourceManager::ReleaseRenderTarget(const Handle<RenderTarget>& handle)
 {
-    ReleaseResource(handle, m_tRenderTargets);
+    ResourcePools::Release(handle, m_pPools->tRenderTargets);
 }
 
 void ResourceManager::ReleaseRenderTarget(Handle<RenderTarget>& handle)
 {
-    ReleaseResource(handle, m_tRenderTargets);
+    ResourcePools::Release(handle, m_pPools->tRenderTargets);
 }
 
 void ResourceManager::ReleaseModel(const Handle<Model>& handle)
 {
-    ReleaseResource(handle, m_tModels);
+    ResourcePools::Release(handle, m_pPools->tModels);
 }
 
 void ResourceManager::ReleaseModel(Handle<Model>& handle)
 {
-    ReleaseResource(handle, m_tModels);
-}
-
-template <typename T>
-static const Handle<T> ResourceManager::AddResource(T* const resource, ResourcePool<T>& pool)
-{
-    const Handle<T> handle = pool.Add(resource);
-    if (!handle)
-        delete resource;
-
-    return handle;
+    ResourcePools::Release(handle, m_pPools->tModels);
 }
 
 const Handle<VertexFormat> ResourceManager::AddVertexFormat(VertexFormat* vf)
 {
-    return AddResource(vf, m_tVertexFormats);
+    return ResourcePools::Add(vf, m_pPools->tVertexFormats);
 }
 
 const Handle<IndexBuffer> ResourceManager::AddIndexBuffer(IndexBuffer* ib)
 {
-    return AddResource(ib, m_tIndexBuffers);
+    return ResourcePools::Add(ib, m_pPools->tIndexBuffers);
 }
 
 const Handle<VertexBuffer> ResourceManager::AddVertexBuffer(VertexBuffer* vb)
 {
-    return AddResource(vb, m_tVertexBuffers);
+    return ResourcePools::Add(vb, m_pPools->tVertexBuffers);
 }
 
 const Handle<ShaderProgram> ResourceManager::AddShaderProgram(ShaderProgram* shdProg)
 {
-    return AddResource(shdProg, m_tShaderPrograms);
+    return ResourcePools::Add(shdProg, m_pPools->tShaderPrograms);
 }
 
 const Handle<Texture> ResourceManager::AddTexture(Texture* tex)
 {
-    return AddResource(tex, m_tTextures);
+    return ResourcePools::Add(tex, m_pPools->tTextures);
 }
 
 const Handle<RenderTarget> ResourceManager::AddRenderTarget(RenderTarget* rt)
 {
-    return AddResource(rt, m_tRenderTargets);
+    return ResourcePools::Add(rt, m_pPools->tRenderTargets);
 }
 
 const Handle<ShaderInput> ResourceManager::AddShaderInput(ShaderInput* shdIn)
 {
-    return AddResource(shdIn, m_tShaderInputs);
+    return ResourcePools::Add(shdIn, m_pPools->tShaderInputs);
 }
 
 const Handle<Model> ResourceManager::AddModel(Model* mdl)
 {
-    return AddResource(mdl, m_tModels);
+    return ResourcePools::Add(mdl, m_pPools->tModels);
 }

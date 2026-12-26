@@ -11,6 +11,7 @@ Entries describe the state **at the time they were written**. Where a later entr
 | 2026-12-15 | [Split the repository into engine and client](2026-12-15-repo-split.md) | local Qwen model |
 | 2026-12-20 | [Reorganize the engine folders](2026-12-20-engine-reorganization.md) | local Qwen model, Claude |
 | 2026-12-20 | [Architecture document, journal and agent rules](2026-12-20-ai-docs.md) | Claude |
+| 2026-12-26 | [Typed resource handles](2026-12-26-resource-handles.md) | Claude |
 
 ## Adding an entry
 

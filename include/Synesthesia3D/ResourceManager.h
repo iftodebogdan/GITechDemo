@@ -2,7 +2,6 @@
 
 #include <Synesthesia3D/ResourceData.h>
 #include <Synesthesia3D/Handle.h>
-#include <Synesthesia3D/utils/ResourcePool.h>
 
 namespace Synesthesia3D
 {
@@ -435,6 +434,8 @@ namespace Synesthesia3D
          * @see CreateVertexFormat()
          */
                 SYNESTHESIA3D_DLL           void            ReleaseVertexFormat(const Handle<VertexFormat>& handle);
+
+        /** @overload */
                 SYNESTHESIA3D_DLL           void            ReleaseVertexFormat(Handle<VertexFormat>& handle);
                 
         /**
@@ -445,6 +446,8 @@ namespace Synesthesia3D
          * @see CreateIndexBuffer()
          */
                 SYNESTHESIA3D_DLL           void            ReleaseIndexBuffer(const Handle<IndexBuffer>& handle);
+
+        /** @overload */
                 SYNESTHESIA3D_DLL           void            ReleaseIndexBuffer(Handle<IndexBuffer>& handle);
                 
         /**
@@ -455,6 +458,8 @@ namespace Synesthesia3D
          * @see CreateVertexBuffer()
          */
                 SYNESTHESIA3D_DLL           void            ReleaseVertexBuffer(const Handle<VertexBuffer>& handle);
+
+        /** @overload */
                 SYNESTHESIA3D_DLL           void            ReleaseVertexBuffer(Handle<VertexBuffer>& handle);
                 
         /**
@@ -465,6 +470,8 @@ namespace Synesthesia3D
          * @see CreateShaderInput()
          */
                 SYNESTHESIA3D_DLL           void            ReleaseShaderInput(const Handle<ShaderInput>& handle);
+
+        /** @overload */
                 SYNESTHESIA3D_DLL           void            ReleaseShaderInput(Handle<ShaderInput>& handle);
                 
         /**
@@ -475,6 +482,8 @@ namespace Synesthesia3D
          * @see CreateShaderProgram()
          */
                 SYNESTHESIA3D_DLL           void            ReleaseShaderProgram(const Handle<ShaderProgram>& handle);
+
+        /** @overload */
                 SYNESTHESIA3D_DLL           void            ReleaseShaderProgram(Handle<ShaderProgram>& handle);
 
         /**
@@ -485,28 +494,34 @@ namespace Synesthesia3D
          * @see CreateTexture()
          */
                 SYNESTHESIA3D_DLL           void            ReleaseTexture(const Handle<Texture>& handle);
+
+        /** @overload */
                 SYNESTHESIA3D_DLL           void            ReleaseTexture(Handle<Texture>& handle);
                 
         /**
-         * @brief   Destroys a render target.
+         * @brief   Destroys a render target, together with its color and depth textures.
          *
          * @param[in]   handle  Handle of the resource. If it is not const, it is set to @ref NullHandle.
          *
          * @see CreateRenderTarget()
          */
                 SYNESTHESIA3D_DLL           void            ReleaseRenderTarget(const Handle<RenderTarget>& handle);
+
+        /** @overload */
                 SYNESTHESIA3D_DLL           void            ReleaseRenderTarget(Handle<RenderTarget>& handle);
                 
         /**
          * @brief   Destroys a model.
-         * @note    Destroying a model will also destroy underlying resource such as vertex buffers,
-         *          vertex formats, index buffers and textures.
+         * @note    Destroying a model will also destroy its vertex buffers, vertex formats and
+         *          index buffers. Its textures belong to whoever created them.
          *
          * @param[in]   handle  Handle of the resource. If it is not const, it is set to @ref NullHandle.
          *
          * @see CreateModel()
          */
                 SYNESTHESIA3D_DLL           void            ReleaseModel(const Handle<Model>& handle);
+
+        /** @overload */
                 SYNESTHESIA3D_DLL           void            ReleaseModel(Handle<Model>& handle);
                 
     protected:
@@ -534,37 +549,10 @@ namespace Synesthesia3D
         const Handle<ShaderInput> AddShaderInput(ShaderInput* shdIn);         /**< @brief Adds a shader input to the corresponding pool and returns its handle. */
         const Handle<Model> AddModel(Model* mdl);                             /**< @brief Adds a model to the corresponding pool and returns its handle. */
 
-        ResourcePool<VertexFormat>      m_tVertexFormats;       /**< @brief The vertex formats created by the resource manager. */
-        ResourcePool<IndexBuffer>       m_tIndexBuffers;        /**< @brief The index buffers created by the resource manager. */
-        ResourcePool<VertexBuffer>      m_tVertexBuffers;       /**< @brief The vertex buffers created by the resource manager. */
-        ResourcePool<ShaderInput>       m_tShaderInputs;        /**< @brief The shader inputs created by the resource manager. */
-        ResourcePool<ShaderProgram>     m_tShaderPrograms;      /**< @brief The shader programs created by the resource manager. */
-        ResourcePool<Texture>           m_tTextures;            /**< @brief The textures created by the resource manager. */
-        ResourcePool<RenderTarget>      m_tRenderTargets;       /**< @brief The render targets created by the resource manager. */
-        ResourcePool<Model>             m_tModels;              /**< @brief The models created by the resource manager. */
-
         friend class Renderer;
 
     private:
-        template <typename T>
-        static const Handle<T> AddResource(T* const resource, ResourcePool<T>& pool);
-
-        template <typename T>
-        static void ReleaseResource(const Handle<T>& handle, ResourcePool<T>& pool);
-
-        template <typename T>
-        static void ReleaseResource(Handle<T>& handle, ResourcePool<T>& pool);
-
-        template <typename T>
-        static void ReleaseResources(ResourcePool<T>& pool);
-
-        template <typename T>
-        static void BindResources(const ResourcePool<T>& pool);
-
-        template <typename T>
-        static void UnbindResources(const ResourcePool<T>& pool);
-
-        template <typename T>
-        static const Handle<T> FindByName(const char* pathToFile, const bool strict, const ResourcePool<T>& pool);
+        struct ResourcePools;
+        ResourcePools* const m_pPools;  /**< @brief The resources created by the resource manager. */
     };
 }

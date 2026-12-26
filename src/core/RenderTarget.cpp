@@ -233,11 +233,13 @@ RenderTarget::~RenderTarget()
 {
     Unbind();
 
-    if (m_pColorBuffer)
-        delete[] m_pColorBuffer;
+    ResourceManager* const resMan = Renderer::GetInstance()->GetResourceManager();
+    for (unsigned int i = 0; i < m_nTargetCount; i++)
+        resMan->ReleaseTexture(m_hColorBuffer[i]);
+    resMan->ReleaseTexture(m_hDepthBuffer);
 
-    if (m_hColorBuffer)
-        delete[] m_hColorBuffer;
+    delete[] m_pColorBuffer;
+    delete[] m_hColorBuffer;
 }
 
 void RenderTarget::Bind()
