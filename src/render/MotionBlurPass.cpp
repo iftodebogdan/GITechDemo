@@ -8,8 +8,8 @@
 #include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
-#include <SynesthesiaCore/app/Framework.h>
-using namespace SynesthesiaCore;
+#include <SynesthesiaFramework/app/AppWindow.h>
+using namespace SynesthesiaFramework;
 
 #include "MotionBlurPass.h"
 using namespace GITechDemoApp;
@@ -25,7 +25,7 @@ MotionBlurPass::~MotionBlurPass()
 
 void MotionBlurPass::Update(const float fDeltaTime)
 {
-    Framework* const pFW = Framework::GetInstance();
+    AppWindow* const pWindow = AppWindow::GetInstance();
 
     HLSL::MotionBlurParams->Intensity = RenderConfig::PostProcessing::MotionBlur::Intensity;
     HLSL::MotionBlurParams->NumSamples = RenderConfig::PostProcessing::MotionBlur::NumSamples;

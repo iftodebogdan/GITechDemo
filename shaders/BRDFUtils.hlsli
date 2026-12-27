@@ -1,7 +1,7 @@
 #ifndef BRDFUTILS_HLSLI_
 #define BRDFUTILS_HLSLI_
 
-#include "SynesthesiaCore/Common.hlsli"
+#include "SynesthesiaFramework/Common.hlsli"
 #include "Utils.hlsli"
 
 TEXTURE_CUBE_RESOURCE(BRDF_IrradianceMap);   // Irradiance map for Cook-Torrance BRDF

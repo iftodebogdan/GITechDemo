@@ -1,9 +1,9 @@
 #pragma once
 
-#include <SynesthesiaCore/app/App.h>
-#include <SynesthesiaCore/modules/ImGuiModule.h>
-#include <SynesthesiaCore/modules/ProfilerModule.h>
-using namespace SynesthesiaCore;
+#include <SynesthesiaFramework/app/App.h>
+#include <SynesthesiaFramework/modules/ImGuiModule.h>
+#include <SynesthesiaFramework/modules/ProfilerModule.h>
+using namespace SynesthesiaFramework;
 
 #include "modules/GITDCameraModule.h"
 

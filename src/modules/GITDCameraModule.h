@@ -1,9 +1,9 @@
 #pragma once
 
-#include <SynesthesiaCore/modules/FlyCameraModule.h>
-#include <SynesthesiaCore/utils/PerlinNoise.h>
+#include <SynesthesiaFramework/modules/FlyCameraModule.h>
+#include <SynesthesiaFramework/utils/PerlinNoise.h>
 
-namespace SynesthesiaCore
+namespace SynesthesiaFramework
 {
     class ImGuiModule;
 }
@@ -12,10 +12,10 @@ namespace GITechDemoApp
 {
     // The demo's camera. It leaves the user's input to the UI while that has the focus,
     // and flies through the scene by itself after the user has been idle for a while.
-    class GITDCameraModule : public SynesthesiaCore::FlyCameraModule
+    class GITDCameraModule : public SynesthesiaFramework::FlyCameraModule
     {
     public:
-        GITDCameraModule(SynesthesiaCore::App& app, const SynesthesiaCore::ImGuiModule& imgui);
+        GITDCameraModule(SynesthesiaFramework::App& app, const SynesthesiaFramework::ImGuiModule& imgui);
 
     protected:
         bool Init() override;
@@ -25,9 +25,9 @@ namespace GITechDemoApp
     private:
         void Animate(const float fDeltaTime);
 
-        const SynesthesiaCore::ImGuiModule& m_rImGui;
+        const SynesthesiaFramework::ImGuiModule& m_rImGui;
 
-        SynesthesiaCore::Perlin m_tNoise;
+        SynesthesiaFramework::Perlin m_tNoise;
         float m_fIdleTime;
         float m_fAnimationTime;
     };

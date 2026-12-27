@@ -1,7 +1,7 @@
 #ifndef UTILS_HLSLI
 #define UTILS_HLSLI
 
-#include "SynesthesiaCore/Common.hlsli"
+#include "SynesthesiaFramework/Common.hlsli"
 #include "CSMUtils.hlsli"
 
 CBUFFER_RESOURCE(Frame,

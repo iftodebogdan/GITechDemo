@@ -8,8 +8,8 @@
 #include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
-#include <SynesthesiaCore/app/Framework.h>
-using namespace SynesthesiaCore;
+#include <SynesthesiaFramework/app/AppWindow.h>
+using namespace SynesthesiaFramework;
 
 #include "HDRToneMappingPass.h"
 using namespace GITechDemoApp;
@@ -33,7 +33,7 @@ void HDRToneMappingPass::Update(const float fDeltaTime)
     if (!ResourceMgr)
         return;
 
-    Framework* const pFW = Framework::GetInstance();
+    AppWindow* const pWindow = AppWindow::GetInstance();
 
     ResourceMgr->GetTexture(AverageLuminanceBuffer[0]->GetRenderTarget()->GetColorBuffer(0))->SetFilter(SF_MIN_MAG_POINT_MIP_NONE);
     ResourceMgr->GetTexture(AverageLuminanceBuffer[1]->GetRenderTarget()->GetColorBuffer(0))->SetFilter(SF_MIN_MAG_POINT_MIP_NONE);

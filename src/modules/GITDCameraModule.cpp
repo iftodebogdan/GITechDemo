@@ -1,7 +1,7 @@
 #include "stdafx.h"
 
-#include <SynesthesiaCore/modules/ImGuiModule.h>
-using namespace SynesthesiaCore;
+#include <SynesthesiaFramework/modules/ImGuiModule.h>
+using namespace SynesthesiaFramework;
 
 #include "modules/GITDCameraModule.h"
 #include "AppResources.h"

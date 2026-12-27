@@ -16,7 +16,7 @@ using namespace GITechDemoApp;
 using namespace Synesthesia3D;
 
 // The macros for creating render resources and artist parameters
-#include <SynesthesiaCore/render/ResourceDefinitions.h>
+#include <SynesthesiaFramework/render/ResourceDefinitions.h>
 
 #define CREATE_PBR_MATERIAL(Name, FolderPath) PBRMaterial Name(FolderPath)
 

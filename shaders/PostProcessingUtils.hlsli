@@ -1,7 +1,7 @@
 #ifndef POSTPROCESSINGUTILS_HLSLI
 #define POSTPROCESSINGUTILS_HLSLI
 
-#include "SynesthesiaCore/Common.hlsli"
+#include "SynesthesiaFramework/Common.hlsli"
 
 TEXTURE_2D_RESOURCE(PostProcessing_DitherMap);   // PostProcessingUtils::InterleavedGridSize x PostProcessingUtils::InterleavedGridSize texture containing sample offsets
 

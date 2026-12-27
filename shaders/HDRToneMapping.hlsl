@@ -1,4 +1,4 @@
-#include "SynesthesiaCore/Common.hlsli"
+#include "SynesthesiaFramework/Common.hlsli"
 #include "Utils.hlsli"
 #include "PostProcessingUtils.hlsli"
 

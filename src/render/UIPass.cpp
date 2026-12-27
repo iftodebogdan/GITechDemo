@@ -9,11 +9,11 @@
 #include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
 
-#include <SynesthesiaCore/app/Framework.h>
-using namespace SynesthesiaCore;
+#include <SynesthesiaFramework/app/AppWindow.h>
+using namespace SynesthesiaFramework;
 
 #include "UIPass.h"
-#include <SynesthesiaCore/app/App.h>
+#include <SynesthesiaFramework/app/App.h>
 #include "AppResources.h"
 #include "GITechDemo.h"
 #include "FrameworkTypes.h"
@@ -131,7 +131,7 @@ void UIPass::AddParameterInWindow(ArtistParameter* const param) const
 
 void UIPass::SetupUI()
 {
-    Framework* const pFW = Framework::GetInstance();
+    AppWindow* const pWindow = AppWindow::GetInstance();
     ImGuiIO& io = ImGui::GetIO();
     const ImGuiStyle& style = ImGui::GetStyle();
 
@@ -158,9 +158,9 @@ void UIPass::SetupUI()
             ImGui::EndMenu();
         }
 
-        bool pauseUpdate = pFW->IsUpdatePaused();
+        bool pauseUpdate = pWindow->IsUpdatePaused();
         ImGui::MenuItem(pauseUpdate ? "Unpause update" : "Pause update", nullptr, &pauseUpdate);
-        pFW->PauseUpdate(pauseUpdate);
+        pWindow->PauseUpdate(pauseUpdate);
 
         ProfilerModule& profiler = ((GITechDemo*)AppMain)->GetProfiler();
         bool showProfiler = profiler.IsVisible();
@@ -186,7 +186,7 @@ void UIPass::SetupUI()
         }
 
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.f);
-        string title = string(Renderer::GetInstance()->GetAPIName()) + " | " + pFW->GetWindowTitle();
+        string title = string(Renderer::GetInstance()->GetAPIName()) + " | " + pWindow->GetWindowTitle();
         ImGui::SetCursorPosX(ImGui::GetWindowWidth() - ImGui::CalcTextSize(title.c_str()).x - style.WindowPadding.x);
         ImGui::TextDisabled(title.c_str());
         ImGui::PopStyleVar();
@@ -202,7 +202,7 @@ void UIPass::SetupUI()
             ImGui::PopTextWrapPos();
             ImGui::Separator();
 
-            if (ImGui::Button("Yes", ImVec2(BUTTON_WIDTH, 0))) { pFW->Quit(); }
+            if (ImGui::Button("Yes", ImVec2(BUTTON_WIDTH, 0))) { pWindow->Quit(); }
             ImGui::SameLine();
             if (ImGui::Button("No", ImVec2(BUTTON_WIDTH, 0))) { ImGui::CloseCurrentPopup(); }
             ImGui::EndPopup();

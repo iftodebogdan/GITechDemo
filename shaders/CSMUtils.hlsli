@@ -1,7 +1,7 @@
 #ifndef CSMUTILS_HLSLI
 #define CSMUTILS_HLSLI
 
-#include "SynesthesiaCore/Common.hlsli"
+#include "SynesthesiaFramework/Common.hlsli"
 
 struct CSM
 {

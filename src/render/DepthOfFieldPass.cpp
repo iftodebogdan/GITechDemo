@@ -8,8 +8,8 @@
 #include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
 
-#include <SynesthesiaCore/app/Framework.h>
-using namespace SynesthesiaCore;
+#include <SynesthesiaFramework/app/AppWindow.h>
+using namespace SynesthesiaFramework;
 
 #include "DepthOfFieldPass.h"
 using namespace GITechDemoApp;
@@ -92,7 +92,7 @@ void DepthOfFieldPass::AutofocusPass()
     if (!RenderConfig::PostProcessing::DepthOfField::Autofocus)
         return;
 
-    Framework* const pFW = Framework::GetInstance();
+    AppWindow* const pWindow = AppWindow::GetInstance();
 
     PUSH_PROFILE_MARKER("Autofocus pass");
 

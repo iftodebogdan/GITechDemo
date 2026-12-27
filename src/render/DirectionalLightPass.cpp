@@ -6,7 +6,7 @@
 #include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
 
-#include <SynesthesiaCore/utils/Poisson.h>
+#include <SynesthesiaFramework/utils/Poisson.h>
 
 #include "DirectionalLightPass.h"
 using namespace GITechDemoApp;
@@ -25,14 +25,14 @@ DirectionalLightPass::~DirectionalLightPass()
 void DirectionalLightPass::AllocateResources()
 {
     // Generate Poisson-disk sampling pattern
-    std::vector<SynesthesiaCore::sPoint> poisson;
+    std::vector<SynesthesiaFramework::sPoint> poisson;
     float minDist = sqrt((float)HLSL::Utils::PoissonDiskSampleCount) / (float)HLSL::Utils::PoissonDiskSampleCount * 0.8f;
     float oneOverMinDist = 1.f / minDist;
     const float sqrt2 = sqrt(2.f);
     do
     {
         poisson =
-            SynesthesiaCore::GeneratePoissonPoints(
+            SynesthesiaFramework::GeneratePoissonPoints(
                 minDist,
                 30,
                 HLSL::Utils::PoissonDiskSampleCount
