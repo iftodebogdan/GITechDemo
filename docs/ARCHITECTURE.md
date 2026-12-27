@@ -34,7 +34,7 @@ framework/       window, main loop, loading, resources, pass tree, modules      
 Synesthesia3D    thin abstraction over Direct3D 9                                     framework/external/Synesthesia3D/docs/ARCHITECTURE.md
 ```
 
-This document covers only the first layer. Startup, the main loop, how resources load, how shader constants become C++ variables and how render passes run are in the [framework's document](../framework/docs/ARCHITECTURE.md).
+This document covers only the first layer. Startup, the main loop, how resources load, how shader constants become C++ variables and how render passes run are in the [framework's document](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md).
 
 GITechDemo's code is in the namespace `GITechDemoApp`. `src/FrameworkTypes.h` brings the framework's resource and pass classes into it, where they take precedence over the engine's classes of the same name.
 
@@ -49,7 +49,7 @@ src/platform/windows/     resource script, icon
 shaders/                  the application's shaders
 assets/                   source models and textures, and the scripts that compile them
 scripts/                  release builds and asset builds
-framework/                the application framework, with the engine as a submodule
+framework/                SynesthesiaFramework (git submodule), which contains the engine as its own submodule
 docs/                     this document, known issues, AI work journal
 build/                    generated, ignored by git
 ```

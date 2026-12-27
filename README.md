@@ -22,7 +22,7 @@ GITechDemo is a global illumination technical demo application developed using a
 - Fast approximate anti-aliasing (FXAA)
 - Film grain
 
-Its purpose is to provide a testbed for accelerating the research, development and assessment of various rendering techniques for educational purposes or as proof of concept. It also serves as a showcase for the underlying proprietary graphics engine, Synesthesia3D, and aids in its continued development by exposing missing features or various bugs.
+Its purpose is to provide a testbed for accelerating the research, development and assessment of various rendering techniques for educational purposes or as proof of concept. It also serves as a showcase for the underlying proprietary graphics engine, [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D), and aids in its continued development by exposing missing features or various bugs.
 
 ### Getting started
 ###### Hardware requirements
@@ -34,13 +34,13 @@ You will need Visual Studio 2022 (or a newer version with the v143 platform tool
 To compile the assets and run the application, you will also need the [DirectX End-User Runtimes (June 2010)](https://www.microsoft.com/en-us/download/confirmation.aspx?id=8109) and the [Visual C++ 2005 and 2013 redistributables](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) for the platform you are building.
 
 ###### Compiling from source code guide
-The engine is a git submodule, so clone the repository together with its submodules:
+The application framework and the engine are git submodules, so clone the repository together with them:
 
 ```
-git clone --recursive https://github.com/iftodebogdan/GITechDemoClient.git
+git clone --recursive --filter=blob:none https://github.com/iftodebogdan/GITechDemo.git
 ```
 
-If you already have a clone without them, run `git submodule update --init` inside it.
+The filter leaves out the files of older versions until you need them. Without it, the download is about three times as large. If you already have a clone without the submodules, run `git submodule update --init --recursive` inside it.
 
 Open "GITechDemo.sln", choose a configuration ('Debug', 'Profile' or 'Release') and a platform ('Windows_x86' or 'Windows_x64') and press F5. Alternatively, build it from a Developer Command Prompt:
 
@@ -60,11 +60,12 @@ As an alternative to creating your own binaries from the latest code base, you c
 
 ### Documentation
 - [Architecture](docs/ARCHITECTURE.md): how the application is put together and how to extend it
-- [Framework](framework/README.md): the reusable part, for starting an application of your own
+- [SynesthesiaFramework](https://github.com/iftodebogdan/SynesthesiaFramework): the reusable part, for starting an application of your own
+- [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D): the rendering engine
 - [Known issues](docs/KNOWN_ISSUES.md)
 - [AI work journal](docs/ai/journal/README.md)
 
 ### License
 Copyright (C) Iftode Bogdan-Marius
 
-GITechDemo is licensed under the [GNU General Public License, version 3](LICENSE) or later. Third party libraries in "framework/external" and "framework/tools" are covered by their own licenses.
+GITechDemo is licensed under the [GNU General Public License, version 3](LICENSE) or later, and so are the framework and the engine. The third party libraries in their repositories are covered by their own licenses.

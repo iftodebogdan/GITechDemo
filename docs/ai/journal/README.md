@@ -1,6 +1,6 @@
 # AI work journal
 
-A record of the large or complex work done in this repository by AI agents: one file per such task, oldest first. It holds decisions and lessons, not command logs. How things work now is in the architecture documents of [GITechDemo](../../ARCHITECTURE.md) and the [framework](../../../framework/docs/ARCHITECTURE.md).
+A record of the large or complex work done in this repository by AI agents: one file per such task, oldest first. It holds decisions and lessons, not command logs. How things work now is in the architecture documents of [GITechDemo](../../ARCHITECTURE.md) and the [framework](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md).
 
 Entries describe the state **at the time they were written**. Where a later entry disagrees with an earlier one, the later one wins.
 
@@ -10,12 +10,13 @@ Entries describe the state **at the time they were written**. Where a later entr
 |---|---|---|
 | 2026-12-23 | [Reorganize the client and extract the framework](2026-12-23-framework.md) | Claude |
 | 2026-12-27 | [Replace gainput and the Win32 window code with SDL3](2026-12-27-sdl3.md) | Claude |
+| 2026-12-27 | [Give the engine and the framework their own repositories](2026-12-27-three-repositories.md) | Claude |
 
 ## Adding an entry
 
 Most tasks do not get one. Write an entry only for large or complex work, such as a restructuring or a new subsystem, where the reasoning would help a later agent. Builds, checks, commits and small fixes do not qualify; when in doubt, leave it out.
 
-Create `YYYY-MM-DD-short-slug.md` in this folder and add a row at the bottom of the table. Keep user names, email addresses and machine-specific paths out.
+Create `YYYY-MM-DD-short-slug.md` in this folder and add a row at the bottom of the table. Keep user names, email addresses and machine-specific paths out: this repository is public.
 
 ```markdown
 # <Title>

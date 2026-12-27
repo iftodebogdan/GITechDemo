@@ -1,25 +1,25 @@
 # Instructions for AI agents
 
-GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built from three layers:
+GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built from three layers, each in a repository of its own:
 
 | Layer | Folder | Its own rules |
 |---|---|---|
 | the application | `src/`, `shaders/`, `assets/`, `scripts/` | this file |
-| the application framework | `framework/`, meant to become its own repository | [framework/AGENTS.md](framework/AGENTS.md) |
-| the Synesthesia3D engine | `framework/external/Synesthesia3D/`, a git submodule | its own `AGENTS.md` |
+| the application framework, [SynesthesiaFramework](https://github.com/iftodebogdan/SynesthesiaFramework) | `framework/`, a git submodule | `framework/AGENTS.md` |
+| the engine, [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D) | `framework/external/Synesthesia3D/`, a submodule of the framework | its own `AGENTS.md` |
 
 ## Start here
 
 1. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before reading sources: sections 1 to 3, then those your task touches.
-2. If the task touches `framework/`, read its [architecture document](framework/docs/ARCHITECTURE.md) too. Startup, the main loop, resources, shader constants and render passes are explained there.
+2. If the task touches `framework/`, read its architecture document (`framework/docs/ARCHITECTURE.md`) too. Startup, the main loop, resources, shader constants and render passes are explained there.
 3. For why things are the way they are, see the [work journal](docs/ai/journal/README.md).
 
 ## Keep the records current
 
 - **Update the architecture document of the layer you change, in the same change**, whenever files, structure, build settings or behaviour change. If it disagrees with the code, the code wins: fix the document.
-- Known defects are in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) and [framework/docs/KNOWN_ISSUES.md](framework/docs/KNOWN_ISSUES.md). Delete an entry when you fix it; add defects you find and do not fix.
+- Known defects are in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md). The framework and the engine have their own lists. Delete an entry when you fix it; add defects you find and do not fix.
 - Journal entries are the **exception**, not the norm: add one (template in `docs/ai/journal/README.md`) only for a large or complex task. Not for builds, checks, commits or small fixes.
-- No user names, email addresses or machine-specific paths in documents.
+- This repository is public. No user names, email addresses or machine-specific paths in documents.
 
 ## Rules
 
@@ -43,6 +43,14 @@ MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release> -p:Platfo
 - Build configurations one after another, not at the same time: each one's post-build step writes the same tools and assets.
 - A change to project files, headers or folders needs all three configurations on both platforms. A change in `framework/` also needs a build of `framework/samples/HelloShader/HelloShader.sln`, which is not part of `GITechDemo.sln`.
 - There are no automated tests. A change in behaviour is verified by running the application.
+
+## Changes in more than one repository
+
+- GITechDemo pins a commit of the framework, and the framework pins a commit of the engine. A change in a lower layer only arrives here when the pins are moved.
+- Commit and push from the bottom up: engine, framework, GITechDemo. A pinned commit has to be on GitHub before the commit that pins it.
+- Never rewrite published history in any of the three, because a pinned commit must not disappear.
+- After switching to another commit, run `git submodule update --init --recursive`.
+- Links from one repository to another are full GitHub links. Relative ones do not work across submodules there.
 
 ## Git
 
