@@ -9,6 +9,7 @@ Entries describe the state **at the time they were written**. Where a later entr
 | Date | Entry | Agent |
 |---|---|---|
 | 2026-12-23 | [Reorganize the client and extract the framework](2026-12-23-framework.md) | Claude |
+| 2026-12-27 | [Replace gainput and the Win32 window code with SDL3](2026-12-27-sdl3.md) | Claude |
 
 ## Adding an entry
 

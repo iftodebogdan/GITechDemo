@@ -33,6 +33,7 @@ static void OnChangeActiveRenderTarget(SynesthesiaCore::RenderTarget* const pNew
 
 GITechDemo::GITechDemo()
 {
+    StartupSettings::WindowTitle = "GITechDemo";
     StartupSettings::ShowConsole = true;
     StartupSettings::KeepDisplayAwake = true;
     StartupSettings::ShowBuildInfo = true;

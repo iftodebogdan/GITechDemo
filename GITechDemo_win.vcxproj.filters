@@ -26,9 +26,6 @@
     <ClInclude Include="src\targetver.h">
       <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="src\platform\windows\Resource.h">
-      <Filter>src\platform\windows</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="src\platform\windows\GITechDemo.rc">

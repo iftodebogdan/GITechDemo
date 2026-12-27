@@ -45,7 +45,7 @@ src/                      application class, precompiled header
 src/modules/              GITDCameraModule
 src/render/               RenderScheme (the pipeline) and every render pass
 src/resources/            render resources, settings, artist parameters, PBRMaterial
-src/platform/windows/     resource script, resource IDs, icon
+src/platform/windows/     resource script, icon
 shaders/                  the application's shaders
 assets/                   source models and textures, and the scripts that compile them
 scripts/                  release builds and asset builds
@@ -62,7 +62,7 @@ At the root: `GITechDemo.sln`, `GITechDemo_win.vcxproj` (settings and Windows fi
 
 | Function | Does |
 |---|---|
-| constructor | turns on the framework's `StartupSettings`: the loading console, keeping the display awake, and the build information in the title |
+| constructor | sets the framework's `StartupSettings`: the title, and turns on the loading console, keeping the display awake, and the build information in the title |
 | `OnInit()` | registers the render target callback (section 7), gives the profiler the root pass |
 | `OnLoadResources()` | `RenderScheme::AllocateResources()` |
 | `OnUpdate()` | animates the light, then computes the matrices and depth constants used by most shaders |
