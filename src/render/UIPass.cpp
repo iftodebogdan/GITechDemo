@@ -67,7 +67,7 @@ UIPass::~UIPass()
 
 void UIPass::Update(const float fDeltaTime)
 {
-    GITechDemo& app = *(GITechDemo*)AppMain;
+    GITechDemo& app = *(GITechDemo*)App::GetInstance();
     ImGuiModule& imgui = app.GetImGui();
 
     m_fAlpha += (imgui.HasFocus() ? ALPHA_PER_SECOND : -ALPHA_PER_SECOND) * Time::GetRealDeltaTime();
@@ -82,7 +82,7 @@ void UIPass::Update(const float fDeltaTime)
 
 void UIPass::Draw()
 {
-    ((GITechDemo*)AppMain)->GetImGui().DrawUI();
+    ((GITechDemo*)App::GetInstance())->GetImGui().DrawUI();
 }
 
 void UIPass::AddParameterInWindow(ArtistParameter* const param) const
@@ -105,12 +105,13 @@ void UIPass::AddParameterInWindow(ArtistParameter* const param) const
 
     case ArtistParameter::ArtistParameterDataType::APDT_DROPDOWN:
     {
+        App* const app = App::GetInstance();
         int dropdownItemCount = 0;
-        while (param->GetParameterAsDropdownFncPtr()(AppMain, dropdownItemCount, nullptr)) // maybe limit this to something sensible?
+        while (param->GetParameterAsDropdownFncPtr()(app, dropdownItemCount, nullptr)) // maybe limit this to something sensible?
         {
             dropdownItemCount++;
         };
-        ImGui::Combo(param->GetName().c_str(), &param->GetDropdownIndex(), param->GetParameterAsDropdownFncPtr(), AppMain, dropdownItemCount);
+        ImGui::Combo(param->GetName().c_str(), &param->GetDropdownIndex(), param->GetParameterAsDropdownFncPtr(), app, dropdownItemCount);
         break;
     }
 
@@ -131,6 +132,7 @@ void UIPass::AddParameterInWindow(ArtistParameter* const param) const
 
 void UIPass::SetupUI()
 {
+    GITechDemo& app = *(GITechDemo*)App::GetInstance();
     AppWindow* const pWindow = AppWindow::GetInstance();
     ImGuiIO& io = ImGui::GetIO();
     const ImGuiStyle& style = ImGui::GetStyle();
@@ -162,7 +164,7 @@ void UIPass::SetupUI()
         ImGui::MenuItem(pauseUpdate ? "Unpause update" : "Pause update", nullptr, &pauseUpdate);
         pWindow->PauseUpdate(pauseUpdate);
 
-        ProfilerModule& profiler = ((GITechDemo*)AppMain)->GetProfiler();
+        ProfilerModule& profiler = app.GetProfiler();
         bool showProfiler = profiler.IsVisible();
         ImGui::MenuItem(showProfiler ? "Hide profiler" : "Show profiler", "Debug/Profile only", &showProfiler, ENABLE_PROFILE_MARKERS);
         profiler.SetVisible(showProfiler);
@@ -356,7 +358,7 @@ void UIPass::SetupUI()
                     ImVec4(m_bChannelMask[0] ? 1.f : 0.f, m_bChannelMask[1] ? 1.f : 0.f, m_bChannelMask[2] ? 1.f : 0.f, 1.f), ImVec4(1, 0, 0, 1));
                 const ImVec2 imgPos = ImGui::GetItemRectMin();
 
-                if (ImGui::IsItemHovered() && ((GITechDemo*)AppMain)->GetImGui().HasFocus())
+                if (ImGui::IsItemHovered() && app.GetImGui().HasFocus())
                 {
                     ImGui::BeginTooltip();
                     float focus_sz = 32.0f;

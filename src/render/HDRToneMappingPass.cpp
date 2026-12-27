@@ -50,7 +50,7 @@ void HDRToneMappingPass::Update(const float fDeltaTime)
     ColorCorrectionTexture.GetTexture()->SetAddressingMode(SAM_CLAMP);
     ColorCorrectionTexture.GetTexture()->SetSRGBEnabled(RenderConfig::PostProcessing::ColorCorrection::sRGBColorCorrectionTexture);
 
-    SWAP_RENDER_TARGET_HANDLES(AdaptedLuminance[0], AdaptedLuminance[1]);
+    std::swap(AdaptedLuminance[0], AdaptedLuminance[1]);
 
     HLSL::HDRToneMappingParams->FrameTime = gmtl::Math::clamp(Time::GetRealDeltaTime(), 0.f, 1.f / RenderConfig::PostProcessing::ToneMapping::AutoExposureSpeed);
 

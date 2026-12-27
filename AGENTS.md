@@ -23,7 +23,7 @@ GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built f
 
 ## Rules
 
-- **Do not change the engine without asking**, and do not work around its problems in this repository either. If something needs an engine change, bring it up.
+- **Do not work around problems of the engine or the framework in this repository.** Change them there when a clean solution needs that, and ask first if the change is large or touches their public API.
 - Rendering techniques, the pipeline and the user interface's content belong to the application. What a second application would also need belongs to the framework, which must not know about GITechDemo.
 
 ## Conventions

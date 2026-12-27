@@ -15,7 +15,7 @@
 using namespace GITechDemoApp;
 using namespace Synesthesia3D;
 
-// The macros for creating render resources and artist parameters
+// The macros for creating render resources
 #include <SynesthesiaFramework/render/ResourceDefinitions.h>
 
 #define CREATE_PBR_MATERIAL(Name, FolderPath) PBRMaterial Name(FolderPath)
@@ -211,8 +211,8 @@ namespace GITechDemoApp
     // Models   //
     //////////////
 
-    CREATE_MODEL_OBJECT(SponzaScene,    "models/sponza/sponza.s3dmdl");
-    CREATE_MODEL_OBJECT(SphereModel,    "models/pbr-test/sphere.s3dmdl");
+    SYN_DEFINE_MODEL(SponzaScene,    "models/sponza/sponza.s3dmdl");
+    SYN_DEFINE_MODEL(SphereModel,    "models/pbr-test/sphere.s3dmdl");
 
     //------------------------------------------------------
 
@@ -222,34 +222,34 @@ namespace GITechDemoApp
     // Shaders  //
     //////////////
 
-    CREATE_SHADER_OBJECT(DirectionalLightVolumeShader,      "shaders/DirectionalLightVolume.hlsl");
-    CREATE_SHADER_OBJECT(RSMUpscaleShader,                  "shaders/RSMUpscale.hlsl");
-    CREATE_SHADER_OBJECT(RSMApplyShader,                    "shaders/RSMApply.hlsl");
-    CREATE_SHADER_OBJECT(ScreenSpaceReflectionShader,       "shaders/ScreenSpaceReflection.hlsl");
-    CREATE_SHADER_OBJECT(DirectionalLightShader,            "shaders/DirectionalLight.hlsl");
-    CREATE_SHADER_OBJECT(SphericalLensFlareFeaturesShader,  "shaders/SphericalLensFlareFeatures.hlsl");
-    CREATE_SHADER_OBJECT(SsaoShader,                        "shaders/SSAO.hlsl");
-    CREATE_SHADER_OBJECT(BilateralBlurShader,               "shaders/BilateralBlur.hlsl");
-    CREATE_SHADER_OBJECT(BokehDofShader,                    "shaders/BokehDoF.hlsl");
-    CREATE_SHADER_OBJECT(FxaaShader,                        "shaders/FXAA.hlsl");
-    CREATE_SHADER_OBJECT(AnamorphicLensFlareBlurShader,     "shaders/AnamorphicLensFlareBlur.hlsl");
-    CREATE_SHADER_OBJECT(AnamorphicLensFlareFeaturesShader, "shaders/AnamorphicLensFlareFeatures.hlsl");
-    CREATE_SHADER_OBJECT(BloomShader,                       "shaders/Bloom.hlsl");
-    CREATE_SHADER_OBJECT(DownsampleShader,                  "shaders/Downsample.hlsl");
-    CREATE_SHADER_OBJECT(LumaCaptureShader,                 "shaders/LumaCapture.hlsl");
-    CREATE_SHADER_OBJECT(NearestDepthUpscaleShader,         "shaders/NearestDepthUpscale.hlsl");
-    CREATE_SHADER_OBJECT(MotionBlurShader,                  "shaders/MotionBlur.hlsl");
-    CREATE_SHADER_OBJECT(GBufferGenerationShader,           "shaders/GBufferGeneration.hlsl");
-    CREATE_SHADER_OBJECT(HDRToneMappingShader,              "shaders/HDRToneMapping.hlsl");
-    CREATE_SHADER_OBJECT(LumaAdaptShader,                   "shaders/LumaAdapt.hlsl");
-    CREATE_SHADER_OBJECT(ColorCopyShader,                   "shaders/ColorCopy.hlsl");
-    CREATE_SHADER_OBJECT(RSMCaptureShader,                  "shaders/RSMCapture.hlsl");
-    CREATE_SHADER_OBJECT(DepthPassShader,                   "shaders/DepthPass.hlsl");
-    CREATE_SHADER_OBJECT(DepthPassAlphaTestShader,          "shaders/DepthPassAlphaTest.hlsl");
-    CREATE_SHADER_OBJECT(SkyBoxShader,                      "shaders/Skybox.hlsl");
-    CREATE_SHADER_OBJECT(LensFlareApplyShader,              "shaders/LensFlareApply.hlsl");
-    CREATE_SHADER_OBJECT(DepthCopyShader,                   "shaders/DepthCopy.hlsl");
-    CREATE_SHADER_OBJECT(ASCIIEffect,                       "shaders/ASCIIEffect.hlsl");
+    SYN_DEFINE_SHADER(DirectionalLightVolumeShader,      "shaders/DirectionalLightVolume.hlsl");
+    SYN_DEFINE_SHADER(RSMUpscaleShader,                  "shaders/RSMUpscale.hlsl");
+    SYN_DEFINE_SHADER(RSMApplyShader,                    "shaders/RSMApply.hlsl");
+    SYN_DEFINE_SHADER(ScreenSpaceReflectionShader,       "shaders/ScreenSpaceReflection.hlsl");
+    SYN_DEFINE_SHADER(DirectionalLightShader,            "shaders/DirectionalLight.hlsl");
+    SYN_DEFINE_SHADER(SphericalLensFlareFeaturesShader,  "shaders/SphericalLensFlareFeatures.hlsl");
+    SYN_DEFINE_SHADER(SsaoShader,                        "shaders/SSAO.hlsl");
+    SYN_DEFINE_SHADER(BilateralBlurShader,               "shaders/BilateralBlur.hlsl");
+    SYN_DEFINE_SHADER(BokehDofShader,                    "shaders/BokehDoF.hlsl");
+    SYN_DEFINE_SHADER(FxaaShader,                        "shaders/FXAA.hlsl");
+    SYN_DEFINE_SHADER(AnamorphicLensFlareBlurShader,     "shaders/AnamorphicLensFlareBlur.hlsl");
+    SYN_DEFINE_SHADER(AnamorphicLensFlareFeaturesShader, "shaders/AnamorphicLensFlareFeatures.hlsl");
+    SYN_DEFINE_SHADER(BloomShader,                       "shaders/Bloom.hlsl");
+    SYN_DEFINE_SHADER(DownsampleShader,                  "shaders/Downsample.hlsl");
+    SYN_DEFINE_SHADER(LumaCaptureShader,                 "shaders/LumaCapture.hlsl");
+    SYN_DEFINE_SHADER(NearestDepthUpscaleShader,         "shaders/NearestDepthUpscale.hlsl");
+    SYN_DEFINE_SHADER(MotionBlurShader,                  "shaders/MotionBlur.hlsl");
+    SYN_DEFINE_SHADER(GBufferGenerationShader,           "shaders/GBufferGeneration.hlsl");
+    SYN_DEFINE_SHADER(HDRToneMappingShader,              "shaders/HDRToneMapping.hlsl");
+    SYN_DEFINE_SHADER(LumaAdaptShader,                   "shaders/LumaAdapt.hlsl");
+    SYN_DEFINE_SHADER(ColorCopyShader,                   "shaders/ColorCopy.hlsl");
+    SYN_DEFINE_SHADER(RSMCaptureShader,                  "shaders/RSMCapture.hlsl");
+    SYN_DEFINE_SHADER(DepthPassShader,                   "shaders/DepthPass.hlsl");
+    SYN_DEFINE_SHADER(DepthPassAlphaTestShader,          "shaders/DepthPassAlphaTest.hlsl");
+    SYN_DEFINE_SHADER(SkyBoxShader,                      "shaders/Skybox.hlsl");
+    SYN_DEFINE_SHADER(LensFlareApplyShader,              "shaders/LensFlareApply.hlsl");
+    SYN_DEFINE_SHADER(DepthCopyShader,                   "shaders/DepthCopy.hlsl");
+    SYN_DEFINE_SHADER(ASCIIEffect,                       "shaders/ASCIIEffect.hlsl");
 
     //------------------------------------------------------
 
@@ -288,16 +288,16 @@ namespace GITechDemoApp
     // Textures //
     //////////////
 
-    CREATE_TEXTURE_OBJECT(SkyTexture,               "textures/sky.s3dtex");
-    CREATE_TEXTURE_OBJECT(IrradianceTexture,        "textures/irradiance.s3dtex");
-    CREATE_TEXTURE_OBJECT(EnvironmentTexture,       "textures/envmap.s3dtex");
-    CREATE_TEXTURE_OBJECT(LensFlareGhostColorLUT,   "textures/LensFlareGhostColorLUT.s3dtex");
-    CREATE_TEXTURE_OBJECT(LensFlareDirtTexture,     "textures/LensFlareDirt.s3dtex");
-    CREATE_TEXTURE_OBJECT(LensFlareStarBurstTexture,"textures/LensFlareStarBurst.s3dtex");
-    CREATE_TEXTURE_OBJECT(BayerMatrix,              "textures/bayer_matrix.s3dtex");
-    CREATE_TEXTURE_OBJECT(NoiseTexture,             "textures/noise.s3dtex");
-    CREATE_TEXTURE_OBJECT(ColorCorrectionTexture,   "textures/ContrastEnhance.s3dtex");
-    CREATE_TEXTURE_OBJECT(ASCIIMap,                 "textures/ascii_map.s3dtex");
+    SYN_DEFINE_TEXTURE(SkyTexture,               "textures/sky.s3dtex");
+    SYN_DEFINE_TEXTURE(IrradianceTexture,        "textures/irradiance.s3dtex");
+    SYN_DEFINE_TEXTURE(EnvironmentTexture,       "textures/envmap.s3dtex");
+    SYN_DEFINE_TEXTURE(LensFlareGhostColorLUT,   "textures/LensFlareGhostColorLUT.s3dtex");
+    SYN_DEFINE_TEXTURE(LensFlareDirtTexture,     "textures/LensFlareDirt.s3dtex");
+    SYN_DEFINE_TEXTURE(LensFlareStarBurstTexture,"textures/LensFlareStarBurst.s3dtex");
+    SYN_DEFINE_TEXTURE(BayerMatrix,              "textures/bayer_matrix.s3dtex");
+    SYN_DEFINE_TEXTURE(NoiseTexture,             "textures/noise.s3dtex");
+    SYN_DEFINE_TEXTURE(ColorCorrectionTexture,   "textures/ContrastEnhance.s3dtex");
+    SYN_DEFINE_TEXTURE(ASCIIMap,                 "textures/ascii_map.s3dtex");
 
     //------------------------------------------------------
 
@@ -313,85 +313,85 @@ namespace GITechDemoApp
     //  RT2:    G16R16 with material type (dielectric/metallic) in R and roughness in G (Cook-Torrance only)
     //  RT3:    G16R16F with vertex normals, which are innately low frequency, required to reduce noise from indirect lighting
     //  DS:     INTZ (for sampling as a regular texture later)
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(GBuffer, PF_A8R8G8B8, PF_G16R16F, PF_G16R16, PF_G16R16F, 1.f, 1.f, PF_INTZ);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(GBuffer, PF_A8R8G8B8, PF_G16R16F, PF_G16R16, PF_G16R16F, 1.f, 1.f, PF_INTZ);
 
     // Utility depth buffers: hyperbolic and camera space, full and quarter resolution depth buffers
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(HyperbolicQuarterDepthBuffer, PF_R32F, 0.5f, 0.5f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(LinearFullDepthBuffer, PF_R32F, 1.f, 1.f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(LinearQuarterDepthBuffer, PF_R32F, 0.5f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(HyperbolicQuarterDepthBuffer, PF_R32F, 0.5f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(LinearFullDepthBuffer, PF_R32F, 1.f, 1.f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(LinearQuarterDepthBuffer, PF_R32F, 0.5f, 0.5f, PF_NONE);
 
     // Shadow map for the directional light (the dummy color buffer is required because of D3D9 limitations
-    CREATE_STATIC_RENDER_TARGET_OBJECT(ShadowMapDir, PF_NONE, RenderConfig::CascadedShadowMaps::ShadowMapSize[0], RenderConfig::CascadedShadowMaps::ShadowMapSize[1], PF_INTZ);
+    SYN_DEFINE_STATIC_RENDER_TARGET(ShadowMapDir, PF_NONE, RenderConfig::CascadedShadowMaps::ShadowMapSize[0], RenderConfig::CascadedShadowMaps::ShadowMapSize[1], PF_INTZ);
 
     // Render target in which we accumulate the light contribution from all light sources (also known as the scene color buffer)
     // It contains a regular depth-stencil surface in which we will copy-resolve our INTZ depth texture from the G-Buffer
     // (the depth is required for correctly rendering the sky, among other things)
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(LightAccumulationBuffer, PF_A16B16G16R16F, 1.f, 1.f, PF_D24S8);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(LightAccumulationBuffer, PF_A16B16G16R16F, 1.f, 1.f, PF_D24S8);
 
     // Reflective Shadow Map render target
-    CREATE_STATIC_RENDER_TARGET_OBJECT(RSMBuffer, PF_A8R8G8B8, PF_G16R16F, RenderConfig::ReflectiveShadowMap::RSMSize, RenderConfig::ReflectiveShadowMap::RSMSize, PF_INTZ);
+    SYN_DEFINE_STATIC_RENDER_TARGET(RSMBuffer, PF_A8R8G8B8, PF_G16R16F, RenderConfig::ReflectiveShadowMap::RSMSize, RenderConfig::ReflectiveShadowMap::RSMSize, PF_INTZ);
 
     // Indirect lighting accumulation buffer (quarter resolution)
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(IndirectLightAccumulationBuffer0, PF_A16B16G16R16F, 0.5f, 0.5f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(IndirectLightAccumulationBuffer1, PF_A16B16G16R16F, 0.5f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(IndirectLightAccumulationBuffer0, PF_A16B16G16R16F, 0.5f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(IndirectLightAccumulationBuffer1, PF_A16B16G16R16F, 0.5f, 0.5f, PF_NONE);
 
     // Volumetric light accumulation buffer
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(VolumetricLightFullBuffer0, PF_R16F, 1.f, 1.f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(VolumetricLightFullBuffer1, PF_R16F, 1.f, 1.f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(VolumetricLightQuarterBuffer0, PF_R16F, 0.5f, 0.5f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(VolumetricLightQuarterBuffer1, PF_R16F, 0.5f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(VolumetricLightFullBuffer0, PF_R16F, 1.f, 1.f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(VolumetricLightFullBuffer1, PF_R16F, 1.f, 1.f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(VolumetricLightQuarterBuffer0, PF_R16F, 0.5f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(VolumetricLightQuarterBuffer1, PF_R16F, 0.5f, 0.5f, PF_NONE);
 
     // HDR downsampled buffer (1/4 and 1/16 resolution)
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(HDRDownsampleQuarterBuffer, PF_A16B16G16R16F, 0.5f, 0.5f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(HDRDownsampleSixteenthBuffer, PF_A16B16G16R16F, 0.25f, 0.25f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(HDRDownsampleQuarterBuffer, PF_A16B16G16R16F, 0.5f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(HDRDownsampleSixteenthBuffer, PF_A16B16G16R16F, 0.25f, 0.25f, PF_NONE);
 
     // HDR downsampled buffer for bloom pass (1/16 resolution, no volumetric lighting)
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(HDRDownsampleForBloomBuffer, PF_A16B16G16R16F, 0.25f, 0.25f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(HDRDownsampleForBloomBuffer, PF_A16B16G16R16F, 0.25f, 0.25f, PF_NONE);
 
     // Average luminance buffers (64x64, 16x16, 4x4, two 1x1, one target luma, one current luma)
-    CREATE_STATIC_RENDER_TARGET_OBJECT(AverageLuminanceBuffer0, PF_R16F, 64u, 64u, PF_NONE);
-    CREATE_STATIC_RENDER_TARGET_OBJECT(AverageLuminanceBuffer1, PF_R16F, 16u, 16u, PF_NONE);
-    CREATE_STATIC_RENDER_TARGET_OBJECT(AverageLuminanceBuffer2, PF_R16F, 4u, 4u, PF_NONE);
-    CREATE_STATIC_RENDER_TARGET_OBJECT(AverageLuminanceBuffer3, PF_R16F, 1u, 1u, PF_NONE);
+    SYN_DEFINE_STATIC_RENDER_TARGET(AverageLuminanceBuffer0, PF_R16F, 64u, 64u, PF_NONE);
+    SYN_DEFINE_STATIC_RENDER_TARGET(AverageLuminanceBuffer1, PF_R16F, 16u, 16u, PF_NONE);
+    SYN_DEFINE_STATIC_RENDER_TARGET(AverageLuminanceBuffer2, PF_R16F, 4u, 4u, PF_NONE);
+    SYN_DEFINE_STATIC_RENDER_TARGET(AverageLuminanceBuffer3, PF_R16F, 1u, 1u, PF_NONE);
 
     // Adapted luminance for simulating light adaptation effect
-    CREATE_STATIC_RENDER_TARGET_OBJECT(AdaptedLuminance0, PF_R16F, 1u, 1u, PF_NONE);
-    CREATE_STATIC_RENDER_TARGET_OBJECT(AdaptedLuminance1, PF_R16F, 1u, 1u, PF_NONE);
+    SYN_DEFINE_STATIC_RENDER_TARGET(AdaptedLuminance0, PF_R16F, 1u, 1u, PF_NONE);
+    SYN_DEFINE_STATIC_RENDER_TARGET(AdaptedLuminance1, PF_R16F, 1u, 1u, PF_NONE);
 
     // HDR bloom render targets
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(BloomBuffer0, PF_A16B16G16R16F, 0.25f, 0.25f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(BloomBuffer1, PF_A16B16G16R16F, 0.25f, 0.25f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(BloomBuffer0, PF_A16B16G16R16F, 0.25f, 0.25f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(BloomBuffer1, PF_A16B16G16R16F, 0.25f, 0.25f, PF_NONE);
 
     // LDR tone mapped render target
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(LDRToneMappedImageBuffer, PF_A8R8G8B8, 1.f, 1.f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(LDRToneMappedImageBuffer, PF_A8R8G8B8, 1.f, 1.f, PF_NONE);
 
     // LDR FXAA render target
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(LDRFxaaImageBuffer, PF_A8R8G8B8, 1.f, 1.f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(LDRFxaaImageBuffer, PF_A8R8G8B8, 1.f, 1.f, PF_NONE);
 
     // Ambient occlusion render targets
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(SSAOFullBuffer0, PF_L8, 1.f, 1.f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(SSAOFullBuffer1, PF_L8, 1.f, 1.f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(SSAOQuarterBuffer0, PF_L8, 0.5f, 0.5f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(SSAOQuarterBuffer1, PF_L8, 0.5f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(SSAOFullBuffer0, PF_L8, 1.f, 1.f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(SSAOFullBuffer1, PF_L8, 1.f, 1.f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(SSAOQuarterBuffer0, PF_L8, 0.5f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(SSAOQuarterBuffer1, PF_L8, 0.5f, 0.5f, PF_NONE);
 
     // Depth of field render targets
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(DepthOfFieldBuffer0, PF_A16B16G16R16F, 1.f, 1.f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(DepthOfFieldBuffer1, PF_A16B16G16R16F, 1.f, 1.f, PF_NONE);
-    CREATE_STATIC_RENDER_TARGET_OBJECT(AutofocusBuffer0, PF_R16F, 1u, 1u, PF_NONE);
-    CREATE_STATIC_RENDER_TARGET_OBJECT(AutofocusBuffer1, PF_R16F, 1u, 1u, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(DepthOfFieldBuffer0, PF_A16B16G16R16F, 1.f, 1.f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(DepthOfFieldBuffer1, PF_A16B16G16R16F, 1.f, 1.f, PF_NONE);
+    SYN_DEFINE_STATIC_RENDER_TARGET(AutofocusBuffer0, PF_R16F, 1u, 1u, PF_NONE);
+    SYN_DEFINE_STATIC_RENDER_TARGET(AutofocusBuffer1, PF_R16F, 1u, 1u, PF_NONE);
 
     // Motion blur render target
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(MotionBlurBuffer, PF_A16B16G16R16F, 1.f, 1.f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(MotionBlurBuffer, PF_A16B16G16R16F, 1.f, 1.f, PF_NONE);
 
     // Lens flare render targets
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(SphericalLensFlareBuffer0, PF_A16B16G16R16F, 0.5f, 0.5f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(SphericalLensFlareBuffer1, PF_A16B16G16R16F, 0.5f, 0.5f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(AnamorphicLensFlareBuffer0, PF_A16B16G16R16F, 0.03125f, 0.5f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(AnamorphicLensFlareBuffer1, PF_A16B16G16R16F, 0.03125f, 0.5f, PF_NONE);
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(AnamorphicLensFlareBuffer2, PF_A16B16G16R16F, 0.25f, 0.25f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(SphericalLensFlareBuffer0, PF_A16B16G16R16F, 0.5f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(SphericalLensFlareBuffer1, PF_A16B16G16R16F, 0.5f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(AnamorphicLensFlareBuffer0, PF_A16B16G16R16F, 0.03125f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(AnamorphicLensFlareBuffer1, PF_A16B16G16R16F, 0.03125f, 0.5f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(AnamorphicLensFlareBuffer2, PF_A16B16G16R16F, 0.25f, 0.25f, PF_NONE);
 
     // ASCII render effect render target
-    CREATE_DYNAMIC_RENDER_TARGET_OBJECT(ASCIIEffectBuffer, PF_A8R8G8B8, 1.f, 1.f, PF_NONE);
+    SYN_DEFINE_DYNAMIC_RENDER_TARGET(ASCIIEffectBuffer, PF_A8R8G8B8, 1.f, 1.f, PF_NONE);
 
     // Arrays of render targets for easier handling
     RenderTarget* VolumetricLightFullBuffer[2] = {
@@ -471,35 +471,35 @@ namespace GITechDemoApp
     //////////////////////////////////////////
 
     // Window properties -----------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Fullscreen enabled",
         "Toggle between window mode and fulscreen mode",
         "Window",
         RenderConfig::Window::Fullscreen,
         false);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Borderless windowed mode",
         "Toggle between regular windowed and borderless windowed mode",
         "Window",
         RenderConfig::Window::Borderless,
         true);
 
-    CREATE_ARTIST_DROPDOWN_OBJECT(
+    SYN_DEFINE_ARTIST_DROPDOWN(
         "Resolution",
         "Set the resolution (only affects fullscreen mode)",
         "Window",
         GITechDemo::GetSupportedResolutionList,
         RenderConfig::Window::ResolutionIdx);
 
-    CREATE_ARTIST_DROPDOWN_OBJECT(
+    SYN_DEFINE_ARTIST_DROPDOWN(
         "Refresh rate",
         "Set the refresh rate of the display (only affects fullscreen mode)",
         "Window",
         GITechDemo::GetSupportedRefreshRateList,
         RenderConfig::Window::RefreshRateIdx);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "VSync enabled",
         "Synchronizes backbuffer swapping with screen refresh rate",
         "Window",
@@ -508,14 +508,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Camera ----------------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Infinite projection",
         "Use a projection matrix with an infinite far plane",
         "Camera",
         RenderConfig::Camera::InfiniteProjection,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Z-Near",
         "Distance to the nearest Z clip plane",
         "Camera",
@@ -523,7 +523,7 @@ namespace GITechDemoApp
         0.1f,
         10.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Z-Far",
         "Distance to the furthest Z clip plane (if not infinite projection)",
         "Camera",
@@ -531,7 +531,7 @@ namespace GITechDemoApp
         10.f,
         5000.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "FOV",
         "Vertical field of view",
         "Camera",
@@ -539,7 +539,7 @@ namespace GITechDemoApp
         1.f,
         60.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Movement speed",
         "Camera movement speed",
         "Camera",
@@ -547,7 +547,7 @@ namespace GITechDemoApp
         1.f,
         250.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Speed up factor",
         "Camera speed multiplier when pressing the 'speed up' button",
         "Camera",
@@ -555,7 +555,7 @@ namespace GITechDemoApp
         1.f,
         5.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Slow down factor",
         "Camera speed multiplier when pressing the 'slow down' button",
         "Camera",
@@ -563,7 +563,7 @@ namespace GITechDemoApp
         0.1f,
         0.1f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Rotation speed",
         "Camera rotation speed",
         "Camera",
@@ -571,14 +571,14 @@ namespace GITechDemoApp
         1.f,
         75.f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Camera animation",
         "Camera animation toggle (no collisions with world geometry)",
         "Camera",
         RenderConfig::Camera::Animation,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Animation timeout",
         "Seconds it takes until the camera animation kicks in",
         "Camera",
@@ -588,21 +588,21 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // G-Buffer --------------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Z-prepass",
         "Populate the scene's depth buffer before generating the G-Buffer",
         "G-Buffer",
         RenderConfig::GBuffer::ZPrepass,
         true);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Draw alpha test geometry",
         "Draw geometry that uses alpha testing when Z-prepass is active.",
         "G-Buffer",
         RenderConfig::GBuffer::DrawAlphaTestGeometry,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Diffuse anisotropic level",
         "Anisotropic filtering level for diffuse textures",
         "G-Buffer",
@@ -610,14 +610,14 @@ namespace GITechDemoApp
         1,
         MAX_ANISOTROPY);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Use normal maps",
         "Toggles the use of normal maps or vertex normals",
         "G-Buffer",
         RenderConfig::GBuffer::UseNormalMaps,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Debug view G-Buffer",
         "0 - albedo; 1 - normals; 2 - material/roughness; 3 - vertex normals",
         "G-Buffer",
@@ -625,7 +625,7 @@ namespace GITechDemoApp
         1,
         -1);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Debug view depth buffer",
         "View the depth buffer (linear, scaled by far plane distance)",
         "G-Buffer",
@@ -634,14 +634,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Directional light -----------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Directional lights enable",
         "Toggle the rendering of directional lights",
         "Directional light",
         RenderConfig::DirectionalLight::Enabled,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "BRDF model",
         "0 - Blinn-Phong; 1 - Cook-Torrance GGX; 2 - Cook-Torrance Beckmann; 3 - Ashikhmin-Shirley; 4 - Ward",
         "Directional light",
@@ -649,7 +649,7 @@ namespace GITechDemoApp
         1,
         HLSL::BRDF::CookTorranceGGX);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Diffuse factor",
         "Scale value for diffuse light equation",
         "Directional light",
@@ -657,7 +657,7 @@ namespace GITechDemoApp
         0.1f,
         20.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Specular factor",
         "Scale value for specular light equation (Blinn-Phong only)",
         "Directional light",
@@ -665,7 +665,7 @@ namespace GITechDemoApp
         0.1f,
         25.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Ambient factor",
         "Scale value for ambient light equation",
         "Directional light",
@@ -673,7 +673,7 @@ namespace GITechDemoApp
         0.1f,
         0.25f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Irradiance factor",
         "Scale value for irradiance map (Cook-Torrance only)",
         "Directional light",
@@ -681,7 +681,7 @@ namespace GITechDemoApp
         0.1f,
         1.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Reflection factor",
         "Scale value for reflection map (Cook-Torrance only)",
         "Directional light",
@@ -689,14 +689,14 @@ namespace GITechDemoApp
         0.1f,
         1.f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Light animation",
         "Directional light animation toggle",
         "Directional light",
         RenderConfig::DirectionalLight::Animation,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Light direction - X axis",
         "Directional light direction on the X axis of the world",
         "Directional light",
@@ -704,7 +704,7 @@ namespace GITechDemoApp
         0.01f,
         0.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Light direction - Z axis",
         "Directional light direction on the Z axis of the world",
         "Directional light",
@@ -714,14 +714,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // CSM -------------------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Debug cascades",
         "Draw cascades with different colors",
         "Cascaded shadow map",
         RenderConfig::CascadedShadowMaps::DebugCascades,
         false);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Cascade blend size",
         "The size of the blend band between overlapping cascades",
         "Cascaded shadow map",
@@ -729,7 +729,7 @@ namespace GITechDemoApp
         1.f,
         50.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "CSM distribution",
         "Factor affecting the distribution of shadow map cascades",
         "Cascaded shadow map",
@@ -737,7 +737,7 @@ namespace GITechDemoApp
         0.1f,
         0.7f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "CSM range",
         "Shadow draw distance",
         "Cascaded shadow map",
@@ -745,7 +745,7 @@ namespace GITechDemoApp
         10.f,
         3000.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Depth bias 1",
         "Depth bias for cascade 1",
         "Cascaded shadow map",
@@ -753,7 +753,7 @@ namespace GITechDemoApp
         0.0001f,
         0.002f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Slope scaled depth bias 1",
         "Slope scaled depth bias for cascade 1",
         "Cascaded shadow map",
@@ -761,7 +761,7 @@ namespace GITechDemoApp
         0.1f,
         2.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Depth bias 2",
         "Depth bias for cascade 2",
         "Cascaded shadow map",
@@ -769,7 +769,7 @@ namespace GITechDemoApp
         0.0001f,
         0.002f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Slope scaled depth bias 2",
         "Slope scaled depth bias for cascade 2",
         "Cascaded shadow map",
@@ -777,7 +777,7 @@ namespace GITechDemoApp
         0.1f,
         2.5f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Depth bias 3",
         "Depth bias for cascade 3",
         "Cascaded shadow map",
@@ -785,7 +785,7 @@ namespace GITechDemoApp
         0.0001f,
         0.0015f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Slope scaled depth bias 3",
         "Slope scaled depth bias for cascade 3",
         "Cascaded shadow map",
@@ -793,7 +793,7 @@ namespace GITechDemoApp
         0.1f,
         2.5f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Depth bias 4",
         "Depth bias for cascade 4",
         "Cascaded shadow map",
@@ -801,7 +801,7 @@ namespace GITechDemoApp
         0.0001f,
         0.001f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Slope scaled depth bias 4",
         "Slope scaled depth bias for cascade 4",
         "Cascaded shadow map",
@@ -809,7 +809,7 @@ namespace GITechDemoApp
         0.1f,
         1.5f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Debug CSM camera",
         "Draw the cascaded shadow map on-screen",
         "Cascaded shadow map",
@@ -818,14 +818,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
     
     // Screen space reflections ----------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "SSR enable",
         "Toggle the rendering of screen space reflections",
         "Screen space reflections",
         RenderConfig::PostProcessing::ScreenSpaceReflections::Enabled,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Reflection intensity",
         "Scale value for the intensity of reflections",
         "Screen space reflections",
@@ -833,7 +833,7 @@ namespace GITechDemoApp
         0.1f,
         2.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Object thickness",
         "Used to determine if ray hits are valid",
         "Screen space reflections",
@@ -841,7 +841,7 @@ namespace GITechDemoApp
         1.f,
         100.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Sample stride",
         "Number of pixels to jump between each ray march iteration",
         "Screen space reflections",
@@ -849,14 +849,14 @@ namespace GITechDemoApp
         10.f,
         25.f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Manual maximum steps",
         "Manually adjust maximum number of steps, or calculate it dynamically",
         "Screen space reflections",
         RenderConfig::PostProcessing::ScreenSpaceReflections::ManualMaxSteps,
         false);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Maximum step count",
         "Maximum number of ray march iterations before returning a miss",
         "Screen space reflections",
@@ -864,7 +864,7 @@ namespace GITechDemoApp
         10.f,
         200.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Maximum ray distance",
         "Maximum distance to ray march before returning a miss",
         "Screen space reflections",
@@ -872,7 +872,7 @@ namespace GITechDemoApp
         100.f,
         3000.f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Use dithering",
         "Use a bayer matrix to offset the starting positions of rays",
         "Screen space reflections",
@@ -881,14 +881,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // SSAO ------------------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "SSAO enable",
         "Toggle the rendering of screen space ambient occlusion",
         "SSAO",
         RenderConfig::PostProcessing::ScreenSpaceAmbientOcclusion::Enabled,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "SSAO sample radius",
         "Radius in which occluders are searched for",
         "SSAO",
@@ -896,7 +896,7 @@ namespace GITechDemoApp
         1.f,
         10.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "SSAO intensity",
         "Intensity of SSAO effect",
         "SSAO",
@@ -904,7 +904,7 @@ namespace GITechDemoApp
         1.f,
         5.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "SSAO scale",
         "Scale for the occlusion attenuation with distance",
         "SSAO",
@@ -912,7 +912,7 @@ namespace GITechDemoApp
         0.01f,
         0.05f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "SSAO bias",
         "Bias for the occlusion attenuation with normal differences",
         "SSAO",
@@ -920,7 +920,7 @@ namespace GITechDemoApp
         0.01f,
         0.25f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Quarter resolution SSAO",
         "Toggle rendering into a quarter resolution buffer",
         "SSAO",
@@ -929,14 +929,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // RSM -------------------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Indirect lights enable",
         "Toggle the rendering of indirect lights",
         "Reflective shadow map",
         RenderConfig::ReflectiveShadowMap::Enabled,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Intensity",
         "The intensity of the indirect light",
         "Reflective shadow map",
@@ -944,7 +944,7 @@ namespace GITechDemoApp
         100.f,
         12500.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Kernel scale",
         "Scale value for the kernel size for sampling the RSM",
         "Reflective shadow map",
@@ -952,7 +952,7 @@ namespace GITechDemoApp
         0.001f,
         0.025f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Upscale threshold",
         "Affects the number of rejected pixels during upscaling",
         "Reflective shadow map",
@@ -960,28 +960,28 @@ namespace GITechDemoApp
         0.001f,
         0.002f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Debug upscale pass",
         "Draws rejected pixels with a red color",
         "Reflective shadow map",
         RenderConfig::ReflectiveShadowMap::DebugUpscalePass,
         false);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Quarter resolution RSM",
         "Toggle rendering into a quarter resolution buffer",
         "Reflective shadow map",
         RenderConfig::ReflectiveShadowMap::QuarterResolution,
         true);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Bilateral blur RSM",
         "Toggle blurring of the RSM accumulation buffer",
         "Reflective shadow map",
         RenderConfig::ReflectiveShadowMap::BilateralBlur,
         true);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Debug RSM camera",
         "Draw the reflective shadow map on-screen",
         "Reflective shadow map",
@@ -990,7 +990,7 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Sky -------------------------------------------------
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Sun radius",
         "Affects the radius of the sun",
         "Sky",
@@ -998,7 +998,7 @@ namespace GITechDemoApp
         10.f,
         15000.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Sun brightness",
         "Affects the brightness of the sun",
         "Sky",
@@ -1008,14 +1008,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Volumetric lights -----------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Volumetric lights enable",
         "Toggle the rendering of the volumetric lighting effect (directional)",
         "Volumetric lights",
         RenderConfig::DirectionalLightVolume::Enabled,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Accumulation sample count",
         "The number of samples taken across the ray's length",
         "Volumetric lights",
@@ -1023,7 +1023,7 @@ namespace GITechDemoApp
         10.f,
         32);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Accumulation sample distribution",
         "< 1 means higher density of samples near the camera",
         "Volumetric lights",
@@ -1031,7 +1031,7 @@ namespace GITechDemoApp
         0.1f,
         0.5f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Accumulation intensity",
         "Intensity of the volumetric effect",
         "Volumetric lights",
@@ -1039,7 +1039,7 @@ namespace GITechDemoApp
         0.1f,
         1.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Mult. scatter intensity",
         "Intensity of the faked multiple scattering effect",
         "Volumetric lights",
@@ -1047,7 +1047,7 @@ namespace GITechDemoApp
         0.01f,
         0.1f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Fog color - red",
         "Red color channel value for fog",
         "Volumetric lights",
@@ -1055,7 +1055,7 @@ namespace GITechDemoApp
         0.01f,
         1.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Fog color - green",
         "Green color channel value for fog",
         "Volumetric lights",
@@ -1063,7 +1063,7 @@ namespace GITechDemoApp
         0.01f,
         0.9f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Fog color - blue",
         "Blue color channel value for fog",
         "Volumetric lights",
@@ -1071,7 +1071,7 @@ namespace GITechDemoApp
         0.01f,
         0.75f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Fog vertical falloff",
         "Factor for the exponential vertical falloff of the fog effect",
         "Volumetric lights",
@@ -1079,7 +1079,7 @@ namespace GITechDemoApp
         1.f,
         15.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Fog speed X axis",
         "Speed of fog effect on the X axis (world space units / sec)",
         "Volumetric lights",
@@ -1087,14 +1087,14 @@ namespace GITechDemoApp
         1.f,
         100.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT("Fog speed Y axis",
+    SYN_DEFINE_ARTIST_PARAMETER("Fog speed Y axis",
         "Speed of fog effect on the Y axis (world space units / sec)",
         "Volumetric lights",
         RenderConfig::DirectionalLightVolume::FogSpeed[1],
         1.f,
         -60.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Fog speed Z axis",
         "Speed of fog effect on the Z axis (world space units / sec)",
         "Volumetric lights",
@@ -1102,21 +1102,21 @@ namespace GITechDemoApp
         1.f,
         100.f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Blur samples",
         "Toggle the use of an additional blur pass",
         "Volumetric lights",
         RenderConfig::DirectionalLightVolume::BlurSamples,
         true);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Depth-aware blur",
         "Make the blur pass depth-aware so as not to cause light bleeding",
         "Volumetric lights",
         RenderConfig::DirectionalLightVolume::DepthAwareBlur,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Blur depth falloff",
         "A scaling factor for the blur weights around edges",
         "Volumetric lights",
@@ -1124,14 +1124,14 @@ namespace GITechDemoApp
         0.0001f,
         0.0025f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Depth-aware upscaling",
         "Make the upscale pass depth-aware so as not to cause artifacts",
         "Volumetric lights",
         RenderConfig::DirectionalLightVolume::DepthAwareUpscale,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Upsample depth threshold",
         "A threshold for edge detection used to reduce upscaling artifacts",
         "Volumetric lights",
@@ -1139,7 +1139,7 @@ namespace GITechDemoApp
         0.0001f,
         0.0015f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Quarter resolution accumulation",
         "Toggle the use of an intermediary quarter resolution target",
         "Volumetric lights",
@@ -1148,7 +1148,7 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Post-processing -------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Post-processing enable",
         "Toggle post-processing effects",
         "Post-processing effects",
@@ -1157,14 +1157,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Bokeh DoF -------------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "DoF enable",
         "Toggle the rendering of the depth of field effect",
         "Depth of field",
         RenderConfig::PostProcessing::DepthOfField::Enabled,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Focal depth",
         "Focal distance value in meters (overridden by autofocus)",
         "Depth of field",
@@ -1172,7 +1172,7 @@ namespace GITechDemoApp
         1.f,
         100.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Focal length",
         "Focal length in mm",
         "Depth of field",
@@ -1180,7 +1180,7 @@ namespace GITechDemoApp
         1.f,
         100.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "F-stop",
         "F-stop value",
         "Depth of field",
@@ -1188,7 +1188,7 @@ namespace GITechDemoApp
         0.1f,
         2.8f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Circle of confusion",
         "Circle of confusion size in mm (35mm film = 0.03mm)",
         "Depth of field",
@@ -1196,7 +1196,7 @@ namespace GITechDemoApp
         0.1f,
         0.03f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Aperture size",
         "Affects size of bokeh",
         "Depth of field",
@@ -1204,7 +1204,7 @@ namespace GITechDemoApp
         0.001f,
         0.0075f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "DoF pass count",
         "The number of times to apply the DoF shader",
         "Depth of field",
@@ -1212,7 +1212,7 @@ namespace GITechDemoApp
         1,
         4);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Highlight threshold",
         "Brightness-pass filter threshold (higher = sparser bokeh)",
         "Depth of field",
@@ -1220,7 +1220,7 @@ namespace GITechDemoApp
         0.1f,
         3.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Highlight gain",
         "Brightness gain (higher = more prominent bokeh)",
         "Depth of field",
@@ -1228,21 +1228,21 @@ namespace GITechDemoApp
         0.1f,
         1.f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Anamorphic bokeh",
         "Stretch bokeh effect like on an anamorphic lens",
         "Depth of field",
         RenderConfig::PostProcessing::DepthOfField::AnamorphicBokeh,
         false);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Autofocus",
         "Use autofocus",
         "Depth of field",
         RenderConfig::PostProcessing::DepthOfField::Autofocus,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Autofocus time",
         "Autofocus animation duration in seconds",
         "Depth of field",
@@ -1252,14 +1252,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Vignetting (part of DoF shader) ---------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Vignetting",
         "Optical lens vignetting effect",
         "Vignetting",
         RenderConfig::PostProcessing::Vignetting::Enabled,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Vignetting out",
         "Vignetting outer border",
         "Vignetting",
@@ -1267,7 +1267,7 @@ namespace GITechDemoApp
         0.1f,
         1.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Vignetting in",
         "Vignetting inner border",
         "Vignetting",
@@ -1275,7 +1275,7 @@ namespace GITechDemoApp
         0.1f,
         0.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Vignetting fade",
         "F-stops until vignette fades",
         "Vignetting",
@@ -1285,7 +1285,7 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Chromatic aberration (part of DoF shader) -----------
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Chroma shift amount",
         "The amount of chromatic separation",
         "Chromatic aberration",
@@ -1295,7 +1295,7 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Lens distortion (part of DoF shader) ----------------
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "K coefficient",
         "Quartic distortion coefficient",
         "Lens distortion",
@@ -1303,7 +1303,7 @@ namespace GITechDemoApp
         0.1f,
         0.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "K cube modifier",
         "Cubic distortion modifier",
         "Lens distortion",
@@ -1311,7 +1311,7 @@ namespace GITechDemoApp
         0.1f,
         0.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Distortion scale",
         "Scales the screen to compensate for overscan/underscan",
         "Lens distortion",
@@ -1321,14 +1321,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Motion blur -----------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Motion blur enable",
         "Toggle the rendering of the motion blur effect",
         "Motion blur",
         RenderConfig::PostProcessing::MotionBlur::Enabled,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Motion blur intensity",
         "The intensity of the motion blur effect",
         "Motion blur",
@@ -1336,7 +1336,7 @@ namespace GITechDemoApp
         0.01f,
         0.01f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Motion blur sample count",
         "The number of samples along the velocity vector",
         "Motion blur",
@@ -1346,14 +1346,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Bloom -----------------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Bloom enable",
         "Toggle the rendering of the bloom effect",
         "Bloom",
         RenderConfig::PostProcessing::Bloom::Enabled,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Bloom brightness threshold",
         "Threshold for the low-pass brightness filter",
         "Bloom",
@@ -1361,7 +1361,7 @@ namespace GITechDemoApp
         0.1f,
         0.6f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Bloom power",
         "Exponent of bloom intensity value",
         "Bloom",
@@ -1369,7 +1369,7 @@ namespace GITechDemoApp
         0.1f,
         1.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Bloom strength",
         "Strength of bloom intensity value",
         "Bloom",
@@ -1379,21 +1379,21 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Lens flare ------------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Lens flare enable",
         "Toggle the rendering of the lens flare effect",
         "Lens flare",
         RenderConfig::PostProcessing::LensFlare::Enabled,
         true);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Anamorphic lens flare",
         "Choose between anamorphic and spherical lens flare",
         "Lens flare",
         RenderConfig::PostProcessing::LensFlare::Anamorphic,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Anamorphic intensity",
         "Adjust the intensity of the anamophic lens flares",
         "Lens flare",
@@ -1401,7 +1401,7 @@ namespace GITechDemoApp
         1.f,
         10.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Brigthness threshold",
         "Brightness threshold for lens flare feature generation",
         "Lens flare",
@@ -1409,7 +1409,7 @@ namespace GITechDemoApp
         0.1f,
         3.5f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Ghost sample count",
         "Number of samples for \"ghost\" features",
         "Lens flare",
@@ -1417,7 +1417,7 @@ namespace GITechDemoApp
         1.f,
         5.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Ghost dispersion factor",
         "Dispersion factor (distance) for \"ghost\" features",
         "Lens flare",
@@ -1425,7 +1425,7 @@ namespace GITechDemoApp
         0.1f,
         0.37f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Ghost radial weight",
         "Falloff factor for bright spots that are near screen edges",
         "Lens flare",
@@ -1433,7 +1433,7 @@ namespace GITechDemoApp
         0.1f,
         1.5f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Halo size",
         "Halo size scale factor",
         "Lens flare",
@@ -1441,7 +1441,7 @@ namespace GITechDemoApp
         0.1f,
         0.6f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Halo radial weight",
         "Determines halo thickness",
         "Lens flare",
@@ -1449,14 +1449,14 @@ namespace GITechDemoApp
         0.1f,
         5.f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Chroma shift enable",
         "Toggle the application of a chromatic aberration effect",
         "Lens flare",
         RenderConfig::PostProcessing::LensFlare::ChromaShift,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Chroma shift factor",
         "Intensity of chromatic aberration effect",
         "Lens flare",
@@ -1464,7 +1464,7 @@ namespace GITechDemoApp
         0.1f,
         1.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Lens dirt intensity",
         "Scale factor for lens dirt texture samples",
         "Lens flare",
@@ -1472,7 +1472,7 @@ namespace GITechDemoApp
         0.1f,
         0.3f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Lens star burst intensity",
         "Scale factor for lens star burst texture samples",
         "Lens flare",
@@ -1482,14 +1482,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Tone mapping ----------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Tone mapping enable",
         "Toggle tone mapping",
         "HDR tone mapping",
         RenderConfig::PostProcessing::ToneMapping::Enabled,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Exposure bias",
         "Scales color intensities before tone mapping",
         "HDR tone mapping",
@@ -1497,7 +1497,7 @@ namespace GITechDemoApp
         0.1f,
         0.3f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Lower luma bound",
         "Minimum average luma clamp used for exposure adjustment",
         "HDR tone mapping",
@@ -1505,7 +1505,7 @@ namespace GITechDemoApp
         0.01f,
         0.00001f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Upper luma bound",
         "Maximum average luma clamp used for exposure adjustment",
         "HDR tone mapping",
@@ -1513,7 +1513,7 @@ namespace GITechDemoApp
         0.01f,
         0.25f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Shoulder strength",
         "Strength of the shoulder part of the filmic tone mapping curve",
         "HDR tone mapping",
@@ -1521,7 +1521,7 @@ namespace GITechDemoApp
         0.1f,
         0.15f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Linear strength",
         "Strength of the linear part of the filmic tone mapping curve",
         "HDR tone mapping",
@@ -1529,7 +1529,7 @@ namespace GITechDemoApp
         0.1f,
         0.5f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Linear angle",
         "Angle of the linear part of the filmic tone mapping curve",
         "HDR tone mapping",
@@ -1537,7 +1537,7 @@ namespace GITechDemoApp
         0.1f,
         0.07f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Toe strength",
         "Strength of the toe part of the filmic tone mapping curve",
         "HDR tone mapping",
@@ -1545,7 +1545,7 @@ namespace GITechDemoApp
         0.1f,
         3.f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Toe numerator",
         "Numerator of the toe part of the filmic tone mapping curve",
         "HDR tone mapping",
@@ -1553,7 +1553,7 @@ namespace GITechDemoApp
         0.01f,
         0.02f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Toe denominator",
         "Denominator of the toe part of the filmic tone mapping curve",
         "HDR tone mapping",
@@ -1561,7 +1561,7 @@ namespace GITechDemoApp
         0.1f,
         0.25f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Linear white",
         "Reference linear white value of the filmic tone mapping curve",
         "HDR tone mapping",
@@ -1569,7 +1569,7 @@ namespace GITechDemoApp
         0.1f,
         11.2f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Exposure adapt speed",
         "Seconds in which the exposure adapts to scene brightness",
         "HDR tone mapping",
@@ -1579,14 +1579,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Color correction (part of HDR tonemapping shader) ---
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Apply color correction",
         "Use the provided 3D color lookup table to do color correction",
         "Color correction",
         RenderConfig::PostProcessing::ColorCorrection::ApplyColorCorrection,
         true);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "sRGB color lookup table",
         "Enable if the 3D color lookup table is sRGB encoded, disable if it is linear",
         "Color correction",
@@ -1595,7 +1595,7 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // Film grain (part of HDR tonemapping shader) ---------
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Film grain amount",
         "Amount of film grain applied to the image",
         "Film grain",
@@ -1605,14 +1605,14 @@ namespace GITechDemoApp
     //------------------------------------------------------
 
     // FXAA ------------------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "FXAA enable",
         "Toggle the FXAA filter",
         "FXAA",
         RenderConfig::PostProcessing::FastApproximateAntiAliasing::Enabled,
         true);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Antialiasing factor",
         "Amount of sub-pixel aliasing removal",
         "FXAA",
@@ -1620,7 +1620,7 @@ namespace GITechDemoApp
         0.01f,
         0.75f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Edge threshold",
         "Minimum amount of local contrast to apply algorithm",
         "FXAA",
@@ -1628,7 +1628,7 @@ namespace GITechDemoApp
         0.01f,
         0.166f);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Darkness threshold",
         "Keeps the algorithm from processing darks",
         "FXAA",
@@ -1636,14 +1636,14 @@ namespace GITechDemoApp
         0.01f,
         0.0833f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Apply FXAA only on edges",
         "Enables depth based edge detection for conditional FXAA application",
         "FXAA",
         RenderConfig::PostProcessing::FastApproximateAntiAliasing::UseEdgeDetection,
         false);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "Edge detection threshold",
         "Adjusts threshold of depth based edge detection algorithm",
         "FXAA",
@@ -1651,7 +1651,7 @@ namespace GITechDemoApp
         0.0001f,
         0.00025f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "Debug FXAA edge detection",
         "Highlight pixels that have FXAA applied",
         "FXAA",
@@ -1661,14 +1661,14 @@ namespace GITechDemoApp
 
 
     // ASCII Effect ----------------------------------------
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "ASCII effect enable",
         "Toggle the ASCII effect filter",
         "ASCII Effect",
         RenderConfig::PostProcessing::ASCIIEffect::Enabled,
         false);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "ASCII effect resolution descaler",
         "Determines output resolution (source resolution / 2^ResolutionDescaler)",
         "ASCII Effect",
@@ -1676,7 +1676,7 @@ namespace GITechDemoApp
         1,
         4);
 
-    CREATE_ARTIST_PARAMETER_OBJECT(
+    SYN_DEFINE_ARTIST_PARAMETER(
         "ASCII effect gamma",
         "Adjusts gamma for source image luminance. Used to offset banding.",
         "ASCII Effect",
@@ -1684,7 +1684,7 @@ namespace GITechDemoApp
         0.1f,
         0.3f);
 
-    CREATE_ARTIST_BOOLPARAM_OBJECT(
+    SYN_DEFINE_ARTIST_BOOLPARAM(
         "ASCII effect color",
         "Toggle the use of color for the ASCII effect filter",
         "ASCII Effect",

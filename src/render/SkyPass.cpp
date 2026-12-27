@@ -98,9 +98,6 @@ void SkyPass::ReleaseResources()
 
 void SkyPass::Update(const float fDeltaTime)
 {
-    if (!AppMain)
-        return;
-
     Renderer* RenderContext = Renderer::GetInstance();
     if (!RenderContext)
         return;

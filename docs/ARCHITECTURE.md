@@ -205,7 +205,7 @@ Source files have no licence header.
 1. Create the `.hlsl` file in `shaders/`, starting from a similar one. Give its constants names that no other shader uses.
 2. Add it to `GITechDemo.vcxitems` as an `AppShader` item, and to its `.filters`.
 3. Include it in `Shaders.h`.
-4. Add `CREATE_SHADER_HANDLE` to `AppResources.h` and `CREATE_SHADER_OBJECT` to `AppResources.cpp`.
+4. Add `SYN_DECLARE_SHADER` to `AppResources.h` and `SYN_DEFINE_SHADER` to `AppResources.cpp`.
 
 ### Add a render target or texture
 

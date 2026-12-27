@@ -54,7 +54,7 @@ void DepthOfFieldPass::Update(const float fDeltaTime)
     ResourceMgr->GetTexture(AutofocusBuffer[0]->GetRenderTarget()->GetColorBuffer(0))->SetFilter(SF_MIN_MAG_POINT_MIP_NONE);
     ResourceMgr->GetTexture(AutofocusBuffer[1]->GetRenderTarget()->GetColorBuffer(0))->SetFilter(SF_MIN_MAG_POINT_MIP_NONE);
 
-    SWAP_RENDER_TARGET_HANDLES(AutofocusBuffer[0], AutofocusBuffer[1]);
+    std::swap(AutofocusBuffer[0], AutofocusBuffer[1]);
 
     HLSL::BokehDoF_TargetFocus = AutofocusBuffer[0]->GetRenderTarget()->GetColorBuffer();
 
@@ -232,7 +232,7 @@ void DepthOfFieldPass::Draw()
         // Vary aperture size per pass so as to have a better sample distribution
         HLSL::BokehDoFParams->ApertureSize = RenderConfig::PostProcessing::DepthOfField::ApertureSize * ((float)RenderConfig::PostProcessing::DepthOfField::PassCount - i) / (float)RenderConfig::PostProcessing::DepthOfField::PassCount;
 
-        SWAP_RENDER_TARGET_HANDLES(DepthOfFieldBuffer[0], DepthOfFieldBuffer[1]);
+        std::swap(DepthOfFieldBuffer[0], DepthOfFieldBuffer[1]);
 
         AccumulateDoFEffect();
     }
