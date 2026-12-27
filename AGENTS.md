@@ -6,7 +6,7 @@ GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built f
 |---|---|---|
 | the application | `src/`, `shaders/`, `assets/`, `scripts/` | this file |
 | the application framework, [SynesthesiaFramework](https://github.com/iftodebogdan/SynesthesiaFramework) | `framework/`, a git submodule | `framework/AGENTS.md` |
-| the engine, [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D) | `framework/external/Synesthesia3D/`, a submodule of the framework | its own `AGENTS.md` |
+| the graphics layer, [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D) | `framework/external/Synesthesia3D/`, a submodule of the framework | its own `AGENTS.md` |
 
 ## Start here
 
@@ -17,13 +17,13 @@ GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built f
 ## Keep the records current
 
 - **Update the architecture document of the layer you change, in the same change**, whenever files, structure, build settings or behaviour change. If it disagrees with the code, the code wins: fix the document.
-- Known defects are in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md). The framework and the engine have their own lists. Delete an entry when you fix it; add defects you find and do not fix.
+- Known defects are in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md). The framework and the graphics layer have their own lists. Delete an entry when you fix it; add defects you find and do not fix.
 - Journal entries are the **exception**, not the norm: add one (template in `docs/ai/journal/README.md`) only for a large or complex task. Not for builds, checks, commits or small fixes.
 - This repository is public. No user names, email addresses or machine-specific paths in documents.
 
 ## Rules
 
-- **Do not work around problems of the engine or the framework in this repository.** Change them there when a clean solution needs that, and ask first if the change is large or touches their public API.
+- **Do not work around problems of the framework or the graphics layer in this repository.** Change them there when a clean solution needs that, and ask first if the change is large or touches their public API.
 - Rendering techniques, the pipeline and the user interface's content belong to the application. What a second application would also need belongs to the framework, which must not know about GITechDemo.
 
 ## Conventions
@@ -46,8 +46,8 @@ MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release> -p:Platfo
 
 ## Changes in more than one repository
 
-- GITechDemo pins a commit of the framework, and the framework pins a commit of the engine. A change in a lower layer only arrives here when the pins are moved.
-- Commit and push from the bottom up: engine, framework, GITechDemo. A pinned commit has to be on GitHub before the commit that pins it.
+- GITechDemo pins a commit of the framework, and the framework pins a commit of Synesthesia3D. A change in either of them only arrives here when the pins are moved.
+- Commit and push from the bottom up: Synesthesia3D, SynesthesiaFramework, GITechDemo. A pinned commit has to be on GitHub before the commit that pins it.
 - Never rewrite published history in any of the three, because a pinned commit must not disappear.
 - After switching to another commit, run `git submodule update --init --recursive`.
 - Links from one repository to another are full GitHub links. Relative ones do not work across submodules there.

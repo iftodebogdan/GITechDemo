@@ -26,7 +26,7 @@ The application's structure, contracts and pitfalls, so that a change can start 
 
 ## 2. Overview
 
-GITechDemo renders the Sponza scene, and optionally a set of material test spheres, with a deferred, physically based pipeline on Direct3D 9. It serves as a testbed for rendering techniques and for the engine.
+GITechDemo renders the Sponza scene, and optionally a set of material test spheres, with a deferred, physically based pipeline on Direct3D 9. It serves as a testbed for rendering techniques and for Synesthesia3D.
 
 ```text
 GITechDemo       render passes, pipeline, shaders, assets, user interface content     this document
@@ -36,7 +36,7 @@ Synesthesia3D    thin abstraction over Direct3D 9                               
 
 This document covers only the first layer. Startup, the main loop, how resources load, how shader constants become C++ variables and how render passes run are in the [framework's document](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md).
 
-GITechDemo's code is in the namespace `GITechDemoApp`. `src/FrameworkTypes.h` brings the framework's resource and pass classes into it, where they take precedence over the engine's classes of the same name.
+GITechDemo's code is in the namespace `GITechDemoApp`. `src/FrameworkTypes.h` brings the framework's resource and pass classes into it, where they take precedence over Synesthesia3D's classes of the same name.
 
 ## 3. Layout
 
@@ -49,7 +49,7 @@ src/platform/windows/     resource script, icon
 shaders/                  the application's shaders
 assets/                   source models and textures, and the scripts that compile them
 scripts/                  release builds and asset builds
-framework/                SynesthesiaFramework (git submodule), which contains the engine as its own submodule
+framework/                SynesthesiaFramework (git submodule), which contains Synesthesia3D as its own submodule
 docs/                     this document, known issues, AI work journal
 build/                    generated, ignored by git
 ```
@@ -159,7 +159,7 @@ MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release> -p:Platfo
 Building the project also:
 
 1. compiles the shaders to check them, and copies them to the run folder (`SynesthesiaFramework.targets`);
-2. in a post-build step, builds the engine's asset tools in Release for the same platform, then compiles the assets that need it.
+2. in a post-build step, builds Synesthesia3D's asset tools in Release for the same platform, then compiles the assets that need it.
 
 | Output | Path |
 |---|---|
@@ -170,12 +170,12 @@ Building the project also:
 
 - The run folder is the working directory. The project sets it for the debugger; anything else that starts the executable has to do the same.
 - Do not build two configurations at once: their post-build steps write the same files.
-- The framework, the engine and the libraries build into `build` folders of their own, next to their projects.
+- The framework, Synesthesia3D and the libraries build into `build` folders of their own, next to their projects.
 - `scripts/build_all.bat` builds Release and Profile for both platforms and puts them, with the assets, in `build/package/`.
 
 ## 10. Assets
 
-`assets/` holds the sources. `scripts/build_data.py` runs three scripts there, which call the engine's `ModelCompiler` and `TextureCompiler` and write to `build/run/`:
+`assets/` holds the sources. `scripts/build_data.py` runs three scripts there, which call Synesthesia3D's `ModelCompiler` and `TextureCompiler` and write to `build/run/`:
 
 | Script | Compiles |
 |---|---|

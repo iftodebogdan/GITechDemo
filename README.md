@@ -3,7 +3,7 @@
 
 ![GITechDemo v1.6.1 screenshot](https://cloud.githubusercontent.com/assets/3004291/15302439/a855f494-1bbb-11e6-85fa-7af9e1429357.png)
 
-GITechDemo is a global illumination technical demo application developed using a proprietary rendering engine and incorporates the following rendering techniques:
+GITechDemo is a global illumination technical demo application developed using a custom graphics layer and incorporates the following rendering techniques:
 - Physically based rendering pipeline implementation
 - High-dynamic-range rendering
 - Deferred shading
@@ -22,19 +22,19 @@ GITechDemo is a global illumination technical demo application developed using a
 - Fast approximate anti-aliasing (FXAA)
 - Film grain
 
-Its purpose is to provide a testbed for accelerating the research, development and assessment of various rendering techniques for educational purposes or as proof of concept. It also serves as a showcase for the underlying proprietary graphics engine, [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D), and aids in its continued development by exposing missing features or various bugs.
+Its purpose is to provide a testbed for accelerating the research, development and assessment of various rendering techniques for educational purposes or as proof of concept. It also serves as a showcase for the underlying graphics layer, [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D), and aids in its continued development by exposing missing features or various bugs.
 
 ### Getting started
 ###### Hardware requirements
 You will need a PC running Windows 10 or newer and equipped with a DirectX 9.0c compliant video card (i.e. with support for Shader Model 3.0), with the latest drivers installed.
 
 ###### Software requirements
-You will need Visual Studio 2022 (or a newer version with the v143 platform toolset installed) in order to compile the code. You can [grab the free Community Edition](https://www.visualstudio.com/) from their official website. The DirectX headers and libraries needed for compilation are included in the engine's repository.
+You will need Visual Studio 2022 (or a newer version with the v143 platform toolset installed) in order to compile the code. You can [grab the free Community Edition](https://www.visualstudio.com/) from their official website. The DirectX headers and libraries needed for compilation are included in the repository of Synesthesia3D.
 
 To compile the assets and run the application, you will also need the [DirectX End-User Runtimes (June 2010)](https://www.microsoft.com/en-us/download/confirmation.aspx?id=8109) and the [Visual C++ 2005 and 2013 redistributables](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) for the platform you are building.
 
 ###### Compiling from source code guide
-The application framework and the engine are git submodules, so clone the repository together with them:
+The application framework and the graphics layer are git submodules, so clone the repository together with them:
 
 ```
 git clone --recursive --filter=blob:none https://github.com/iftodebogdan/GITechDemo.git
@@ -61,11 +61,11 @@ As an alternative to creating your own binaries from the latest code base, you c
 ### Documentation
 - [Architecture](docs/ARCHITECTURE.md): how the application is put together and how to extend it
 - [SynesthesiaFramework](https://github.com/iftodebogdan/SynesthesiaFramework): the reusable part, for starting an application of your own
-- [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D): the rendering engine
+- [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D): the graphics layer over Direct3D 9
 - [Known issues](docs/KNOWN_ISSUES.md)
 - [AI work journal](docs/ai/journal/README.md)
 
 ### License
 Copyright (C) Iftode Bogdan-Marius
 
-GITechDemo is licensed under the [GNU General Public License, version 3](LICENSE) or later, and so are the framework and the engine. The third party libraries in their repositories are covered by their own licenses.
+GITechDemo is licensed under the [GNU General Public License, version 3](LICENSE) or later, and so are the framework and the graphics layer. The third party libraries in their repositories are covered by their own licenses.

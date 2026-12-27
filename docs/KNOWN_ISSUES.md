@@ -2,7 +2,7 @@
 
 Defects waiting to be fixed. **Delete an entry when you fix it**, and add the ones you find. Suggested fixes are untried.
 
-The [framework](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/KNOWN_ISSUES.md) and the [engine](https://github.com/iftodebogdan/Synesthesia3D/blob/main/docs/KNOWN_ISSUES.md) have their own lists.
+The [framework](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/KNOWN_ISSUES.md) and the [graphics layer](https://github.com/iftodebogdan/Synesthesia3D/blob/main/docs/KNOWN_ISSUES.md) have their own lists.
 
 | Where | Problem | Suggested fix |
 |---|---|---|
