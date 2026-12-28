@@ -16,14 +16,13 @@ concurrency:
 
 jobs:
   build:
-    name: ${{ matrix.configuration }} ${{ matrix.platform }}
+    name: ${{ matrix.configuration }}
     runs-on: windows-2025
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         configuration: [Debug, Profile, Release]
-        platform: [Windows_x64, Windows_x86]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,11 +33,14 @@ jobs:
             !/assets/
           sparse-checkout-cone-mode: false
 
+      - name: Generate the solution
+        run: .\generate.bat
+
       - name: Build GITechDemo without its assets
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\amd64\MSBuild.exe'
-          & $msbuild GITechDemo.sln -m -v:m -nologo -p:Configuration=${{ matrix.configuration }} -p:Platform=${{ matrix.platform }} -p:PostBuildEventUseInBuild=false
+          & $msbuild GITechDemo.sln -m -v:m -nologo -p:Configuration=${{ matrix.configuration }}
 
   # The pinned commit must be on the main branch of SynesthesiaFramework. When a change touches both
   # repositories, this waits until the pull request over there is merged.

@@ -47,15 +47,14 @@ src/render/               RenderScheme (the pipeline) and every render pass
 src/resources/            render resources, settings, artist parameters, PBRMaterial
 src/platform/windows/     resource script, icon
 shaders/                  the application's shaders
-assets/                   source models and textures, and the scripts that compile them
-scripts/                  release builds and asset builds
+assets/                   source models and textures
 framework/                SynesthesiaFramework (git submodule), which contains Synesthesia3D as its own submodule
 docs/                     this document, known issues, AI work journal
 .github/workflows/        builds every pull request on GitHub, and merges it
 build/                    generated, ignored by git
 ```
 
-At the root: `GITechDemo.sln`, `GITechDemo_win.vcxproj` (settings and Windows files), `GITechDemo.vcxitems` (file list), `Directory.Build.props` (64-bit build tools for every project).
+At the root: `GITechDemo.sharpmake.cs` (describes the projects and the assets), `generate.bat` (writes `GITechDemo.sln`), `setup.bat` (for a new clone).
 
 ## 4. Application class and frame
 
@@ -144,11 +143,13 @@ The framework's document explains the format. What is specific to GITechDemo:
 
 ## 9. Build
 
-Visual Studio 2022 or later, toolset v143. Clone with `--recursive`.
-
 ```text
-MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release> -p:Platform=<Windows_x64|Windows_x86>
+setup.bat       once, after cloning: submodules and git options, then generate.bat
+generate.bat    after adding, moving or deleting files
+MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release>
 ```
+
+`generate.bat` writes `GITechDemo.sln` with Sharpmake, from `GITechDemo.sharpmake.cs` and the scripts of the framework and of Synesthesia3D, which it includes. How they work is explained in [Synesthesia3D's document](https://github.com/iftodebogdan/Synesthesia3D/blob/main/docs/ARCHITECTURE.md#4-build), and the shader rules in the [framework's](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md#11-build).
 
 | | Debug | Profile | Release |
 |---|---|---|---|
@@ -157,39 +158,32 @@ MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release> -p:Platfo
 | lists leaked memory at exit | yes | no | no |
 | pauses drawing when not in focus | no | no | yes |
 
-Building the project also:
-
-1. compiles the shaders to check them, and copies them to the run folder (`SynesthesiaFramework.targets`);
-2. in a post-build step, builds Synesthesia3D's asset tools in Release for the same platform, then compiles the assets that need it.
+Everything generated is in `build/`, except the solution:
 
 | Output | Path |
 |---|---|
-| binaries | `build/msvc/bin/<x86 or x64>/<Configuration>/` |
+| binaries | `build/bin/<configuration>/` |
+| the asset tools | `build/tools/` |
 | run folder: compiled assets and shaders | `build/run/` |
-| logs of the scripts and asset tools | `build/logs/` |
-| release packages | `build/package/` |
+| logs of the asset tools | `build/logs/` |
 
 - The run folder is the working directory. The project sets it for the debugger; anything else that starts the executable has to do the same.
-- GitHub builds all configurations of every pull request, but skips step 2, so a problem with the assets does not show there.
-- Do not build two configurations at once: their post-build steps write the same files.
-- The framework, Synesthesia3D and the libraries build into `build` folders of their own, next to their projects.
-- `scripts/build_all.bat` builds Release and Profile for both platforms and puts them, with the assets, in `build/package/`.
+- GitHub builds all configurations of every pull request, but without the `assets` folder. The project for the assets is left out then, so a problem with them does not show there.
+- Do not build two configurations at once: they write the same run folder.
 
 ## 10. Assets
 
-`assets/` holds the sources. `scripts/build_data.py` runs three scripts there, which call Synesthesia3D's `ModelCompiler` and `TextureCompiler` and write to `build/run/`:
+`assets/` holds the sources. The project `GITechDemo_Assets` compiles them into `build/run/` with Synesthesia3D's `ModelCompiler` and `TextureCompiler`, each file in a build step of its own. `GITechDemo` depends on it, so starting the application from Visual Studio compiles what has changed. The assets and the tools are always built in Release, whatever configuration `GITechDemo` has, so the assets are compiled once for all of them.
 
-| Script | Compiles |
-|---|---|
-| `compile_sponza_model.py` | the scene and its textures |
-| `compile_pbr_materials.py` | the test sphere and its materials |
-| `compile_utility_textures.py` | sky, noise, lens flare and other textures |
+`GITechDemoAssets` in `GITechDemo.sharpmake.cs` lists the files:
 
-- A file is compiled if its output is missing, or if it or the asset compiler is newer than the script. Each script updates **its own modification time** when it finishes, to remember when it last ran.
-- To force everything, pass `rebuild` to `build_data.py`.
-- The scripts ignore the exit codes of the asset tools, so an error only shows in the build output and in `build/logs/`, or when the application starts, which then lists the missing files and exits.
-- The scripts use the Python 2.7 in `framework/tools/`.
-- `noise_volume_texture.py` is not part of the build. It generates `textures/noise.dds`, the density map of the fog, and needs a full Python installation: the one in `framework/tools/` lacks the `random` module.
+- the two models, by name;
+- every texture in their `textures` folders. Metallic and roughness maps become `L8`, all others `A8R8G8B8`;
+- the textures in `assets/textures`, by name, each with its format and number of mip levels.
+
+An error in an asset fails the build and shows in Visual Studio's error list. The logs in `build/logs/` have the details.
+
+`noise_volume_texture.py` is not part of the build. It generates `textures/noise.dds`, the density map of the fog, and needs Python.
 
 ## 11. How to make common changes
 
@@ -198,20 +192,20 @@ Source files have no licence header.
 ### Add a render pass
 
 1. Create the class in `src/render/`, with `IMPLEMENT_RENDER_PASS` and the four functions it declares. `BloomPass` is a good model.
-2. Add both files to `GITechDemo.vcxitems` **and** its `.filters`.
+2. Run `generate.bat`.
 3. Include it and add it with `ADD_RENDER_PASS` in `RenderScheme.cpp`, at the point in the frame where it should run.
 4. Draw child passes, if any, with `DrawSubpasses()`.
 
 ### Add a shader
 
 1. Create the `.hlsl` file in `shaders/`, starting from a similar one. Give its constants names that no other shader uses.
-2. Add it to `GITechDemo.vcxitems` as an `AppShader` item, and to its `.filters`.
+2. Run `generate.bat`.
 3. Include it in `Shaders.h`.
 4. Add `SYN_DECLARE_SHADER` to `AppResources.h` and `SYN_DEFINE_SHADER` to `AppResources.cpp`.
 
 ### Add a render target or texture
 
-Declare it in `AppResources.h` and create it in `AppResources.cpp`. A texture's source goes into the matching `textures` folder in `assets/`, where the script for that folder finds it; its compression settings are in that script. Models are listed in the scripts by name.
+Declare it in `AppResources.h` and create it in `AppResources.cpp`. A texture's source goes into the matching `textures` folder in `assets/`. The textures of the models are found there when `generate.bat` runs. Any other texture, and every model, needs a line in `GITechDemoAssets`, in `GITechDemo.sharpmake.cs`.
 
 ### Add a setting
 

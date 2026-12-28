@@ -29,9 +29,9 @@ Its purpose is to provide a testbed for accelerating the research, development a
 You will need a PC running Windows 10 or newer and equipped with a DirectX 9.0c compliant video card (i.e. with support for Shader Model 3.0), with the latest drivers installed.
 
 ###### Software requirements
-You will need Visual Studio 2022 (or a newer version with the v143 platform toolset installed) in order to compile the code. You can [grab the free Community Edition](https://www.visualstudio.com/) from their official website. The DirectX headers and libraries needed for compilation are included in the repository of Synesthesia3D.
+You will need Visual Studio 2026 in order to compile the code. You can [grab the free Community Edition](https://www.visualstudio.com/) from their official website. The DirectX headers and libraries needed for compilation are included in the repository of Synesthesia3D.
 
-To compile the assets and run the application, you will also need the [DirectX End-User Runtimes (June 2010)](https://www.microsoft.com/en-us/download/confirmation.aspx?id=8109) and the [Visual C++ 2005 and 2013 redistributables](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) for the platform you are building.
+To compile the assets and run the application, you will also need the [DirectX End-User Runtimes (June 2010)](https://www.microsoft.com/en-us/download/confirmation.aspx?id=8109) and the 64-bit [Visual C++ 2005 and 2013 redistributables](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 
 ###### Compiling from source code guide
 The application framework and the graphics layer are git submodules, so clone the repository together with them:
@@ -40,15 +40,19 @@ The application framework and the graphics layer are git submodules, so clone th
 git clone --recursive --filter=blob:none https://github.com/iftodebogdan/GITechDemo.git
 ```
 
-The filter leaves out the files of older versions until you need them. Without it, the download is about three times as large. If you already have a clone without the submodules, run `git submodule update --init --recursive` inside it.
+The filter leaves out the files of older versions until you need them. Without it, the download is about three times as large.
 
-Open "GITechDemo.sln", choose a configuration ('Debug', 'Profile' or 'Release') and a platform ('Windows_x86' or 'Windows_x64') and press F5. Alternatively, build it from a Developer Command Prompt:
+Then double-click "setup.bat". It writes the solution with [Sharpmake](https://github.com/ubisoft/Sharpmake), which it downloads the first time. It also fetches the submodules, should your clone lack them, and sets two git options that keep them in step.
+
+Open "GITechDemo.sln", choose a configuration ('Debug', 'Profile' or 'Release') and press F5. Alternatively, build it from a Developer Command Prompt:
 
 ```
-msbuild GITechDemo.sln -m -p:Configuration=Release -p:Platform=Windows_x64
+msbuild GITechDemo.sln -m -p:Configuration=Release
 ```
 
-The first build takes longer, because it also builds the asset tools and compiles all the models and textures. The executable ends up in "build\msvc\bin\\<platform>\\<configuration>". When starting it outside of Visual Studio, set the working directory to "build\run".
+The first build takes longer, because it also compiles all the models and textures. The executable ends up in "build\bin\\<configuration>". When starting it outside of Visual Studio, set the working directory to "build\run".
+
+After adding, moving or deleting files, run "generate.bat" to update the projects.
 
 If you've encountered any problems along the way, be sure to [create an issue](https://github.com/iftodebogdan/GITechDemo/issues).
 

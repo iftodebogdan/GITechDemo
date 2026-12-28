@@ -4,7 +4,7 @@ GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built f
 
 | Layer | Folder | Its own rules |
 |---|---|---|
-| the application | `src/`, `shaders/`, `assets/`, `scripts/` | this file |
+| the application | `src/`, `shaders/`, `assets/` | this file |
 | the application framework, [SynesthesiaFramework](https://github.com/iftodebogdan/SynesthesiaFramework) | `framework/`, a git submodule | `framework/AGENTS.md` |
 | the graphics layer, [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D) | `framework/external/Synesthesia3D/`, a submodule of the framework | its own `AGENTS.md` |
 
@@ -29,7 +29,7 @@ GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built f
 ## Conventions
 
 - Folder names are lowercase.
-- A new source or shader file goes into `GITechDemo.vcxitems` **and** `GITechDemo.vcxitems.filters`. Shaders (`.hlsl`) are `AppShader` items.
+- The projects are generated from the `*.sharpmake.cs` files, which take every source and shader in their folders. Run `generate.bat` after adding, moving or deleting one. Never edit a generated project.
 - C++ headers start with `#pragma once`. Files that shaders include (`.hlsli`) need include guards, because `fxc` ignores it.
 - Keep CRLF line endings and UTF-8 BOMs. Git Bash `sed -i` strips CRLF: check after scripted edits.
 - Warnings are errors.
@@ -37,11 +37,13 @@ GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built f
 ## Build and verify
 
 ```text
-MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release> -p:Platform=<Windows_x64|Windows_x86>
+generate.bat
+MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release>
 ```
 
-- Build configurations one after another, not at the same time: each one's post-build step writes the same tools and assets.
-- A change to project files, headers or folders needs all three configurations on both platforms. A change in `framework/` also needs a build of `framework/samples/HelloShader/HelloShader.sln`, which is not part of `GITechDemo.sln`.
+- After cloning, run `setup.bat` instead of `generate.bat` once. It also fetches the submodules and sets git options for them.
+- Build configurations one after another, not at the same time: they write the same compiled assets and shaders.
+- A change to the scripts, headers or folders needs all three configurations. A change in `framework/` also needs a build of its sample HelloShader, which has its own `generate.bat` and is not part of `GITechDemo.sln`.
 - There are no automated tests. A change in behaviour is verified by running the application.
 
 ## Changes in more than one repository
@@ -50,7 +52,7 @@ MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release> -p:Platfo
 - Commit and push from the bottom up: Synesthesia3D, SynesthesiaFramework, GITechDemo. A pinned commit has to be on GitHub before the commit that pins it.
 - Open one pull request per repository, each pinning the newest commit of the branch below it. The check "Pinned commit" waits until the pull request below is merged.
 - Never rewrite published history in any of the three, because a pinned commit must not disappear.
-- After switching to another commit, run `git submodule update --init --recursive`.
+- After switching to another commit, run `git submodule update --init --recursive`, then `generate.bat`.
 - Links from one repository to another are full GitHub links. Relative ones do not work across submodules there.
 
 ## Git

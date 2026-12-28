@@ -11,6 +11,7 @@ Entries describe the state **at the time they were written**. Where a later entr
 | 2026-12-23 | [Reorganize the client and extract the framework](2026-12-23-framework.md) | Claude |
 | 2026-12-27 | [Replace gainput and the Win32 window code with SDL3](2026-12-27-sdl3.md) | Claude |
 | 2026-12-27 | [Give the framework and the graphics layer their own repositories](2026-12-27-three-repositories.md) | Claude |
+| 2026-12-28 | [Generate the projects with Sharpmake](2026-12-28-sharpmake.md) | Claude |
 
 ## Adding an entry
 
