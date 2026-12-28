@@ -1,0 +1,76 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a build that is still running
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.configuration }} ${{ matrix.platform }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Profile, Release]
+        platform: [Windows_x64, Windows_x86]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          # The assets are large, and only needed to run GITechDemo
+          sparse-checkout: |
+            /*
+            !/assets/
+          sparse-checkout-cone-mode: false
+
+      - name: Build GITechDemo without its assets
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\amd64\MSBuild.exe'
+          & $msbuild GITechDemo.sln -m -v:m -nologo -p:Configuration=${{ matrix.configuration }} -p:Platform=${{ matrix.platform }} -p:PostBuildEventUseInBuild=false
+
+  # The pinned commit must be on the main branch of SynesthesiaFramework. When a change touches both
+  # repositories, this waits until the pull request over there is merged.
+  pinned:
+    name: Pinned commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SUBMODULE: framework
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .gitmodules
+          sparse-checkout-cone-mode: false
+      - name: Wait until the pinned commit is on main
+        run: |
+          repository=$(git config -f .gitmodules "submodule.$SUBMODULE.url" | sed -E 's#^https://github.com/##; s#\.git$##')
+          commit=$(git rev-parse "HEAD:$SUBMODULE")
+          until [[ $(gh api "repos/$repository/compare/main...$commit" --jq .status) =~ ^(identical|behind)$ ]]; do
+            echo "$commit is not on main of $repository yet"
+            sleep 60
+          done
+          echo "$commit is on main of $repository"
+
+  # The rules for main ask for this one result, not for every job above
+  ready:
+    name: Ready to merge
+    if: always()
+    needs: [build, pinned]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

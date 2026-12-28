@@ -51,6 +51,7 @@ assets/                   source models and textures, and the scripts that compi
 scripts/                  release builds and asset builds
 framework/                SynesthesiaFramework (git submodule), which contains Synesthesia3D as its own submodule
 docs/                     this document, known issues, AI work journal
+.github/workflows/        builds every pull request on GitHub
 build/                    generated, ignored by git
 ```
 
@@ -169,6 +170,7 @@ Building the project also:
 | release packages | `build/package/` |
 
 - The run folder is the working directory. The project sets it for the debugger; anything else that starts the executable has to do the same.
+- GitHub builds all configurations of every pull request, but skips step 2, so a problem with the assets does not show there.
 - Do not build two configurations at once: their post-build steps write the same files.
 - The framework, Synesthesia3D and the libraries build into `build` folders of their own, next to their projects.
 - `scripts/build_all.bat` builds Release and Profile for both platforms and puts them, with the assets, in `build/package/`.
