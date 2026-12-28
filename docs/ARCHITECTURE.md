@@ -154,7 +154,7 @@ MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release> -p:Platfo
 |---|---|---|---|
 | optimized | no | yes | yes |
 | GPU and CPU timings, profile markers | yes | yes | no |
-| leak detection (Visual Leak Detector) | yes | no | no |
+| lists leaked memory at exit | yes | no | no |
 | pauses drawing when not in focus | no | no | yes |
 
 Building the project also:
@@ -187,7 +187,7 @@ Building the project also:
 
 - A file is compiled if its output is missing, or if it or the asset compiler is newer than the script. Each script updates **its own modification time** when it finishes, to remember when it last ran.
 - To force everything, pass `rebuild` to `build_data.py`.
-- The asset tools report success even after an error, so a missing asset only shows in `build/logs/` or when the application starts, which then lists the missing files and exits.
+- The scripts ignore the exit codes of the asset tools, so an error only shows in the build output and in `build/logs/`, or when the application starts, which then lists the missing files and exits.
 - The scripts use the Python 2.7 in `framework/tools/`.
 - `noise_volume_texture.py` is not part of the build. It generates `textures/noise.dds`, the density map of the fog, and needs a full Python installation: the one in `framework/tools/` lacks the `random` module.
 
