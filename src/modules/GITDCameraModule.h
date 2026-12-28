@@ -10,7 +10,7 @@ namespace SynesthesiaFramework
 
 namespace GITechDemoApp
 {
-    // The demo's camera. It leaves the user's input to the UI while that has the focus,
+    // GITechDemo's camera. It leaves the user's input to the UI while that has the focus,
     // and flies through the scene by itself after the user has been idle for a while.
     class GITDCameraModule : public SynesthesiaFramework::FlyCameraModule
     {

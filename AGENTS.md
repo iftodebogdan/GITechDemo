@@ -48,10 +48,13 @@ MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release> -p:Platfo
 
 - GITechDemo pins a commit of the framework, and the framework pins a commit of Synesthesia3D. A change in either of them only arrives here when the pins are moved.
 - Commit and push from the bottom up: Synesthesia3D, SynesthesiaFramework, GITechDemo. A pinned commit has to be on GitHub before the commit that pins it.
+- Open one pull request per repository, each pinning the newest commit of the branch below it. The check "Pinned commit" waits until the pull request below is merged.
 - Never rewrite published history in any of the three, because a pinned commit must not disappear.
 - After switching to another commit, run `git submodule update --init --recursive`.
 - Links from one repository to another are full GitHub links. Relative ones do not work across submodules there.
 
 ## Git
 
-No commits or pushes unless asked. No AI attribution in commit messages or pull request descriptions (no `Co-Authored-By` or "generated with" lines): the journal records what agents did.
+- No commits or pushes unless asked. No AI attribution in commit messages or pull request descriptions (no `Co-Authored-By` or "generated with" lines): the journal records what agents did.
+- `main` only takes pull requests that GitHub has built successfully (`.github/workflows/build.yml`). Turn on auto-merge with `gh pr merge --auto --merge`, and GitHub merges them by itself.
+- Always merge with a merge commit. Squashing or rebasing creates new commits, and a pin in another repository would then point at one that is not on `main`.
