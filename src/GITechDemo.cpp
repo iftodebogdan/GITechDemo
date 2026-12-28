@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#error Broken on purpose, to see that GitHub does not merge this
 
 #include <Synesthesia3D/Renderer.h>
 #include <Synesthesia3D/RenderTarget.h>
