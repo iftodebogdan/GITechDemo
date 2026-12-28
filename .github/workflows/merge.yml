@@ -1,0 +1,61 @@
+name: Merge
+
+# Give a pull request the label "merge", and main moves forward to its last commit once that has been
+# built. GitHub's own merge methods always create a new commit, which no pin in another repository
+# points to.
+on:
+  pull_request:
+    types: [labeled, synchronize]
+    branches: [main]
+
+permissions:
+  contents: write
+  checks: read
+  pull-requests: read
+
+# A newer push to the pull request replaces a run that is still waiting
+concurrency:
+  group: merge-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge:
+    name: Merge
+    # Not for forks: their authors could still change the branch after it got the label
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'merge') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PULL_REQUEST: repos/${{ github.repository }}/pulls/${{ github.event.number }}
+      COMMIT: ${{ github.event.pull_request.head.sha }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - name: Wait for the build
+        run: |
+          until result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs?check_name=Ready+to+merge" --jq '.check_runs[0].conclusion // empty') && [ -n "$result" ]; do
+            sleep 30
+          done
+          echo "The build ended with: $result"
+          [ "$result" = success ]
+
+      - name: Move main forward
+        timeout-minutes: 10
+        run: |
+          if [ "$(gh api "$PULL_REQUEST" --jq '.state == "open" and any(.labels[]; .name == "merge")')" != true ]; then
+            echo "::notice::Not merged, because the pull request was closed or has lost its label"
+            exit 0
+          fi
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$COMMIT" --jq .status)" != ahead ]; then
+            echo "::error::main has moved on. Rebase the branch onto it and push it again."
+            exit 1
+          fi
+          gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$COMMIT"
+
+          # GitHub notices by itself that the pull request is merged. Its branch must not go before that.
+          until [ "$(gh api "$PULL_REQUEST" --jq .merged)" = true ]; do
+            sleep 5
+          done
+          gh api --silent --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" || echo "$BRANCH is already gone"

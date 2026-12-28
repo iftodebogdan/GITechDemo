@@ -51,7 +51,7 @@ assets/                   source models and textures, and the scripts that compi
 scripts/                  release builds and asset builds
 framework/                SynesthesiaFramework (git submodule), which contains Synesthesia3D as its own submodule
 docs/                     this document, known issues, AI work journal
-.github/workflows/        builds every pull request on GitHub
+.github/workflows/        builds every pull request on GitHub, and merges it
 build/                    generated, ignored by git
 ```
 
