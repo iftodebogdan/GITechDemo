@@ -41,7 +41,7 @@ generate.bat
 MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release>
 ```
 
-- After cloning, run `setup.bat` instead of `generate.bat` once. It also fetches the submodules and sets git options for them.
+- After cloning, run `setup.bat` instead of `generate.bat` once. It also fetches the submodules and sets git options for them. On a PC that has not built the external libraries yet, both take about 8 minutes.
 - Build configurations one after another, not at the same time: they write the same compiled assets and shaders.
 - A change to the scripts, headers or folders needs all three configurations. A change in `framework/` also needs a build of its sample HelloShader, which has its own `generate.bat` and is not part of `GITechDemo.sln`.
 - There are no automated tests. A change in behaviour is verified by running the application.
@@ -58,6 +58,7 @@ MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release>
 ## Git
 
 - No commits or pushes unless asked. No AI attribution in commit messages or pull request descriptions (no `Co-Authored-By` or "generated with" lines): the journal records what agents did.
-- `main` only takes pull requests that GitHub has built successfully (`.github/workflows/build.yml`). Create them with the label `merge` (`gh pr create --label merge`): once the build has passed, `.github/workflows/merge.yml` moves `main` forward to the pull request's last commit, unchanged.
-- Do not use GitHub's merge button: it creates new commits, and a pin in another repository would then point at one that is not on `main`. Only pull requests from forks need it, because the job leaves those alone.
+- `main` only takes pull requests that GitHub has built successfully (`.github/workflows/build.yml`).
+- The label `merge` means "merge this as soon as the build has passed" (`gh pr create --label merge`). `.github/workflows/merge.yml` then moves `main` forward to the pull request's last commit, unchanged, and starts a build of `main`. Without the label, a pull request is only built and stays open, for example because it is not finished. The label can be added later, and removing it in time stops the merge.
+- Do not use GitHub's merge button or its auto-merge: they create new commits, and a pin in another repository would then point at one that is not on `main`. Only pull requests from forks need it, because the job leaves those alone.
 - If `main` has moved on in the meantime, that job fails. Rebase the branch, push it with `--force-with-lease`, and move the pins that point to its old commits. `main` takes no merge commits.

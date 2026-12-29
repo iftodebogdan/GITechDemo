@@ -12,7 +12,6 @@ namespace Synesthesia
     {
         public GITechDemo() : base("GITechDemo")
         {
-            NoneFiles.Add(Path.Combine(Folders.Root, "GITechDemo.licenseheader"));
         }
 
         public override void ConfigureAll(Configuration conf, Target target)

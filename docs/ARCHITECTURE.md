@@ -164,6 +164,7 @@ Everything generated is in `build/`, except the solution:
 |---|---|
 | binaries | `build/bin/<configuration>/` |
 | the asset tools | `build/tools/` |
+| external libraries from vcpkg | `build/libraries/` |
 | run folder: compiled assets and shaders | `build/run/` |
 | logs of the asset tools | `build/logs/` |
 

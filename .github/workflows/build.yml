@@ -33,6 +33,13 @@ jobs:
             !/assets/
           sparse-checkout-cone-mode: false
 
+      # vcpkg needs minutes to build them
+      - name: Get the external libraries from the cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/libraries
+          key: libraries-${{ hashFiles('framework/vcpkg.json', 'framework/external/Synesthesia3D/sharpmake/generate.ps1') }}
+
       - name: Generate the solution
         run: .\generate.bat
 

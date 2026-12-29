@@ -9,6 +9,7 @@ on:
     branches: [main]
 
 permissions:
+  actions: write
   contents: write
   checks: read
   pull-requests: read
@@ -59,3 +60,7 @@ jobs:
             sleep 5
           done
           gh api --silent --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" || echo "$BRANCH is already gone"
+
+          # GitHub does not build main by itself when a workflow has moved it. That build fills the cache for
+          # later pull requests, and the badge in the README shows its result.
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref main
