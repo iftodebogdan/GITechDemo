@@ -3,7 +3,7 @@ using System.IO;
 using Sharpmake;
 
 [module: Sharpmake.Include(@"framework\sharpmake\SynesthesiaFramework.sharpmake.cs")]
-[module: Sharpmake.Include(@"framework\external\Synesthesia3D\sharpmake\Synesthesia3DTools.sharpmake.cs")]
+[module: Sharpmake.Include(@"framework\graphics\sharpmake\Synesthesia3DTools.sharpmake.cs")]
 
 namespace Synesthesia
 {

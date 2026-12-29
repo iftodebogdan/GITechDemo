@@ -6,7 +6,7 @@ GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built f
 |---|---|---|
 | the application | `src/`, `shaders/`, `assets/` | this file |
 | the application framework, [SynesthesiaFramework](https://github.com/iftodebogdan/SynesthesiaFramework) | `framework/`, a git submodule | `framework/AGENTS.md` |
-| the graphics layer, [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D) | `framework/external/Synesthesia3D/`, a submodule of the framework | its own `AGENTS.md` |
+| the graphics layer, [Synesthesia3D](https://github.com/iftodebogdan/Synesthesia3D) | `framework/graphics/`, a submodule of the framework | its own `AGENTS.md` |
 
 ## Start here
 

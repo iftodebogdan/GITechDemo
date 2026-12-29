@@ -31,7 +31,7 @@ GITechDemo renders the Sponza scene, and optionally a set of material test spher
 ```text
 GITechDemo       render passes, pipeline, shaders, assets, user interface content     this document
 framework/       window, main loop, loading, resources, pass tree, modules            framework/docs/ARCHITECTURE.md
-Synesthesia3D    thin abstraction over Direct3D 9                                     framework/external/Synesthesia3D/docs/ARCHITECTURE.md
+Synesthesia3D    thin abstraction over Direct3D 9                                     framework/graphics/docs/ARCHITECTURE.md
 ```
 
 This document covers only the first layer. Startup, the main loop, how resources load, how shader constants become C++ variables and how render passes run are in the [framework's document](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md).
