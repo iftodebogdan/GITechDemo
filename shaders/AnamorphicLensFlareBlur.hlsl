@@ -17,7 +17,7 @@ struct VSOut
 
 // Vertex shader /////////////////////////////////////////////////
 #ifdef VERTEX
-void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut output)
+void vsmain(float4 position : POSITION, out VSOut output)
 {
     output.Position = position;
     output.TexCoord = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
@@ -29,7 +29,7 @@ void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut ou
 
 // Pixel shader ///////////////////////////////////////////////////
 #ifdef PIXEL
-float4 KawaseBlurAnamorphic(const sampler2D texSource, const float2 texelSize, const float2 texCoord, const int kernel)
+float4 KawaseBlurAnamorphic(const Sampler2D texSource, const float2 texelSize, const float2 texCoord, const int kernel)
 {
     float4 color = float4(0.f, 0.f, 0.f, 0.f);
 
@@ -42,7 +42,7 @@ float4 KawaseBlurAnamorphic(const sampler2D texSource, const float2 texelSize, c
 
             UNROLL for (int x = -1; x <= 1; x += 2)
                 UNROLL for (int y = -1; y <= 1; y += 2)
-                    color += tex2D(texSource, sampleCenter + texelSize * 0.5f * float2(x, y));
+                    color += SampleTextureLevel(texSource, sampleCenter + texelSize * 0.5f * float2(x, y), 0.f);
         }
     }
 

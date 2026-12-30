@@ -31,7 +31,7 @@ struct VSOut
 
 // Vertex shader /////////////////////////////////////////////////
 #ifdef VERTEX
-void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut output)
+void vsmain(float4 position : POSITION, out VSOut output)
 {
     output.Position = position;
     output.TexCoord = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
@@ -81,10 +81,10 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     //////////////////////////////////////////////////////////////////
 
     // Linear gamma conversion done by SamplerState::SetSRGBEnabled()
-    //float3 sourceColor = pow(abs(tex2D(HDRToneMapping_SourceTexture, input.TexCoord)), 2.2f).rgb;
-    float3 sourceColor = tex2D(HDRToneMapping_SourceTexture, input.TexCoord).rgb;
+    //float3 sourceColor = pow(abs(SampleTextureLevel(HDRToneMapping_SourceTexture, input.TexCoord, 0.f)), 2.2f).rgb;
+    float3 sourceColor = SampleTextureLevel(HDRToneMapping_SourceTexture, input.TexCoord, 0.f).rgb;
 
-    float avgLuma = tex2D(HDRToneMapping_AvgLumaTexture, float2(0.5f, 0.5f)).r;
+    float avgLuma = SampleTextureLevel(HDRToneMapping_AvgLumaTexture, float2(0.5f, 0.5f), 0.f).r;
     sourceColor /= avgLuma;
 
     //////////////////////////////////////////
@@ -112,7 +112,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
             tableCoord = LinearToSRGB(tableCoord);
 
         const float size = HDRToneMappingParams.ColorCorrectionTextureSize;
-        finalColor = tex3D(HDRToneMapping_ColorCorrectionTexture, (tableCoord * (size - 1.f) + 0.5f) / size).rgb;
+        finalColor = SampleTextureLevel(HDRToneMapping_ColorCorrectionTexture, (tableCoord * (size - 1.f) + 0.5f) / size, 0.f).rgb;
     }
 
     // Convert back to gamma space (not required for Duiker tonemap)

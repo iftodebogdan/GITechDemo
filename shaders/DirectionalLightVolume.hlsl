@@ -67,7 +67,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     color = float4(0.f, 0.f, 0.f, 1.f);
 
     // Intersect ray with scene
-    const float sceneDepth = tex2D(DirectionalLightVolume_DepthBuffer, input.TexCoord).r;
+    const float sceneDepth = SampleTextureLevel(DirectionalLightVolume_DepthBuffer, input.TexCoord, 0.f).r;
     const float4 rayPosLightVSW = mul(FrameParams.ScreenToLightViewMat, float4(input.ScreenPos, sceneDepth, 1.f));
     float3 rayPosLightVS = rayPosLightVSW.xyz / rayPosLightVSW.w;
 
@@ -116,7 +116,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
         const float3 cascadeTexCoord = GetCascadeSpacePos(samplePosLightVS, validCascade);
 
         // Fetch whether the current position on the ray is visible from the light's perspective - or not
-        const bool lit = (tex2D(DirectionalLightVolume_ShadowMap, cascadeTexCoord.xy).r > cascadeTexCoord.z);
+        const bool lit = (SampleTextureLevel(DirectionalLightVolume_ShadowMap, cascadeTexCoord.xy, 0.f).r > cascadeTexCoord.z);
 
         // Distance to the current position on the ray in light view-space
         // NB: We don't want to attenuate the directional light
@@ -125,8 +125,8 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
 
 #ifdef FOG_DENSITY_MAP
         // Sample the fog/noise texture and apply an exponential vertical falloff
-        // NB: ddx()/ddy() (i.e. any texture fetch operation with auto mip selection) requires loop unrolling, so go for tex3Dlod() instead
-        const float density = tex3Dlod(DirectionalLightVolume_Noise, float4(samplePosWS + fogSampleOffset, 0.f)).r * exp(-samplePosWS.y * samplePosWS.y * DirectionalLightVolumeParams.FogVerticalFalloff);
+        // NB: ddx()/ddy() (i.e. any texture fetch operation with auto mip selection) requires loop unrolling, so go for SampleTextureLevel() instead
+        const float density = SampleTextureLevel(DirectionalLightVolume_Noise, samplePosWS + fogSampleOffset, 0.f).r * exp(-samplePosWS.y * samplePosWS.y * DirectionalLightVolumeParams.FogVerticalFalloff);
 #else // FOG_DENSITY_MAP
         const float density = exp(-samplePosWS.y * samplePosWS.y * DirectionalLightVolumeParams.FogVerticalFalloff);
 #endif

@@ -18,7 +18,7 @@ struct VSOut
 
 // Vertex shader /////////////////////////////////////////////////
 #ifdef VERTEX
-void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut output)
+void vsmain(float4 position : POSITION, out VSOut output)
 {
     output.Position = position;
     output.TexCoord = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
@@ -36,11 +36,11 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     if (ColorCopyParams.SingleChannelCopy)
     {
         // For use with single channel textures (e.g. SSAO buffer)
-        color = tex2D(ColorCopy_SourceTexture, input.TexCoord).rrrr;
+        color = SampleTextureLevel(ColorCopy_SourceTexture, input.TexCoord, 0.f).rrrr;
     }
     else
     {
-        color = tex2D(ColorCopy_SourceTexture, input.TexCoord);
+        color = SampleTextureLevel(ColorCopy_SourceTexture, input.TexCoord, 0.f);
     }
 
     color *= ColorCopyParams.CustomColorModulator;

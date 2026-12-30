@@ -36,7 +36,7 @@ void vsmain(VSIn input, out VSOut output)
 float4 psmain(VSOut input) : SV_TARGET
 {
     // Sample the diffuse texture
-    float4 diffuseColor = tex2D(DepthPassAlphaTest_Diffuse, input.TexCoord);
+    float4 diffuseColor = SampleTexture(DepthPassAlphaTest_Diffuse, input.TexCoord);
 
     // Do an alpha-test
     ALPHA_TEST(diffuseColor.a, 0.5f);

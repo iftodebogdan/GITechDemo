@@ -4,11 +4,11 @@
 TEXTURE_2D_RESOURCE(BilateralBlur_Source);      // The texture to be blurred
 TEXTURE_2D_RESOURCE(BilateralBlur_DepthBuffer); // Scene depth
 
-struct BilateralBlurUtils
+namespace BilateralBlurUtils
 {
     static const unsigned int SampleCount = 15;
     static const unsigned int HalfSampleCount = 7;// Number of samples on each side of the kernel
-};
+}
 
 CBUFFER_RESOURCE(BilateralBlur,
     GPU_float2 BlurDir;         // Horizontal or vertical blur
@@ -25,7 +25,7 @@ struct VSOut
 
 // Vertex shader /////////////////////////////////////////////////
 #ifdef VERTEX
-void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut output)
+void vsmain(float4 position : POSITION, out VSOut output)
 {
     output.Position = position;
     output.TexCoord = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
@@ -51,7 +51,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     float totalWeight = 0.f;
 
     // Get reference downsampled depth (center of kernel)
-    const float refDepth = tex2D(BilateralBlur_DepthBuffer, input.TexCoord).r;
+    const float refDepth = SampleTextureLevel(BilateralBlur_DepthBuffer, input.TexCoord, 0.f).r;
 
     UNROLL for (int i = -int(BilateralBlurUtils::HalfSampleCount); i <= int(BilateralBlurUtils::HalfSampleCount); i++)
     {
@@ -60,9 +60,9 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
         const float2 sampleTexCoord = input.TexCoord + offset;
 
         // Sample source color
-        const float3 sampleColor = tex2D(BilateralBlur_Source, sampleTexCoord).rgb;
+        const float3 sampleColor = SampleTextureLevel(BilateralBlur_Source, sampleTexCoord, 0.f).rgb;
         // Calculate downsampled depth for the above sample
-        const float sampleDepth = tex2D(BilateralBlur_DepthBuffer, sampleTexCoord).r;
+        const float sampleDepth = SampleTextureLevel(BilateralBlur_DepthBuffer, sampleTexCoord, 0.f).r;
 
         // Simple depth-aware filtering
         const float depthDiff = BilateralBlurParams.BlurDepthFalloff * abs(sampleDepth - refDepth);

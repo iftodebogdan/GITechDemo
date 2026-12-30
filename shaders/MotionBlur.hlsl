@@ -20,7 +20,7 @@ struct VSOut
 
 // Vertex shader /////////////////////////////////////////////////
 #ifdef VERTEX
-void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut output)
+void vsmain(float4 position : POSITION, out VSOut output)
 {
     output.Position = position;
     output.TexCoord = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
@@ -43,7 +43,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     color = float4(0.f, 0.f, 0.f, 1.f);
 
     // Compute NDC space position
-    const float depth = tex2D(MotionBlur_DepthBuffer, input.TexCoord).r;
+    const float depth = SampleTextureLevel(MotionBlur_DepthBuffer, input.TexCoord, 0.f).r;
     const float4 NDCPos = float4(input.ScreenPos, depth, 1.f);
 
     // Compute world space position
@@ -69,7 +69,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     // Sample along the velocity vector and average the result
     for (int i = 0; i < MotionBlurParams.NumSamples; i++)
     {
-        color.rgb += tex2D(MotionBlur_Source, input.TexCoord + velocity * i).rgb;
+        color.rgb += SampleTextureLevel(MotionBlur_Source, input.TexCoord + velocity * i, 0.f).rgb;
     }
 
     color.rgb /= MotionBlurParams.NumSamples;

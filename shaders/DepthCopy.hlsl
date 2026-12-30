@@ -37,7 +37,7 @@ struct PSOut
 void psmain(VSOut input, out PSOut output)
 {
     output.DummyColor = float4(1.f, 0.f, 1.f, 1.f);
-    output.Depth = tex2D(DepthCopy_Source, input.TexCoord).r;
+    output.Depth = SampleTextureLevel(DepthCopy_Source, input.TexCoord, 0.f).r;
 }
 #endif // PIXEL
 ////////////////////////////////////////////////////////////////////

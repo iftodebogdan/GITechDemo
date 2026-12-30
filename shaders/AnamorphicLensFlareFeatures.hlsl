@@ -18,7 +18,7 @@ struct VSOut
 
 // Vertex shader /////////////////////////////////////////////////
 #ifdef VERTEX
-void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut output)
+void vsmain(float4 position : POSITION, out VSOut output)
 {
     output.Position = position;
     output.TexCoord = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
@@ -52,7 +52,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
         const float2 sampleTexCoord = input.TexCoord + offset;
 
         // Sample the texture and give it a bluish tint
-        float3 sampleColor = tex2D(AnamorphicLensFlareFeatures_Source, sampleTexCoord).rgb;
+        float3 sampleColor = SampleTextureLevel(AnamorphicLensFlareFeatures_Source, sampleTexCoord, 0.f).rgb;
         sampleColor.b += sampleColor.r + sampleColor.g;
 
         color.rgb += weight[abs(i)] * sampleColor * AnamorphicLensFlareFeaturesParams.AnamorphicIntensity;

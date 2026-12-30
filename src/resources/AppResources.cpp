@@ -58,7 +58,7 @@ namespace GITechDemoApp
     float RenderConfig::DirectionalLight::AmbientFactor;
     float RenderConfig::DirectionalLight::IrradianceFactor;
     float RenderConfig::DirectionalLight::ReflectionFactor;
-    Vec3f RenderConfig::DirectionalLight::LightDir;
+    Vec3f RenderConfig::DirectionalLight::LightDir(0.f, -1.f, 0.f);
 
     bool RenderConfig::CascadedShadowMaps::DebugCascades;
     float RenderConfig::CascadedShadowMaps::CascadeBlendSize;

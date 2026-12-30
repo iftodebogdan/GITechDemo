@@ -22,7 +22,7 @@ struct VSOut
 
 // Vertex shader /////////////////////////////////////////////////
 #ifdef VERTEX
-void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut output)
+void vsmain(float4 position : POSITION, out VSOut output)
 {
     output.Position = position;
     output.TexCoord = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
@@ -38,14 +38,14 @@ void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut ou
 
 void psmain(VSOut input, out float4 color : SV_TARGET)
 {
-    const float3 sourceMipChain = tex2Dlod(ASCIIEffect_SourceMipChain, float4(input.TexCoord.xy, 0, ASCIIEffectParams.ResolutionDescaler)).rgb;
+    const float3 sourceMipChain = SampleTextureLevel(ASCIIEffect_SourceMipChain, input.TexCoord.xy, ASCIIEffectParams.ResolutionDescaler).rgb;
     const float sourceMipLuma = saturate(dot(sourceMipChain, PostProcessingUtils::LumaCoef));
     const float charMapLUTKey = floor(pow(sourceMipLuma, ASCIIEffectParams.Gamma) * (ASCII_MAP_LUT_KEY_COUNT - 1));
     const float2 charMapCoord = frac(input.TexCoord * ASCIIEffectParams.OutputSize.xy) / float2(ASCII_MAP_LUT_KEY_COUNT, 1) + float2(charMapLUTKey / ASCII_MAP_LUT_KEY_COUNT, 0);
-    const float4 sourceColor = tex2D(ASCIIEffect_Source, input.TexCoord);
+    const float4 sourceColor = SampleTextureLevel(ASCIIEffect_Source, input.TexCoord, 0.f);
     const float sourceLuma = dot(sourceColor.rgb, PostProcessingUtils::LumaCoef);
 
-    color = tex2D(ASCIIEffect_ASCIIMap, charMapCoord).r * (ASCIIEffectParams.UseColor ? sourceColor : sourceLuma);
+    color = SampleTextureLevel(ASCIIEffect_ASCIIMap, charMapCoord, 0.f).r * (ASCIIEffectParams.UseColor ? sourceColor : sourceLuma);
 }
 #endif // PIXEL
 ////////////////////////////////////////////////////////////////////

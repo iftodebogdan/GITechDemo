@@ -19,7 +19,7 @@ CBUFFER_RESOURCE(Frame,
     GPU_float4x4 DirectionalLightWorldViewProjMat[CSM::CascadeCount];
 );
 
-struct Utils
+namespace Utils
 {
     static const unsigned int PoissonDiskSampleCount = 16;
 
@@ -27,7 +27,7 @@ struct Utils
     static const float Pi = 3.14159265f;
     static const float PiRcp = 0.31830988618379067153776752674503f;
 #endif
-};
+}
 
 CBUFFER_RESOURCE(Utils,
     GPU_float2 PoissonDisk[Utils::PoissonDiskSampleCount];
@@ -187,9 +187,9 @@ float GenerateRandomNumber(float2 p)
 // http://http.developer.nvidia.com/GPUGems/gpugems_ch11.html   //
 //////////////////////////////////////////////////////////////////
 
-float NoPCF(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float NoPCF(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
-    return tex2D(shadowMap, texCoord.xy).r > depthCompare;
+    return SampleTextureLevel(shadowMap, texCoord.xy, 0.f).r > depthCompare;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -197,72 +197,60 @@ float NoPCF(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, f
 // https://electronicmeteor.wordpress.com/2013/02/05/poisson-disc-shadow-sampling-ridiculously-easy-and-good-looking-too/   //
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-float PCF2x2Poisson(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float PCF2x2Poisson(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
     float percentLit = 0.f;
 
     UNROLL for (int i = 0; i < 4; i++)
     {
         const bool isLit =
-            tex2D(
-            shadowMap,
-            texCoord +
-            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize
-            ).r >= depthCompare;
+            SampleTextureLevel(shadowMap, texCoord +
+            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize, 0.f).r >= depthCompare;
         percentLit += isLit;
     }
 
     return percentLit * 0.25f;
 }
 
-float PCF3x3Poisson(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float PCF3x3Poisson(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
     float percentLit = 0.f;
 
     UNROLL for (int i = 0; i < 9; i++)
     {
         const bool isLit =
-            tex2D(
-            shadowMap,
-            texCoord +
-            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize
-            ).r >= depthCompare;
+            SampleTextureLevel(shadowMap, texCoord +
+            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize, 0.f).r >= depthCompare;
         percentLit += isLit;
     }
 
     return percentLit * 0.1111111f;
 }
 
-float PCF12TapPoisson(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float PCF12TapPoisson(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
     float percentLit = 0.f;
 
     UNROLL for (int i = 0; i < 12; i++)
     {
         const bool isLit =
-            tex2D(
-            shadowMap,
-            texCoord +
-            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize
-            ).r >= depthCompare;
+            SampleTextureLevel(shadowMap, texCoord +
+            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize, 0.f).r >= depthCompare;
         percentLit += isLit;
     }
 
     return percentLit * 0.0833333f;
 }
 
-float PCF4x4Poisson(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float PCF4x4Poisson(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
     float percentLit = 0.f;
 
     UNROLL for (int i = 0; i < 16; i++)
     {
         const bool isLit =
-            tex2D(
-            shadowMap,
-            texCoord +
-            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize
-            ).r >= depthCompare;
+            SampleTextureLevel(shadowMap, texCoord +
+            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize, 0.f).r >= depthCompare;
         percentLit += isLit;
     }
 
@@ -270,36 +258,24 @@ float PCF4x4Poisson(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 tex
 }
 
 // Wow, this looks pretty good
-float PCF4x4PoissonRotatedx4(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float PCF4x4PoissonRotatedx4(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
     float percentLit = 0.f;
 
     for (int i = 0; i < 16; i++)
     {
         int isLit =
-            tex2D(
-                shadowMap,
-                texCoord +
-                UtilsParams.PoissonDisk[i].xy * oneOverShadowMapSize
-                ).r >= depthCompare;
+            SampleTextureLevel(shadowMap, texCoord +
+                UtilsParams.PoissonDisk[i].xy * oneOverShadowMapSize, 0.f).r >= depthCompare;
         isLit +=
-            tex2D(
-                shadowMap,
-                texCoord +
-                float2(1.f - UtilsParams.PoissonDisk[i].y, UtilsParams.PoissonDisk[i].x) * oneOverShadowMapSize
-                ).r >= depthCompare;
+            SampleTextureLevel(shadowMap, texCoord +
+                float2(1.f - UtilsParams.PoissonDisk[i].y, UtilsParams.PoissonDisk[i].x) * oneOverShadowMapSize, 0.f).r >= depthCompare;
         isLit +=
-            tex2D(
-                shadowMap,
-                texCoord +
-                (float2(1.f, 1.f) - UtilsParams.PoissonDisk[i].xy) * oneOverShadowMapSize
-                ).r >= depthCompare;
+            SampleTextureLevel(shadowMap, texCoord +
+                (float2(1.f, 1.f) - UtilsParams.PoissonDisk[i].xy) * oneOverShadowMapSize, 0.f).r >= depthCompare;
         isLit +=
-            tex2D(
-                shadowMap,
-                texCoord +
-                float2(UtilsParams.PoissonDisk[i].y, 1.f - UtilsParams.PoissonDisk[i].x) * oneOverShadowMapSize
-                ).r >= depthCompare;
+            SampleTextureLevel(shadowMap, texCoord +
+                float2(UtilsParams.PoissonDisk[i].y, 1.f - UtilsParams.PoissonDisk[i].x) * oneOverShadowMapSize, 0.f).r >= depthCompare;
         percentLit += isLit;
     }
     
@@ -309,7 +285,7 @@ float PCF4x4PoissonRotatedx4(sampler2D shadowMap, float2 oneOverShadowMapSize, f
 //////////////////////////
 // Dithered patterns    //
 //////////////////////////
-float PCF3x3Dithered(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float PCF3x3Dithered(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
     // use modulo to vary the sample pattern
     float2 offset = floor(texCoord.xy) % 3.0;
@@ -319,19 +295,16 @@ float PCF3x3Dithered(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 te
         UNROLL for(int y = -1; y <= 1; y++)
         {
             const bool isLit =
-                tex2D(
-                    shadowMap,
-                    texCoord +
+                SampleTextureLevel(shadowMap, texCoord +
                     float2(x, y) * oneOverShadowMapSize +
-                    offset
-                ).r > depthCompare;
+                    offset, 0.f).r > depthCompare;
             percentLit += isLit;
         }
 
     return percentLit * 0.111111f;
 }
 
-float PCF5x5Dithered(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float PCF5x5Dithered(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
     // use modulo to vary the sample pattern
     float2 offset = floor(texCoord.xy) % 5.0;
@@ -341,19 +314,16 @@ float PCF5x5Dithered(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 te
         UNROLL for(int y = -2; y <= 2; y++)
         {
             const bool isLit =
-                tex2D(
-                    shadowMap,
-                    texCoord +
+                SampleTextureLevel(shadowMap, texCoord +
                     float2(x, y) * oneOverShadowMapSize +
-                    offset
-                ).r > depthCompare;
+                    offset, 0.f).r > depthCompare;
             percentLit += isLit;
         }
 
     return percentLit * 0.04f;
 }
 
-float PCF8x8Dithered(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float PCF8x8Dithered(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
     // use modulo to vary the sample pattern
     float2 offset = floor(texCoord.xy) % 8.0;
@@ -361,7 +331,7 @@ float PCF8x8Dithered(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 te
     float x, y, percentLit = 0.f;
     UNROLL for (y = -3.5f; y <= 3.5f; y += 1.0f)
         UNROLL for (x = -3.5f; x <= 3.5f; x += 1.0f)
-            percentLit += tex2D(shadowMap, texCoord + float2(x, y) * oneOverShadowMapSize + offset).r > depthCompare;
+            percentLit += SampleTextureLevel(shadowMap, texCoord + float2(x, y) * oneOverShadowMapSize + offset, 0.f).r > depthCompare;
 
     return percentLit * 0.015625f;
 }
@@ -369,7 +339,7 @@ float PCF8x8Dithered(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 te
 //////////////////////
 // Gaussian kernel  //
 //////////////////////
-float PCF5x5Gaussian(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float PCF5x5Gaussian(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
     const float GaussianKernel[5][5] =
     {
@@ -385,11 +355,8 @@ float PCF5x5Gaussian(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 te
         UNROLL for(int y = -2; y <= 2; y++)
         {
             const bool isLit =
-                tex2D(
-                    shadowMap,
-                    texCoord +
-                    float2(x, y) * oneOverShadowMapSize
-                ).r > depthCompare;
+                SampleTextureLevel(shadowMap, texCoord +
+                    float2(x, y) * oneOverShadowMapSize, 0.f).r > depthCompare;
             percentLit += isLit * GaussianKernel[x+2][y+2];
         }
 
@@ -399,7 +366,7 @@ float PCF5x5Gaussian(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 te
 //////////////////
 // Regular PCF  //
 //////////////////
-float PCF3x3(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float PCF3x3(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
     float percentLit = 0.f;
 
@@ -407,23 +374,20 @@ float PCF3x3(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, 
         UNROLL for (int y = -1; y <= 1; y++)
         {
             const bool isLit =
-                tex2D(
-                shadowMap,
-                texCoord +
-                float2(x, y) * oneOverShadowMapSize
-                ).r > depthCompare;
+                SampleTextureLevel(shadowMap, texCoord +
+                float2(x, y) * oneOverShadowMapSize, 0.f).r > depthCompare;
             percentLit += isLit;
         }
 
     return percentLit * 0.111111f;
 }
 
-float PCF8x8(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
+float PCF8x8(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
     float percentLit = 0.f;
     UNROLL for (float y = -3.5f ; y <=3.5f ; y += 1.0f)
         UNROLL for (float x = -3.5f ; x <=3.5f ; x += 1.0f)
-            percentLit += tex2D(shadowMap, texCoord + float2(x, y) * oneOverShadowMapSize).r > depthCompare;
+            percentLit += SampleTextureLevel(shadowMap, texCoord + float2(x, y) * oneOverShadowMapSize, 0.f).r > depthCompare;
     
     return percentLit * 0.015625f;
 }
@@ -440,12 +404,12 @@ float PCF8x8(sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, 
 //////////////////////////////////////////
 float3 LinearToSRGB(float3 color)
 {
-    return color <= 0.0031308f ? color * 12.92f : 1.055f * pow(abs(color), 1.f / 2.4f) - 0.055f;
+    return lerp(1.055f * pow(abs(color), 1.f / 2.4f) - 0.055f, color * 12.92f, step(color, 0.0031308f));
 }
 
 float3 SRGBToLinear(float3 color)
 {
-    return color <= 0.04045f ? color / 12.92f : pow(abs(color + 0.055f) / 1.055f, 2.4f);
+    return lerp(pow(abs(color + 0.055f) / 1.055f, 2.4f), color / 12.92f, step(color, 0.04045f));
 }
 
 ////////////////////////////////////////////////////////////////

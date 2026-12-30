@@ -25,7 +25,7 @@ struct VSOut
 
 // Vertex shader /////////////////////////////////////////////////
 #ifdef VERTEX
-void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut output)
+void vsmain(float4 position : POSITION, out VSOut output)
 {
     output.Position = position;
     output.TexCoord = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
@@ -54,7 +54,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
                 // The average luma can be calculated from part of the source image,
                 // hence the scale of the texture coordinates
                 const float2 scaledTexCoord = input.TexCoord * float2(0.4f, 0.6f) + float2(0.3f, 0.2f);
-                const float3 sampleSource = tex2D(LumaCapture_LumaInput, scaledTexCoord + kernel * float2(i, j)).rgb;
+                const float3 sampleSource = SampleTextureLevel(LumaCapture_LumaInput, scaledTexCoord + kernel * float2(i, j), 0.f).rgb;
                 logLumSum += log(dot(sampleSource, PostProcessingUtils::LumaCoef) + 0.0001f);
             }
 
@@ -67,7 +67,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
         float avgLuma = 0.f;
         UNROLL for (float i = -1.5f; i <= 1.5f; i += 1.f)
             UNROLL for (float j = -1.5f; j <= 1.5f; j += 1.f)
-                avgLuma += tex2D(LumaCapture_LumaInput, input.TexCoord + LumaCaptureParams.TexSize.zw * float2(i, j)).r;
+                avgLuma += SampleTextureLevel(LumaCapture_LumaInput, input.TexCoord + LumaCaptureParams.TexSize.zw * float2(i, j), 0.f).r;
 
         // On the final pass, we do an exp() and store the value into
         // the final 1x1 average luma texture

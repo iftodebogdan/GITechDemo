@@ -18,7 +18,7 @@ struct VSOut
 
 // Vertex shader /////////////////////////////////////////////////
 #ifdef VERTEX
-void vsmain(float4 position : POSITION, float2 texCoord : TEXCOORD, out VSOut output)
+void vsmain(float4 position : POSITION, out VSOut output)
 {
     output.Position = position;
     output.TexCoord = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
@@ -36,8 +36,8 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
 
     // Two 1x1 textures containing last and current frames' average lumas are used
     // to slowly adjust the exposure of the HDR image when tone mapping.
-    const float currLuma = tex2D(LumaAdapt_LumaInput, float2(0.5f, 0.5f)).r;
-    const float targetLuma = tex2D(LumaAdapt_LumaTarget, float2(0.5f, 0.5f)).r;
+    const float currLuma = SampleTextureLevel(LumaAdapt_LumaInput, float2(0.5f, 0.5f), 0.f).r;
+    const float targetLuma = SampleTextureLevel(LumaAdapt_LumaTarget, float2(0.5f, 0.5f), 0.f).r;
     float newLuma = currLuma + (targetLuma - currLuma) * (LumaAdaptParams.FrameTime / max(LumaAdaptParams.LumaAdaptSpeed, 0.01f));
 
     if (currLuma < targetLuma)
