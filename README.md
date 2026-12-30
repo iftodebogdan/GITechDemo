@@ -31,7 +31,7 @@ You will need a PC running Windows 10 or newer and equipped with a DirectX 9.0c 
 ###### Software requirements
 You will need Visual Studio 2026 in order to compile the code. You can [grab the free Community Edition](https://www.visualstudio.com/) from their official website. The DirectX headers and libraries needed for compilation are included in the repository of Synesthesia3D.
 
-To compile the assets and run the application, you will also need the [DirectX End-User Runtimes (June 2010)](https://www.microsoft.com/en-us/download/confirmation.aspx?id=8109).
+To run the application, you will also need the [DirectX End-User Runtimes (June 2010)](https://www.microsoft.com/en-us/download/confirmation.aspx?id=8109).
 
 ###### Compiling from source code guide
 The application framework and the graphics layer are git submodules, so clone the repository together with them:
@@ -44,7 +44,7 @@ The filter leaves out the files of older versions until you need them. Without i
 
 Then double-click "setup.bat". It writes the solution with [Sharpmake](https://github.com/ubisoft/Sharpmake). It also fetches the submodules, should your clone lack them, and sets two git options that keep them in step.
 
-The first time on a PC, this takes about 8 minutes and needs an internet connection: [vcpkg](https://github.com/microsoft/vcpkg) downloads the source code of SDL3, assimp and DevIL and builds these libraries. They need up to 4 GB, and you can choose where to keep them. Other clones use the same folder and are ready in about a minute. To choose another place later, delete "%LOCALAPPDATA%\vcpkg" and run "generate.bat".
+The first time on a PC, this takes about 8 minutes and needs an internet connection: [vcpkg](https://github.com/microsoft/vcpkg) downloads the source code of SDL3, assimp, DevIL and LZ4 and builds these libraries. They need up to 4 GB, and you can choose where to keep them. Other clones use the same folder and are ready in about a minute. To choose another place later, delete "%LOCALAPPDATA%\vcpkg" and run "generate.bat".
 
 Open "GITechDemo.sln", choose a configuration ('Debug', 'Profile' or 'Release') and press F5. Alternatively, build it from a Developer Command Prompt:
 
