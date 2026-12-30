@@ -2,8 +2,6 @@
 
 #include <algorithm>
 
-#include <SynesthesiaFramework/utils/PerlinNoise.h>
-
 #include <Synesthesia3D/Renderer.h>
 #include <Synesthesia3D/RenderState.h>
 #include <Synesthesia3D/ResourceManager.h>
@@ -13,6 +11,9 @@
 #include <Synesthesia3D/RenderTarget.h>
 #include <Synesthesia3D/Profiler.h>
 using namespace Synesthesia3D;
+
+#include <SynesthesiaFramework/utils/Projection.h>
+using namespace SynesthesiaFramework;
 
 #include "ShadowMapDirectionalLightPass.h"
 using namespace GITechDemoApp;
@@ -244,8 +245,7 @@ void ShadowMapDirectionalLightPass::Update(const float fDeltaTime)
             Math::floor((float)RenderConfig::CascadedShadowMaps::ShadowMapSize[0] / Math::ceil(Math::sqrt((float)HLSL::CSM::CascadeCount))/*cascades per row*/);
 
         // Calculate the projection matrix for the current shadow map cascade
-        RenderContext->CreateOrthographicMatrix(
-            HLSL::CSMParams->CascadeProjMat[cascade],
+        HLSL::CSMParams->CascadeProjMat[cascade] = Projection::Orthographic(
             Math::floor((ViewFrustumPartitionLightSpaceAABB.mMin[0] - offsetForPCF[0]) / worldUnitsPerTexel[0]) * worldUnitsPerTexel[0],
             Math::ceil((ViewFrustumPartitionLightSpaceAABB.mMax[1]  + offsetForPCF[1]) / worldUnitsPerTexel[1]) * worldUnitsPerTexel[1],
             Math::ceil((ViewFrustumPartitionLightSpaceAABB.mMax[0]  + offsetForPCF[0]) / worldUnitsPerTexel[0]) * worldUnitsPerTexel[0],

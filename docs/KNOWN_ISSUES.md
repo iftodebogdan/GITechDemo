@@ -7,5 +7,3 @@ The [framework](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/d
 | Where | Problem | Suggested fix |
 |---|---|---|
 | `DirectionalLightVolume.hlsl` | weights each sample by its distance along the ray instead of the length of its step, so the brightness of volumetric light depends on the number of samples and their distribution | weight by the step length, then adjust the intensities |
-| `GITechDemo::OnUpdate()` | a disabled block records a camera and light position at which rendering produces NaNs. Not investigated | |
-| Startup | prints `*** pivot = 0 in mat_inv. ***`: a matrix that cannot be inverted. Seen in a Release build started without focus. Not investigated | |

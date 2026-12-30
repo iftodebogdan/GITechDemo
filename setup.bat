@@ -11,7 +11,7 @@ git -C framework config submodule.recurse true
 git -C framework config push.recurseSubmodules check
 
 call "%~dp0generate.bat"
-exit /b
+exit /b %errorlevel%
 
 :error
 pause

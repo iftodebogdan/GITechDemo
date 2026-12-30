@@ -1,6 +1,6 @@
 # Instructions for AI agents
 
-GITechDemo: a global illumination demo (C++, Direct3D 9, Windows). It is built from three layers, each in a repository of its own:
+GITechDemo: a global illumination demo (C++, Direct3D 12, Direct3D 11, Vulkan and Direct3D 9, Windows). It is built from three layers, each in a repository of its own:
 
 | Layer | Folder | Its own rules |
 |---|---|---|
@@ -41,7 +41,7 @@ generate.bat
 MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release>
 ```
 
-- After cloning, run `setup.bat` instead of `generate.bat` once. It also fetches the submodules and sets git options for them. On a PC that has not built the external libraries yet, both take about 8 minutes.
+- After cloning, run `setup.bat` instead of `generate.bat` once. It also fetches the submodules and sets git options for them. On a PC that has not built the external libraries yet, both take about 10 minutes.
 - Build configurations one after another, not at the same time: they write the same compiled assets and shaders.
 - A change to the scripts, headers or folders needs all three configurations. A change in `framework/` also needs a build of its sample HelloShader, which has its own `generate.bat` and is not part of `GITechDemo.sln`.
 - There are no automated tests. A change in behaviour is verified by running the application.

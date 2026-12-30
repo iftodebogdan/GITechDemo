@@ -10,6 +10,9 @@
 #include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
 
+#include <SynesthesiaFramework/utils/Projection.h>
+using namespace SynesthesiaFramework;
+
 #include "GITechDemo.h"
 
 #include "SkyPass.h"
@@ -106,8 +109,7 @@ void SkyPass::Update(const float fDeltaTime)
     // being placed at depth 1, which is a singularity for the respective projection equation.
     if (RenderConfig::Camera::InfiniteProjection)
     {
-        RenderContext->CreatePerspectiveMatrix(
-            HLSL::SkyboxParams->SkyViewProjMat,
+        HLSL::SkyboxParams->SkyViewProjMat = Projection::Perspective(
             Math::deg2Rad(RenderConfig::Camera::FoV),
             (float)GBuffer.GetRenderTarget()->GetWidth() / (float)GBuffer.GetRenderTarget()->GetHeight(),
             RenderConfig::Camera::ZNear,

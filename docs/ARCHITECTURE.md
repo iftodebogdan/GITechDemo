@@ -26,12 +26,12 @@ The application's structure, contracts and pitfalls, so that a change can start 
 
 ## 2. Overview
 
-GITechDemo renders the Sponza scene, and optionally a set of material test spheres, with a deferred, physically based pipeline on Direct3D 9. It serves as a testbed for rendering techniques and for Synesthesia3D.
+GITechDemo renders the Sponza scene, and optionally a set of material test spheres, with a deferred, physically based pipeline on Direct3D 12, Direct3D 11, Vulkan or Direct3D 9. It serves as a testbed for rendering techniques and for Synesthesia3D.
 
 ```text
 GITechDemo       render passes, pipeline, shaders, assets, user interface content     this document
 framework/       window, main loop, loading, resources, pass tree, modules            framework/docs/ARCHITECTURE.md
-Synesthesia3D    thin abstraction over Direct3D 9                                     framework/graphics/docs/ARCHITECTURE.md
+Synesthesia3D    thin abstraction over the graphics APIs                              framework/graphics/docs/ARCHITECTURE.md
 ```
 
 This document covers only the first layer. Startup, the main loop, how resources load, how shader constants become C++ variables and how render passes run are in the [framework's document](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md).
@@ -130,7 +130,7 @@ A pass that is turned off returns early from `Draw()`, and later passes have to 
 The framework's document explains the format. What is specific to GITechDemo:
 
 - `Utils.hlsli` is included by most shaders. It holds the constants of the frame (`FrameParams`: matrices), shared constants (`UtilsParams`) and helpers such as normal encoding, early depth rejection and alpha testing. `BRDFUtils.hlsli`, `CSMUtils.hlsli`, `PostProcessingUtils.hlsli` and `RSMCommon.hlsli` hold helpers for their areas.
-- **Every vertex shader ends with `PatchVSOutputPositionForHalfPixelOffset()`**, which corrects Direct3D 9's half-pixel offset. It needs the size of the current render target, which `OnChangeActiveRenderTarget()` in `GITechDemo.cpp` keeps up to date in `UtilsParams`.
+- **Every vertex shader ends with `PatchVSOutputPositionForHalfPixelOffset()`**, which corrects Direct3D 9's half-pixel offset, and does nothing on the other graphics APIs. It needs the size of the current render target, which `OnChangeActiveRenderTarget()` in `GITechDemo.cpp` keeps up to date in `UtilsParams`.
 - Some constants are shared by passes that need different values, such as `DownsampleParams` and `LumaAdaptParams`. Each pass sets all the ones it depends on before drawing.
 
 ## 8. User interface

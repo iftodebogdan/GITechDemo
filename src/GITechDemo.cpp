@@ -82,25 +82,6 @@ void GITechDemo::OnUpdate(const float fDeltaTime)
 
     HLSL::BRDFParams->LightDir = RenderConfig::DirectionalLight::LightDir;
 
-#if 0
-    // NaN at this position!
-    f3LightDir.GetCurrentValue()[0] = 9.41706021e-05;
-    f3LightDir.GetCurrentValue()[1] = -1.00000000;
-    f3LightDir.GetCurrentValue()[2] = -0.000278121064;
-
-    m_tCamera.SetPosition(Vec3f(545.252686f, -1660.33801f, -81.6245651f));
-
-    Matrix44f nanRot;
-    const float nanRotData[] = {
-        -0.0230895355f, 0.260565788f,  0.965138495f,   0.f,
-         0.0582327023f, 0.964119077f, -0.258897275f,   0.f,
-        -0.998014688f,  0.0502296351f, -0.0374352485f, 0.f,
-         0.f,           0.f,           0.f,            1.f
-    };
-    nanRot.set(nanRotData);
-    m_tCamera.SetRotation(nanRot);
-#endif
-
     HLSL::PostProcessingParams->ZNear = RenderConfig::Camera::ZNear;
     HLSL::PostProcessingParams->ZFar = RenderConfig::Camera::ZFar;
 
@@ -117,8 +98,7 @@ void GITechDemo::OnUpdate(const float fDeltaTime)
     HLSL::BRDFParams->ViewMat = m_tCamera.GetViewMatrix();
 
     // Calculate projection matrix
-    const Vec2i viewportSize = GetViewportSize();
-    HLSL::FrameParams->ProjMat = m_tCamera.GetProjectionMatrix((float)viewportSize[0] / (float)viewportSize[1]);
+    HLSL::FrameParams->ProjMat = m_tCamera.GetProjectionMatrix(GetAspectRatio());
     gmtl::invertFull(HLSL::FrameParams->InvProjMat, HLSL::FrameParams->ProjMat);
 
     // Calculate some composite matrices

@@ -6,6 +6,9 @@
 #include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
 
+#include <SynesthesiaFramework/utils/Projection.h>
+using namespace SynesthesiaFramework;
+
 #include "RSMDirectionalLightPass.h"
 using namespace GITechDemoApp;
 
@@ -37,7 +40,7 @@ void RSMDirectionalLightPass::Update(const float fDeltaTime)
     ResourceMgr->GetTexture(RSMBuffer.GetRenderTarget()->GetDepthBuffer())->SetBorderColor(Vec4f(0.f, 0.f, 0.f, 0.f));
 
     // RSM matrices
-    RenderContext->CreateOrthographicMatrix(HLSL::RSMCommonParams->RSMProjMat,
+    HLSL::RSMCommonParams->RSMProjMat = Projection::Orthographic(
         RenderConfig::Scene::LightSpaceAABB.mMin[0],
         RenderConfig::Scene::LightSpaceAABB.mMax[1],
         RenderConfig::Scene::LightSpaceAABB.mMax[0],
