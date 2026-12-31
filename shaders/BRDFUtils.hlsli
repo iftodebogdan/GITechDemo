@@ -193,7 +193,7 @@ float3 CookTorrance(const float3 materialColor, const float materialType, const 
     const float3 envAlbedo = SampleTextureLevel(BRDF_EnvMap, mul((float3x3)BRDFParams.InvViewMat, reflect(viewDir, normal)), ComputeMipFromRoughness(roughness, BRDF::EnvMapMipCount)).rgb;
     const float3 envFresnel = FresnelRoughnessTerm(specularAlbedo, roughness, normal, viewDir);
 
-    const float3 irradiance = SampleTexture(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
+    const float3 irradiance = SampleTextureLevel(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal), 0.f).rgb;
 
     // Final color
     return NdotL * (diffuseColor + specularColor) * BRDFParams.DiffuseFactor * percentLit +
@@ -245,7 +245,7 @@ float3 AshikhminShirley(const float3 materialColor, const float materialType, co
     const float Ps = PsNum / PsDen;
 
     // Ambient term
-    const float3 irradiance = SampleTexture(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
+    const float3 irradiance = SampleTextureLevel(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal), 0.f).rgb;
 
     // Final value
     return NdotL * (diffuseAlbedo * Pd * (1.f - specularAlbedo) + Ps * fresnel) * BRDFParams.DiffuseFactor * percentLit + diffuseAlbedo * irradiance * BRDFParams.IrradianceFactor;
@@ -275,7 +275,7 @@ float3 Ward(const float3 materialColor, const float materialType, const float ro
     const float Ps = PsNum / PsDen;
 
     // Ambient term
-    const float3 irradiance = SampleTexture(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal)).rgb;
+    const float3 irradiance = SampleTextureLevel(BRDF_IrradianceMap, mul((float3x3)BRDFParams.InvViewMat, normal), 0.f).rgb;
 
     // Final value
     return NdotL * (diffuseAlbedo * Utils::PiRcp + specularAlbedo * Ps) * BRDFParams.DiffuseFactor * percentLit + diffuseAlbedo * irradiance * BRDFParams.IrradianceFactor;

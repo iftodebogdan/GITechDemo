@@ -141,21 +141,15 @@ float3 DecodeNormal(float4 enc)
 
 float4 EncodeNormal(float3 n)
 {
+    // Not possible for (0, 0, 1), but that faces away from the viewer
     n = normalize(n);
-    const float scale = rcp(1.7777f);
-    float2 enc = n.xy / (n.z + 1.f);
-    enc *= scale;
-    enc = enc * 0.5f + 0.5f;
-    return float4(enc, 0.f, 0.f);
+    return float4(n.xy / (1.f - n.z), 0.f, 0.f);
 }
 
 float3 DecodeNormal(float4 enc)
 {
-    const float scale = 1.7777f;
-    const float3 nn = enc.xyz * float3(2.f * scale, 2.f * scale, 0.f) + float3(-scale, -scale, 1.f);
-    const float g = 2.f / dot(nn.xyz, nn.xyz);
-    const float3 n = float3(g * nn.xy, g - 1.f);
-    return normalize(n);
+    const float g = 2.f / (1.f + dot(enc.xy, enc.xy));
+    return float3(g * enc.xy, 1.f - g);
 }
 
 #endif
