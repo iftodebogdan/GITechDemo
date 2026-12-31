@@ -24,11 +24,14 @@ namespace GITechDemoApp
 }
 
 GITechDemo::GITechDemo()
+    : App({
+        .WindowTitle = "GITechDemo",
+        .ShowConsole = true,
+        .KeepDisplayAwake = true,
+        .ShowBuildInfo = true
+    })
 {
-    StartupSettings::WindowTitle = "GITechDemo";
-    StartupSettings::ShowConsole = true;
-    StartupSettings::KeepDisplayAwake = true;
-    StartupSettings::ShowBuildInfo = true;
+
 }
 
 GITechDemo::~GITechDemo()

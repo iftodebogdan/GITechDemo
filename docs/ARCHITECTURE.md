@@ -62,7 +62,7 @@ At the root: `GITechDemo.sharpmake.cs` (describes the projects and the assets), 
 
 | Function | Does |
 |---|---|
-| constructor | sets the framework's `StartupSettings`: the title, and turns on the loading console, keeping the display awake, and the build information in the title |
+| constructor | passes its `StartupSettings` to the framework's `App`: the title, and turns on the loading console, keeping the display awake, and the build information in the title |
 | `OnInit()` | gives the profiler the root pass |
 | `OnLoadResources()` | `RenderScheme::AllocateResources()` |
 | `OnUpdate()` | animates the light, then computes the matrices and depth constants used by most shaders |
