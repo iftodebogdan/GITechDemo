@@ -37,8 +37,6 @@ void vsmain(float4 position : POSITION, out VSOut output)
     output.Position = position;
     output.TexCoord = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
     output.ViewVec = mul(FrameParams.InvProjMat, float4(position.xy, 0.f, 1.f)).xyz;
-
-    PatchVSOutputPositionForHalfPixelOffset(output.Position);
 }
 #endif // VERTEX
 ////////////////////////////////////////////////////////////////////

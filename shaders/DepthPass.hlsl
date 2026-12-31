@@ -10,7 +10,6 @@ CBUFFER_RESOURCE(DepthPass,
 float4 vsmain(float4 position : POSITION) : SV_POSITION
 {
     float4 outputPosition = mul(DepthPassParams.WorldViewProjMat, position);
-    PatchVSOutputPositionForHalfPixelOffset(outputPosition);
     return outputPosition;
 }
 #endif // VERTEX

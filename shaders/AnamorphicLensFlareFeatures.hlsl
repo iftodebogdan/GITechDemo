@@ -24,8 +24,6 @@ void vsmain(float4 position : POSITION, out VSOut output)
     output.TexCoord = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
     // Flip texture coordinates horizontally/vertically
     output.FlippedTexCoord = float2(1.f, 1.f) - output.TexCoord;
-
-    PatchVSOutputPositionForHalfPixelOffset(output.Position);
 }
 #endif // VERTEX
 ////////////////////////////////////////////////////////////////////

@@ -40,8 +40,6 @@ void vsmain(float4 position : POSITION, out VSOut output)
     output.TexCoord   = position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
     output.ScreenPos  = position.xy;
     output.TexelIdx   = DirectionalLightVolumeParams.TexSize.xy * (position.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f));
-
-    PatchVSOutputPositionForHalfPixelOffset(output.Position);
 }
 #endif // VERTEX
 ////////////////////////////////////////////////////////////////////

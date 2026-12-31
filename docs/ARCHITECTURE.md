@@ -63,7 +63,7 @@ At the root: `GITechDemo.sharpmake.cs` (describes the projects and the assets), 
 | Function | Does |
 |---|---|
 | constructor | sets the framework's `StartupSettings`: the title, and turns on the loading console, keeping the display awake, and the build information in the title |
-| `OnInit()` | registers the render target callback (section 7), gives the profiler the root pass |
+| `OnInit()` | gives the profiler the root pass |
 | `OnLoadResources()` | `RenderScheme::AllocateResources()` |
 | `OnUpdate()` | animates the light, then computes the matrices and depth constants used by most shaders |
 | `OnDraw()` | `RenderScheme::Draw()` |
@@ -130,7 +130,7 @@ A pass that is turned off returns early from `Draw()`, and later passes have to 
 The framework's document explains the format. What is specific to GITechDemo:
 
 - `Utils.hlsli` is included by most shaders. It holds the constants of the frame (`FrameParams`: matrices), shared constants (`UtilsParams`) and helpers such as normal encoding, early depth rejection and alpha testing. `BRDFUtils.hlsli`, `CSMUtils.hlsli`, `PostProcessingUtils.hlsli` and `RSMCommon.hlsli` hold helpers for their areas.
-- **Every vertex shader ends with `PatchVSOutputPositionForHalfPixelOffset()`**, which corrects Direct3D 9's half-pixel offset, and does nothing on the other graphics APIs. It needs the size of the current render target, which `OnChangeActiveRenderTarget()` in `GITechDemo.cpp` keeps up to date in `UtilsParams`.
+- **Shaders don't have to care about Direct3D 9's half-pixel offset.** Synesthesia3D corrects it, because the framework's `StartupSettings::D3D9HalfPixelCorrection` is on by default.
 - Some constants are shared by passes that need different values, such as `DownsampleParams` and `LumaAdaptParams`. Each pass sets all the ones it depends on before drawing.
 
 ## 8. User interface

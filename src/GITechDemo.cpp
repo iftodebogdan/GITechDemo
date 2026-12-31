@@ -1,7 +1,6 @@
 #include "stdafx.h"
 
 #include <Synesthesia3D/Renderer.h>
-#include <Synesthesia3D/RenderTarget.h>
 using namespace Synesthesia3D;
 
 #include "GITechDemo.h"
@@ -24,13 +23,6 @@ namespace GITechDemoApp
     extern SkyPass SKY_PASS;
 }
 
-// The half-pixel offset fix in Utils.hlsli needs the size of whatever is being rendered to
-static void OnChangeActiveRenderTarget(SynesthesiaFramework::RenderTarget* const pNewTarget, SynesthesiaFramework::RenderTarget* const /*pOldTarget*/)
-{
-    const Vec2i size = pNewTarget ? pNewTarget->GetRenderTarget()->GetSize() : Renderer::GetInstance()->GetDisplayResolution();
-    HLSL::UtilsParams->RenderTargetInvSize = Vec2f(1.f / size[0], 1.f / size[1]);
-}
-
 GITechDemo::GITechDemo()
 {
     StartupSettings::WindowTitle = "GITechDemo";
@@ -46,8 +38,6 @@ GITechDemo::~GITechDemo()
 
 bool GITechDemo::OnInit()
 {
-    RenderTarget::SetOnChangeActiveRenderTarget(OnChangeActiveRenderTarget);
-
     HLSL::FrameParams->ViewProjMat = MAT_IDENTITY44F;
 
     m_tProfiler.SetRootPass(RenderScheme::GetRootPass());

@@ -31,7 +31,6 @@ namespace Utils
 
 CBUFFER_RESOURCE(Utils,
     GPU_float2 PoissonDisk[Utils::PoissonDiskSampleCount];
-    GPU_float2 RenderTargetInvSize;
 );
 
 #ifdef HLSL
@@ -410,19 +409,6 @@ float3 LinearToSRGB(float3 color)
 float3 SRGBToLinear(float3 color)
 {
     return lerp(pow(abs(color + 0.055f) / 1.055f, 2.4f), color / 12.92f, step(color, 0.04045f));
-}
-
-////////////////////////////////////////////////////////////////
-
-//////////////////////////////////////////////////////////////////////////////
-// Fix for D3D9 half-pixel offset. Easier to manage and matches other APIs. //
-// https://aras-p.info/blog/2016/04/08/solving-dx9-half-pixel-offset/       //
-//////////////////////////////////////////////////////////////////////////////
-void PatchVSOutputPositionForHalfPixelOffset(inout float4 vsOutPos)
-{
-#if defined(D3D9) && defined(VERTEX)
-    vsOutPos.xy += float2(-1.f, 1.f) * UtilsParams.RenderTargetInvSize * vsOutPos.w;
-#endif
 }
 
 ////////////////////////////////////////////////////////////////
