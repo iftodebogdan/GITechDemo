@@ -182,7 +182,7 @@ float GenerateRandomNumber(float2 p)
 
 float NoPCF(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, float depthCompare)
 {
-    return SampleTextureLevel(shadowMap, texCoord.xy, 0.f).r > depthCompare;
+    return SampleTextureLevel0(shadowMap, texCoord.xy).r > depthCompare;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -197,8 +197,8 @@ float PCF2x2Poisson(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 tex
     UNROLL for (int i = 0; i < 4; i++)
     {
         const bool isLit =
-            SampleTextureLevel(shadowMap, texCoord +
-            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize, 0.f).r >= depthCompare;
+            SampleTextureLevel0(shadowMap, texCoord +
+            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize).r >= depthCompare;
         percentLit += isLit;
     }
 
@@ -212,8 +212,8 @@ float PCF3x3Poisson(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 tex
     UNROLL for (int i = 0; i < 9; i++)
     {
         const bool isLit =
-            SampleTextureLevel(shadowMap, texCoord +
-            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize, 0.f).r >= depthCompare;
+            SampleTextureLevel0(shadowMap, texCoord +
+            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize).r >= depthCompare;
         percentLit += isLit;
     }
 
@@ -227,8 +227,8 @@ float PCF12TapPoisson(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 t
     UNROLL for (int i = 0; i < 12; i++)
     {
         const bool isLit =
-            SampleTextureLevel(shadowMap, texCoord +
-            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize, 0.f).r >= depthCompare;
+            SampleTextureLevel0(shadowMap, texCoord +
+            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize).r >= depthCompare;
         percentLit += isLit;
     }
 
@@ -242,8 +242,8 @@ float PCF4x4Poisson(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 tex
     UNROLL for (int i = 0; i < 16; i++)
     {
         const bool isLit =
-            SampleTextureLevel(shadowMap, texCoord +
-            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize, 0.f).r >= depthCompare;
+            SampleTextureLevel0(shadowMap, texCoord +
+            UtilsParams.PoissonDisk[i] * oneOverShadowMapSize).r >= depthCompare;
         percentLit += isLit;
     }
 
@@ -258,17 +258,17 @@ float PCF4x4PoissonRotatedx4(Sampler2D shadowMap, float2 oneOverShadowMapSize, f
     for (int i = 0; i < 16; i++)
     {
         int isLit =
-            SampleTextureLevel(shadowMap, texCoord +
-                UtilsParams.PoissonDisk[i].xy * oneOverShadowMapSize, 0.f).r >= depthCompare;
+            SampleTextureLevel0(shadowMap, texCoord +
+                UtilsParams.PoissonDisk[i].xy * oneOverShadowMapSize).r >= depthCompare;
         isLit +=
-            SampleTextureLevel(shadowMap, texCoord +
-                float2(1.f - UtilsParams.PoissonDisk[i].y, UtilsParams.PoissonDisk[i].x) * oneOverShadowMapSize, 0.f).r >= depthCompare;
+            SampleTextureLevel0(shadowMap, texCoord +
+                float2(1.f - UtilsParams.PoissonDisk[i].y, UtilsParams.PoissonDisk[i].x) * oneOverShadowMapSize).r >= depthCompare;
         isLit +=
-            SampleTextureLevel(shadowMap, texCoord +
-                (float2(1.f, 1.f) - UtilsParams.PoissonDisk[i].xy) * oneOverShadowMapSize, 0.f).r >= depthCompare;
+            SampleTextureLevel0(shadowMap, texCoord +
+                (float2(1.f, 1.f) - UtilsParams.PoissonDisk[i].xy) * oneOverShadowMapSize).r >= depthCompare;
         isLit +=
-            SampleTextureLevel(shadowMap, texCoord +
-                float2(UtilsParams.PoissonDisk[i].y, 1.f - UtilsParams.PoissonDisk[i].x) * oneOverShadowMapSize, 0.f).r >= depthCompare;
+            SampleTextureLevel0(shadowMap, texCoord +
+                float2(UtilsParams.PoissonDisk[i].y, 1.f - UtilsParams.PoissonDisk[i].x) * oneOverShadowMapSize).r >= depthCompare;
         percentLit += isLit;
     }
     
@@ -288,9 +288,9 @@ float PCF3x3Dithered(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 te
         UNROLL for(int y = -1; y <= 1; y++)
         {
             const bool isLit =
-                SampleTextureLevel(shadowMap, texCoord +
+                SampleTextureLevel0(shadowMap, texCoord +
                     float2(x, y) * oneOverShadowMapSize +
-                    offset, 0.f).r > depthCompare;
+                    offset).r > depthCompare;
             percentLit += isLit;
         }
 
@@ -307,9 +307,9 @@ float PCF5x5Dithered(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 te
         UNROLL for(int y = -2; y <= 2; y++)
         {
             const bool isLit =
-                SampleTextureLevel(shadowMap, texCoord +
+                SampleTextureLevel0(shadowMap, texCoord +
                     float2(x, y) * oneOverShadowMapSize +
-                    offset, 0.f).r > depthCompare;
+                    offset).r > depthCompare;
             percentLit += isLit;
         }
 
@@ -324,7 +324,7 @@ float PCF8x8Dithered(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 te
     float x, y, percentLit = 0.f;
     UNROLL for (y = -3.5f; y <= 3.5f; y += 1.0f)
         UNROLL for (x = -3.5f; x <= 3.5f; x += 1.0f)
-            percentLit += SampleTextureLevel(shadowMap, texCoord + float2(x, y) * oneOverShadowMapSize + offset, 0.f).r > depthCompare;
+            percentLit += SampleTextureLevel0(shadowMap, texCoord + float2(x, y) * oneOverShadowMapSize + offset).r > depthCompare;
 
     return percentLit * 0.015625f;
 }
@@ -348,8 +348,8 @@ float PCF5x5Gaussian(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 te
         UNROLL for(int y = -2; y <= 2; y++)
         {
             const bool isLit =
-                SampleTextureLevel(shadowMap, texCoord +
-                    float2(x, y) * oneOverShadowMapSize, 0.f).r > depthCompare;
+                SampleTextureLevel0(shadowMap, texCoord +
+                    float2(x, y) * oneOverShadowMapSize).r > depthCompare;
             percentLit += isLit * GaussianKernel[x+2][y+2];
         }
 
@@ -367,8 +367,8 @@ float PCF3x3(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, 
         UNROLL for (int y = -1; y <= 1; y++)
         {
             const bool isLit =
-                SampleTextureLevel(shadowMap, texCoord +
-                float2(x, y) * oneOverShadowMapSize, 0.f).r > depthCompare;
+                SampleTextureLevel0(shadowMap, texCoord +
+                float2(x, y) * oneOverShadowMapSize).r > depthCompare;
             percentLit += isLit;
         }
 
@@ -380,7 +380,7 @@ float PCF8x8(Sampler2D shadowMap, float2 oneOverShadowMapSize, float2 texCoord, 
     float percentLit = 0.f;
     UNROLL for (float y = -3.5f ; y <=3.5f ; y += 1.0f)
         UNROLL for (float x = -3.5f ; x <=3.5f ; x += 1.0f)
-            percentLit += SampleTextureLevel(shadowMap, texCoord + float2(x, y) * oneOverShadowMapSize, 0.f).r > depthCompare;
+            percentLit += SampleTextureLevel0(shadowMap, texCoord + float2(x, y) * oneOverShadowMapSize).r > depthCompare;
     
     return percentLit * 0.015625f;
 }

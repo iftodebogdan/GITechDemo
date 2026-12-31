@@ -79,10 +79,10 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     //////////////////////////////////////////////////////////////////
 
     // Linear gamma conversion done by SamplerState::SetSRGBEnabled()
-    //float3 sourceColor = pow(abs(SampleTextureLevel(HDRToneMapping_SourceTexture, input.TexCoord, 0.f)), 2.2f).rgb;
-    float3 sourceColor = SampleTextureLevel(HDRToneMapping_SourceTexture, input.TexCoord, 0.f).rgb;
+    //float3 sourceColor = pow(abs(SampleTextureLevel0(HDRToneMapping_SourceTexture, input.TexCoord)), 2.2f).rgb;
+    float3 sourceColor = SampleTextureLevel0(HDRToneMapping_SourceTexture, input.TexCoord).rgb;
 
-    float avgLuma = SampleTextureLevel(HDRToneMapping_AvgLumaTexture, float2(0.5f, 0.5f), 0.f).r;
+    float avgLuma = SampleTextureLevel0(HDRToneMapping_AvgLumaTexture, float2(0.5f, 0.5f)).r;
     sourceColor /= avgLuma;
 
     //////////////////////////////////////////
@@ -110,7 +110,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
             tableCoord = LinearToSRGB(tableCoord);
 
         const float size = HDRToneMappingParams.ColorCorrectionTextureSize;
-        finalColor = SampleTextureLevel(HDRToneMapping_ColorCorrectionTexture, (tableCoord * (size - 1.f) + 0.5f) / size, 0.f).rgb;
+        finalColor = SampleTextureLevel0(HDRToneMapping_ColorCorrectionTexture, (tableCoord * (size - 1.f) + 0.5f) / size).rgb;
     }
 
     // Convert back to gamma space (not required for Duiker tonemap)

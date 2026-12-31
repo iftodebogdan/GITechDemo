@@ -61,8 +61,8 @@ CBUFFER_RESOURCE(RSMCommon,
 // Light reflected by the shaded surface, for each unit of light that reaches it
 float3 GetRSMReflectance(const float2 texCoord)
 {
-    const float3 albedo = SampleTextureLevel(RSMCommon_DiffuseBuffer, texCoord, 0.f).rgb;
-    const float materialType = SampleTextureLevel(RSMCommon_MaterialBuffer, texCoord, 0.f).r;
+    const float3 albedo = SampleTextureLevel0(RSMCommon_DiffuseBuffer, texCoord).rgb;
+    const float materialType = SampleTextureLevel0(RSMCommon_MaterialBuffer, texCoord).r;
     return (albedo - albedo * materialType) * Utils::PiRcp;
 }
 
@@ -82,7 +82,7 @@ void ApplyRSM(const float2 texCoord, const float depth, out float4 colorOut)
     // Perspective w-divide
     const float3 RSMViewSpacePos = RSMViewSpacePosW.xyz / RSMViewSpacePosW.w;
     // Sample normal for currently shaded pixel and transform to RSM view space
-    const float3 RSMViewSpaceNormal = mul((float3x3)RSMCommonParams.ViewToRSMViewMat, DecodeNormal(SampleTextureLevel(RSMCommon_NormalBuffer, texCoord, 0.f)));
+    const float3 RSMViewSpaceNormal = mul((float3x3)RSMCommonParams.ViewToRSMViewMat, DecodeNormal(SampleTextureLevel0(RSMCommon_NormalBuffer, texCoord)));
     // Transform point to RSM NDC space
     const float3 RSMProjSpacePos = mul(RSMCommonParams.RSMProjMat, float4(RSMViewSpacePos, 1.f)).xyz;
     // Calculate texture coordinates for the currently shaded pixel in the RSM texture
@@ -110,14 +110,14 @@ void ApplyRSM(const float2 texCoord, const float depth, out float4 colorOut)
         // Add a bias to the texture coordinate calculated above
         const float2 RSMSampleTexCoord = RSMTexCoord + kernel[i].xy * RSMCommonParams.KernelScale;
         // The radiant flux for the current sample
-        const float4 RSMSampleFlux = SampleTextureLevel(RSMCommon_RSMFluxBuffer, RSMSampleTexCoord, 0.f) * kernel[i].z;
+        const float4 RSMSampleFlux = SampleTextureLevel0(RSMCommon_RSMFluxBuffer, RSMSampleTexCoord) * kernel[i].z;
         // The normal for the current sample
-        const float3 RSMSampleNormal = DecodeNormal(SampleTextureLevel(RSMCommon_RSMNormalBuffer, RSMSampleTexCoord, 0.f));
+        const float3 RSMSampleNormal = DecodeNormal(SampleTextureLevel0(RSMCommon_RSMNormalBuffer, RSMSampleTexCoord));
         // Sample coordinates in RSM NDC space
         const float4 RSMSampleProjSpacePos =
             float4(
                 RSMSampleTexCoord * float2(2.f, -2.f) - float2(1.f, -1.f),
-                SampleTextureLevel(RSMCommon_RSMDepthBuffer, RSMSampleTexCoord, 0.f).r, 1.f
+                SampleTextureLevel0(RSMCommon_RSMDepthBuffer, RSMSampleTexCoord).r, 1.f
                 );
         // Sample coordinates in RSM view space
         const float3 RSMSamplePos = mul(RSMCommonParams.RSMInvProjMat, RSMSampleProjSpacePos).xyz;

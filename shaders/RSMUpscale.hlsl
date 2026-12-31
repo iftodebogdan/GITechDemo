@@ -40,7 +40,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
 
     // Early depth test so that we don't shade
     // at the far plane (where the sky is drawn)
-    const float depth = SampleTextureLevel(RSMUpscale_DepthBuffer, input.TexCoord, 0.f).r;
+    const float depth = SampleTextureLevel0(RSMUpscale_DepthBuffer, input.TexCoord).r;
     DEPTH_KILL(depth, 1.f);
 
     // If we have successfully interpolated this pixel there is no need to reshade it.
@@ -57,7 +57,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
 bool PerformUpscale(const float2 texCoord, const float depth, out float4 colorOut)
 {
     // Sample the color from the quarter-resolution render target
-    const float4 color = SampleTextureLevel(RSMUpscale_Source, texCoord, 0.f);
+    const float4 color = SampleTextureLevel0(RSMUpscale_Source, texCoord);
 
     // If the sample is black we can safely clip this
     // pixel in an attempt to save some bandwidth
@@ -72,20 +72,20 @@ bool PerformUpscale(const float2 texCoord, const float depth, out float4 colorOu
     const float3 texelOffset = float3(0.5f * RSMUpscaleParams.DstTexSize.zw, 0.f);
 
     // Sample the normal for our reference pixel (i.e. the one we're shading)
-    const float3 refNormal = DecodeNormal(SampleTextureLevel(RSMCommon_NormalBuffer, texCoord, 0.f));
+    const float3 refNormal = DecodeNormal(SampleTextureLevel0(RSMCommon_NormalBuffer, texCoord));
     // Sample the neighbours' normals
-    const float3 neighbourNormalN = DecodeNormal(SampleTextureLevel(RSMCommon_NormalBuffer, texCoord - texelOffset.zy, 0.f));
-    const float3 neighbourNormalS = DecodeNormal(SampleTextureLevel(RSMCommon_NormalBuffer, texCoord + texelOffset.zy, 0.f));
-    const float3 neighbourNormalW = DecodeNormal(SampleTextureLevel(RSMCommon_NormalBuffer, texCoord - texelOffset.xz, 0.f));
-    const float3 neighbourNormalE = DecodeNormal(SampleTextureLevel(RSMCommon_NormalBuffer, texCoord + texelOffset.xz, 0.f));
+    const float3 neighbourNormalN = DecodeNormal(SampleTextureLevel0(RSMCommon_NormalBuffer, texCoord - texelOffset.zy));
+    const float3 neighbourNormalS = DecodeNormal(SampleTextureLevel0(RSMCommon_NormalBuffer, texCoord + texelOffset.zy));
+    const float3 neighbourNormalW = DecodeNormal(SampleTextureLevel0(RSMCommon_NormalBuffer, texCoord - texelOffset.xz));
+    const float3 neighbourNormalE = DecodeNormal(SampleTextureLevel0(RSMCommon_NormalBuffer, texCoord + texelOffset.xz));
 
     // Sample the depth for our reference pixel
     const float refDepth = depth;
     // Sample the neighbours' depths
-    const float neighbourDepthN = SampleTextureLevel(RSMUpscale_DepthBuffer, texCoord - texelOffset.zy, 0.f).r;
-    const float neighbourDepthS = SampleTextureLevel(RSMUpscale_DepthBuffer, texCoord + texelOffset.zy, 0.f).r;
-    const float neighbourDepthW = SampleTextureLevel(RSMUpscale_DepthBuffer, texCoord - texelOffset.xz, 0.f).r;
-    const float neighbourDepthE = SampleTextureLevel(RSMUpscale_DepthBuffer, texCoord + texelOffset.xz, 0.f).r;
+    const float neighbourDepthN = SampleTextureLevel0(RSMUpscale_DepthBuffer, texCoord - texelOffset.zy).r;
+    const float neighbourDepthS = SampleTextureLevel0(RSMUpscale_DepthBuffer, texCoord + texelOffset.zy).r;
+    const float neighbourDepthW = SampleTextureLevel0(RSMUpscale_DepthBuffer, texCoord - texelOffset.xz).r;
+    const float neighbourDepthE = SampleTextureLevel0(RSMUpscale_DepthBuffer, texCoord + texelOffset.xz).r;
 
     // Calculate a weight based on normal differences between the reference pixel and its neighbours
     const float weightNormalN = pow(saturate(dot(refNormal, neighbourNormalN)), 32);

@@ -55,13 +55,13 @@ float4 FetchChromaShiftedTextureSample(Sampler2D tex, float2 texCoord)
             SphericalLensFlareFeaturesParams.TexSize.z * SphericalLensFlareFeaturesParams.ShiftFactor);
         const float2 dir = normalize(float2(0.5f, 0.5f) - texCoord);
         return float4(
-            SampleTextureLevel(tex, texCoord + dir * shiftAmount.r, 0.f).r,
-            SampleTextureLevel(tex, texCoord + dir * shiftAmount.g, 0.f).g,
-            SampleTextureLevel(tex, texCoord + dir * shiftAmount.b, 0.f).b,
+            SampleTextureLevel0(tex, texCoord + dir * shiftAmount.r).r,
+            SampleTextureLevel0(tex, texCoord + dir * shiftAmount.g).g,
+            SampleTextureLevel0(tex, texCoord + dir * shiftAmount.b).b,
             1.f);
     }
     else
-        return SampleTextureLevel(tex, texCoord, 0.f);
+        return SampleTextureLevel0(tex, texCoord);
 }
 
 void psmain(VSOut input, out float4 color : SV_TARGET)
@@ -89,7 +89,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     }
 
     // Adjust ghosts' color using a LUT
-    color.rgb *= SampleTextureLevel(SphericalLensFlareFeatures_GhostColorLUT, length(float2(0.5f, 0.5f) - input.FlippedTexCoord) / length(float2(0.5f, 0.5f)), 0.f).rgb;
+    color.rgb *= SampleTextureLevel0(SphericalLensFlareFeatures_GhostColorLUT, length(float2(0.5f, 0.5f) - input.FlippedTexCoord) / length(float2(0.5f, 0.5f))).rgb;
 
     // Generate halo feature
     const float2 haloVec = normalize(ghostVec) * SphericalLensFlareFeaturesParams.HaloSize;

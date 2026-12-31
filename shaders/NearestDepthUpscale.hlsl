@@ -51,14 +51,14 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
 
     // Avoid blocky artefacts by using bilinear upsampling,
     // if the current fragment is not located on an edge
-    color = float4(SampleTextureLevel(NearestDepthUpscale_Source, input.TexCoord, 0.f).rgb, 1.f);
+    color = float4(SampleTextureLevel0(NearestDepthUpscale_Source, input.TexCoord).rgb, 1.f);
 
     // If the sample is black we can safely clip this
     // pixel in an attempt to save some bandwidth
     clip(-!any(color.rgb));
 
     // Fetch the reference depth for the current high-resolution fragment
-    const float refDepth = SampleTextureLevel(NearestDepthUpscale_DepthBuffer, input.TexCoord, 0.f).r;
+    const float refDepth = SampleTextureLevel0(NearestDepthUpscale_DepthBuffer, input.TexCoord).r;
 
     float minDepthDiff = 1.f;
     int nearestDepthIndex = 0;
@@ -67,7 +67,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     UNROLL for (int i = 0; i < 4; i++)
     {
         // Fetch the downsampled depth of the i-th bilinear sample corresponding to the current fragment
-        const float sampleDepth = SampleTextureLevel(NearestDepthUpscale_QuarterDepthBuffer, GetBilinearSampleCoords(input.TexCoord, i), 0.f).r;
+        const float sampleDepth = SampleTextureLevel0(NearestDepthUpscale_QuarterDepthBuffer, GetBilinearSampleCoords(input.TexCoord, i)).r;
 
         // Calculate the difference to the reference depth value
         const float currentDepthDiff = abs(sampleDepth - refDepth);
@@ -86,7 +86,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     // For edges, simply use the color of the low resolution sample that
     // best matches the full resolution depth value for the current pixel
     if (edgeSample)
-        color.rgb = SampleTextureLevel(NearestDepthUpscale_Source, GetBilinearSampleCoords(input.TexCoord, nearestDepthIndex), 0.f).rgb;
+        color.rgb = SampleTextureLevel0(NearestDepthUpscale_Source, GetBilinearSampleCoords(input.TexCoord, nearestDepthIndex)).rgb;
 
     if (NearestDepthUpscaleParams.SingleChannelCopy)
         color.rgb = color.r;

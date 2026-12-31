@@ -34,8 +34,8 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
 
     // Two 1x1 textures containing last and current frames' average lumas are used
     // to slowly adjust the exposure of the HDR image when tone mapping.
-    const float currLuma = SampleTextureLevel(LumaAdapt_LumaInput, float2(0.5f, 0.5f), 0.f).r;
-    const float targetLuma = SampleTextureLevel(LumaAdapt_LumaTarget, float2(0.5f, 0.5f), 0.f).r;
+    const float currLuma = SampleTextureLevel0(LumaAdapt_LumaInput, float2(0.5f, 0.5f)).r;
+    const float targetLuma = SampleTextureLevel0(LumaAdapt_LumaTarget, float2(0.5f, 0.5f)).r;
     float newLuma = currLuma + (targetLuma - currLuma) * (LumaAdaptParams.FrameTime / max(LumaAdaptParams.LumaAdaptSpeed, 0.01f));
 
     if (currLuma < targetLuma)

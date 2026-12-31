@@ -49,7 +49,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     float totalWeight = 0.f;
 
     // Get reference downsampled depth (center of kernel)
-    const float refDepth = SampleTextureLevel(BilateralBlur_DepthBuffer, input.TexCoord, 0.f).r;
+    const float refDepth = SampleTextureLevel0(BilateralBlur_DepthBuffer, input.TexCoord).r;
 
     UNROLL for (int i = -int(BilateralBlurUtils::HalfSampleCount); i <= int(BilateralBlurUtils::HalfSampleCount); i++)
     {
@@ -58,9 +58,9 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
         const float2 sampleTexCoord = input.TexCoord + offset;
 
         // Sample source color
-        const float3 sampleColor = SampleTextureLevel(BilateralBlur_Source, sampleTexCoord, 0.f).rgb;
+        const float3 sampleColor = SampleTextureLevel0(BilateralBlur_Source, sampleTexCoord).rgb;
         // Calculate downsampled depth for the above sample
-        const float sampleDepth = SampleTextureLevel(BilateralBlur_DepthBuffer, sampleTexCoord, 0.f).r;
+        const float sampleDepth = SampleTextureLevel0(BilateralBlur_DepthBuffer, sampleTexCoord).r;
 
         // Simple depth-aware filtering
         const float depthDiff = BilateralBlurParams.BlurDepthFalloff * abs(sampleDepth - refDepth);

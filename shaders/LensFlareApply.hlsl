@@ -42,7 +42,7 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     //////////////////////////////////////////////////////////////////////////////
 
     // Sample lens flare features
-    color  = float4(SampleTextureLevel(LensFlareApply_Features, input.TexCoord, 0.f).rgb, 0.f);
+    color  = float4(SampleTextureLevel0(LensFlareApply_Features, input.TexCoord).rgb, 0.f);
     
     // Sample dirt texture
     const float3 dirt = SampleTexture(LensFlareApply_Dirt, input.TexCoord).rgb * LensFlareApplyParams.DirtIntensity;

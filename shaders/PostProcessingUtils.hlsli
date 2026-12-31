@@ -67,12 +67,12 @@ const float GetDownsampledDepth(const Sampler2D texDepthBuffer, const float2 tex
     return
         DEPTH_DOWNSAMPLE_FUNC(
             DEPTH_DOWNSAMPLE_FUNC(
-                SampleTextureLevel(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[0], 0.f).r,
-                SampleTextureLevel(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[1], 0.f).r
+                SampleTextureLevel0(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[0]).r,
+                SampleTextureLevel0(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[1]).r
                 ),
             DEPTH_DOWNSAMPLE_FUNC(
-                SampleTextureLevel(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[2], 0.f).r,
-                SampleTextureLevel(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[3], 0.f).r
+                SampleTextureLevel0(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[2]).r,
+                SampleTextureLevel0(texDepthBuffer, texCoord + dstTexelSize * 0.5f * sampleOffset[3]).r
                 )
             );
 }
@@ -95,7 +95,7 @@ float4 KawaseBlur(const Sampler2D texSource, const float2 texelSize, const float
 
             UNROLL for (int x = -1; x <= 1; x += 2)
                 UNROLL for (int y = -1; y <= 1; y += 2)
-                    color += SampleTextureLevel(texSource, sampleCenter + 0.5f * texelSize * float2(x, y), 0.f);
+                    color += SampleTextureLevel0(texSource, sampleCenter + 0.5f * texelSize * float2(x, y));
         }
     }
 
@@ -114,7 +114,7 @@ float4 Downsample4x4(Sampler2D tex, float2 texCoord, float2 texelSize)
 
     UNROLL for (float i = -1.5f; i <= 1.5f; i += 1.f)
         UNROLL for (float j = -1.5f; j <= 1.5f; j += 1.f)
-        color += SampleTextureLevel(tex, texCoord + texelSize * float2(i, j), 0.f);
+        color += SampleTextureLevel0(tex, texCoord + texelSize * float2(i, j));
 
     return color * 0.0625f;
 }
@@ -125,7 +125,7 @@ float4 Downsample2x2(Sampler2D tex, float2 texCoord, float2 texelSize)
 
     UNROLL for (float i = -0.5f; i <= 0.5f; i += 1.f)
         UNROLL for (float j = -0.5f; j <= 0.5f; j += 1.f)
-            color += SampleTextureLevel(tex, texCoord + texelSize * float2(i, j), 0.f);
+            color += SampleTextureLevel0(tex, texCoord + texelSize * float2(i, j));
 
     return color * 0.25f;
 }
@@ -138,12 +138,12 @@ float4 Downsample2x2(Sampler2D tex, float2 texCoord, float2 texelSize)
 /////////////////////////////////////////////////////
 float GetDitherAmount(float2 texCoord, float2 texSize)
 {
-    return SampleTextureLevel(PostProcessing_DitherMap, texCoord * texSize * PostProcessingUtils::InterleavedGridSizeRcp, 0.f).r * (255.f / (PostProcessingUtils::InterleavedGridSizeSqr - 1));
+    return SampleTextureLevel0(PostProcessing_DitherMap, texCoord * texSize * PostProcessingUtils::InterleavedGridSizeRcp).r * (255.f / (PostProcessingUtils::InterleavedGridSizeSqr - 1));
 }
 
 float GetDitherAmount(float2 texelIdx)
 {
-    return SampleTextureLevel(PostProcessing_DitherMap, texelIdx * PostProcessingUtils::InterleavedGridSizeRcp, 0.f).r * (255.f / (PostProcessingUtils::InterleavedGridSizeSqr - 1));
+    return SampleTextureLevel0(PostProcessing_DitherMap, texelIdx * PostProcessingUtils::InterleavedGridSizeRcp).r * (255.f / (PostProcessingUtils::InterleavedGridSizeSqr - 1));
 }
 
 #endif // HLSL

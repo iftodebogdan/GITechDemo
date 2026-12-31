@@ -34,11 +34,11 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
     if (ColorCopyParams.SingleChannelCopy)
     {
         // For use with single channel textures (e.g. SSAO buffer)
-        color = SampleTextureLevel(ColorCopy_SourceTexture, input.TexCoord, 0.f).rrrr;
+        color = SampleTextureLevel0(ColorCopy_SourceTexture, input.TexCoord).rrrr;
     }
     else
     {
-        color = SampleTextureLevel(ColorCopy_SourceTexture, input.TexCoord, 0.f);
+        color = SampleTextureLevel0(ColorCopy_SourceTexture, input.TexCoord);
     }
 
     color *= ColorCopyParams.CustomColorModulator;

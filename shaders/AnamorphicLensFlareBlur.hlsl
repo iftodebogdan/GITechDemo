@@ -40,7 +40,7 @@ float4 KawaseBlurAnamorphic(const Sampler2D texSource, const float2 texelSize, c
 
             UNROLL for (int x = -1; x <= 1; x += 2)
                 UNROLL for (int y = -1; y <= 1; y += 2)
-                    color += SampleTextureLevel(texSource, sampleCenter + texelSize * 0.5f * float2(x, y), 0.f);
+                    color += SampleTextureLevel0(texSource, sampleCenter + texelSize * 0.5f * float2(x, y));
         }
     }
 

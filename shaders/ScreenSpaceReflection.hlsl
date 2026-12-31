@@ -55,16 +55,16 @@ void psmain(VSOut input, out float4 color : SV_TARGET)
 {
     float2 hitTexelCoord; float3 hitPoint; color = 0;
 
-    const float depth = SampleTextureLevel(ScreenSpaceReflection_LinDepthBuffer, input.TexCoord, 0.f).r;
+    const float depth = SampleTextureLevel0(ScreenSpaceReflection_LinDepthBuffer, input.TexCoord).r;
     DEPTH_KILL(depth, PostProcessingParams.ZFar * 0.999f);
 
-    const float3    materialColor   = SampleTextureLevel(ScreenSpaceReflection_DiffuseBuffer, input.TexCoord, 0.f).rgb;
-    const float2    material        = SampleTextureLevel(ScreenSpaceReflection_MaterialBuffer, input.TexCoord, 0.f).rg;
+    const float3    materialColor   = SampleTextureLevel0(ScreenSpaceReflection_DiffuseBuffer, input.TexCoord).rgb;
+    const float2    material        = SampleTextureLevel0(ScreenSpaceReflection_MaterialBuffer, input.TexCoord).rg;
     const float     materialType    = material.r;
     const float     roughness       = material.g;
 
     const float3 viewDir           = normalize(input.ViewVec);
-    const float3 normal            = DecodeNormal(SampleTextureLevel(ScreenSpaceReflection_NormalBuffer, input.TexCoord, 0.f));
+    const float3 normal            = DecodeNormal(SampleTextureLevel0(ScreenSpaceReflection_NormalBuffer, input.TexCoord));
     const float3 rayStartPosVS     = input.ViewVec * depth + normal * max(0.01f * depth, 0.001f);
     const float3 reflectedRayDir   = reflect(viewDir, normal);
     const float ditherAmount       = ScreenSpaceReflectionParams.UseDither ? GetDitherAmount(input.TexCoord, ScreenSpaceReflectionParams.TexSize.xy) : 0.f;
@@ -236,7 +236,7 @@ bool CastSSRRay(float3 rayOrigin, float3 rayDir, float jitterAmount, out float2 
             swap(rayZMin, rayZMax);
 
         // Camera-space z of the background
-        sceneZMax = SampleTextureLevel(ScreenSpaceReflection_LinDepthBuffer, hitTexelCoord * ScreenSpaceReflectionParams.TexSize.zw, 0.f).r;
+        sceneZMax = SampleTextureLevel0(ScreenSpaceReflection_LinDepthBuffer, hitTexelCoord * ScreenSpaceReflectionParams.TexSize.zw).r;
     }
 
     Q.xy += dQ.xy * stepCount;
