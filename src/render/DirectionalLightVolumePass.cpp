@@ -70,7 +70,8 @@ void DirectionalLightVolumePass::Update(const float fDeltaTime)
     HLSL::NearestDepthUpscaleParams->DstTexSize = glm::vec4(
         (float)LightAccumulationBuffer.GetRenderTarget()->GetWidth(),
         (float)LightAccumulationBuffer.GetRenderTarget()->GetHeight(),
-        0.f, 0.f // see docs/KNOWN_ISSUES.md
+        1.f / (float)LightAccumulationBuffer.GetRenderTarget()->GetWidth(),
+        1.f / (float)LightAccumulationBuffer.GetRenderTarget()->GetHeight()
     );
     HLSL::NearestDepthUpscale_Source = VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetColorBuffer(0);
 
