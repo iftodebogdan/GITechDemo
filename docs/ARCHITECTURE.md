@@ -63,7 +63,7 @@ At the root: `GITechDemo.sharpmake.cs` (describes the projects and the assets), 
 | Function | Does |
 |---|---|
 | constructor | passes its `StartupSettings` to the framework's `App`: the title, and turns on the loading console, keeping the display awake, and the build information in the title |
-| `OnInit()` | gives the profiler the root pass, and turns the film grain off if the application has to be deterministic |
+| `OnInit()` | gives the profiler the root pass, and turns film grain and anisotropic filtering off if the application has to be deterministic |
 | `OnLoadResources()` | `RenderScheme::AllocateResources()` |
 | `OnUpdate()` | animates the light, then computes the matrices and depth constants used by most shaders |
 | `OnDraw()` | `RenderScheme::Draw()` |
@@ -71,7 +71,7 @@ At the root: `GITechDemo.sharpmake.cs` (describes the projects and the assets), 
 
 `GITDCameraModule` derives from the framework's `FlyCameraModule`. It sets the starting position, ignores the user's input while the user interface has the focus, and flies through the scene by itself after a period without input (`RenderConfig::Camera::AnimationTimeout`).
 
-- The camera and light animations follow Perlin noise. Because of them, two runs do not produce the same frames. To compare images, use the framework's options [`-deterministic`, `-unattended` and `-screenshot`](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md#command-line-options). The first one also turns the film grain off, the second one the user interface.
+- The camera and light animations follow Perlin noise. Because of them, two runs do not produce the same frames. To compare images, use the framework's options [`-deterministic`, `-unattended` and `-screenshot`](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md#command-line-options). The first one also turns off film grain and anisotropic filtering, which graphics drivers do differently, and the second one the user interface.
 
 ## 5. Resources and settings
 

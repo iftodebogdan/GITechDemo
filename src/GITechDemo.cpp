@@ -46,9 +46,13 @@ bool GITechDemo::OnInit()
 
     m_tProfiler.SetRootPass(RenderScheme::GetRootPass());
 
-    // The grain turns the smallest difference in rounding into other noise
     if (CommandLine::IsDeterministic())
+    {
+        // The grain turns the smallest difference in rounding into other noise
         RenderConfig::PostProcessing::FilmGrain::FilmGrainAmount = 0.f;
+        // Graphics drivers choose different mips for it
+        RenderConfig::GBuffer::DiffuseAnisotropy = 1;
+    }
 
     return true;
 }
