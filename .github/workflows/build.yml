@@ -19,6 +19,9 @@ jobs:
     name: ${{ matrix.configuration }}
     runs-on: windows-2025
     timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write # for the comment if the render test failed
     strategy:
       fail-fast: false
       matrix:
@@ -54,13 +57,30 @@ jobs:
         timeout-minutes: 15
         run: .\tests\render_test.bat
 
-      - name: Upload the rendered images if the render test failed
+      - name: Upload the image with the differences if the render test failed
+        id: differences
         if: failure() && matrix.configuration == 'Release'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: render_test
-          path: build/render_test
+          path: build/render_test/render_test.png
+          archive: false
+          retention-days: 7
           if-no-files-found: ignore
+
+      - name: Link to the image in the summary
+        if: failure() && steps.differences.outputs.artifact-url
+        run: '"[Image with the differences](${{ steps.differences.outputs.artifact-url }})" >> $env:GITHUB_STEP_SUMMARY'
+
+      # Not for forks: their builds may not write comments
+      - name: Link to both in a comment on the pull request
+        if: >-
+          failure() && steps.differences.outputs.artifact-url &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          IMAGE: ${{ steps.differences.outputs.artifact-url }}
+        run: gh pr comment ${{ github.event.number }} --body "The render test failed. [Results]($env:RESULTS), [image with the differences]($env:IMAGE)"
 
   # The pinned commit must be on the main branch of SynesthesiaFramework. When a change touches both
   # repositories, this waits until the pull request over there is merged.

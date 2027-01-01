@@ -184,7 +184,7 @@ After a Release build, double-click one of these in `tests/`. Both take about a 
 | `render_test.bat` | renders an image on every graphics API, in software rendering mode and on the graphics card, and compares it with its reference. If one differs, it names the images to look at |
 | `update_references.bat` | replaces the references, after a change that is meant to look different. Look at them before committing them |
 
-The [framework's document](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md#render-test) explains which images are compared. GitHub runs the part in software rendering mode for every pull request. If it fails there, the images are attached to the run as "render_test".
+The [framework's document](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md#render-test) explains which images are compared. GitHub runs the part in software rendering mode for every pull request. The summary page of the run shows the results. If the test fails, it also links to an image with the differences, which GitHub deletes after 7 days. A comment on the pull request then links to both.
 
 - `tests/references/` has the reference images. Its subfolder `local/`, which git ignores, has the one of your graphics card.
 - The camera and the sun, set in `render_test.bat`, were chosen so that every effect that is on by default shows: turning one off gives a difference of 0.1 or more, with a limit of 0.02. The exception is motion blur, because the camera does not move.
