@@ -32,6 +32,9 @@ bool GITDCameraModule::Init()
     );
     SetRotation(cameraRot);
 
+    if (IsPlacedByCommandLine())
+        RenderConfig::Camera::Animation = false;
+
     return true;
 }
 
@@ -85,17 +88,5 @@ void GITDCameraModule::Animate(const float fDeltaTime)
     Vec3f lookAtPos = RenderConfig::DirectionalLight::LightDir[0] * 1500.f;
     lookAtPos[1] = gmtl::Math::Max(((RenderConfig::Scene::WorldSpaceAABB.getMax()[1] - RenderConfig::Scene::WorldSpaceAABB.getMin()[1]) / 1.75f + RenderConfig::Scene::WorldSpaceAABB.getMin()[1]) / 1.75f, -cameraPos[1]);
 
-    Vec3f zAxis = makeNormal(Vec3f(lookAtPos + cameraPos));
-    Vec3f upVec = Vec3f(0.f, 1.f, 0.f);
-    Vec3f xAxis = makeNormal(makeCross(upVec, zAxis));
-    Vec3f yAxis = makeCross(zAxis, xAxis);
-    upVec = yAxis;
-    Matrix44f cameraRot;
-    cameraRot.set(
-        xAxis[0], xAxis[1], xAxis[2], 0.f,
-        yAxis[0], yAxis[1], yAxis[2], 0.f,
-        zAxis[0], zAxis[1], zAxis[2], 0.f,
-        0.f, 0.f, 0.f, 1.f
-        );
-    SetRotation(cameraRot);
+    LookAt(lookAtPos);
 }

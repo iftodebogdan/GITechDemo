@@ -27,10 +27,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-          # The assets are large, and only needed to run GITechDemo
+          # The assets are large, and only needed for the render test
           sparse-checkout: |
             /*
-            !/assets/
+            ${{ matrix.configuration != 'Release' && '!/assets/' || '' }}
           sparse-checkout-cone-mode: false
 
       # vcpkg needs minutes to build them
@@ -38,16 +38,29 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/libraries
-          key: libraries-${{ hashFiles('framework/vcpkg.json', 'framework/graphics/vcpkg.json', 'framework/graphics/external/vcpkg-ports/**', 'framework/graphics/sharpmake/generate.ps1') }}
+          key: libraries-${{ hashFiles('framework/vcpkg.json', 'framework/external/vcpkg-ports/**', 'framework/graphics/vcpkg.json', 'framework/graphics/external/vcpkg-ports/**', 'framework/graphics/sharpmake/generate.ps1') }}
 
       - name: Generate the solution
         run: .\generate.bat
 
-      - name: Build GITechDemo without its assets
+      - name: Build GITechDemo
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\amd64\MSBuild.exe'
           & $msbuild GITechDemo.sln -m -v:m -nologo -p:Configuration=${{ matrix.configuration }}
+
+      - name: Compare the images that GITechDemo renders with the references
+        if: matrix.configuration == 'Release'
+        timeout-minutes: 15
+        run: .\tests\render_test.bat
+
+      - name: Upload the rendered images if the render test failed
+        if: failure() && matrix.configuration == 'Release'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: render_test
+          path: build/render_test
+          if-no-files-found: ignore
 
   # The pinned commit must be on the main branch of SynesthesiaFramework. When a change touches both
   # repositories, this waits until the pull request over there is merged.

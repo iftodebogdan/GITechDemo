@@ -49,8 +49,9 @@ src/platform/windows/     resource script, icon
 shaders/                  the application's shaders
 assets/                   source models and textures
 framework/                SynesthesiaFramework (git submodule), which contains Synesthesia3D as its own submodule
+tests/                    the render test, with its reference images
 docs/                     this document, known issues, AI work journal
-.github/workflows/        builds every pull request on GitHub, and merges it
+.github/workflows/        builds and tests every pull request on GitHub, and merges it
 build/                    generated, ignored by git
 ```
 
@@ -63,7 +64,7 @@ At the root: `GITechDemo.sharpmake.cs` (describes the projects and the assets), 
 | Function | Does |
 |---|---|
 | constructor | passes its `StartupSettings` to the framework's `App`: the title, and turns on the loading console, keeping the display awake, and the build information in the title |
-| `OnInit()` | gives the profiler the root pass, and turns film grain and anisotropic filtering off if the application has to be deterministic |
+| `OnInit()` | gives the profiler the root pass, and turns film grain and anisotropic filtering off if the application has to be deterministic. Handles `-light-direction` |
 | `OnLoadResources()` | `RenderScheme::AllocateResources()` |
 | `OnUpdate()` | animates the light, then computes the matrices and depth constants used by most shaders |
 | `OnDraw()` | `RenderScheme::Draw()` |
@@ -71,7 +72,9 @@ At the root: `GITechDemo.sharpmake.cs` (describes the projects and the assets), 
 
 `GITDCameraModule` derives from the framework's `FlyCameraModule`. It sets the starting position, ignores the user's input while the user interface has the focus, and flies through the scene by itself after a period without input (`RenderConfig::Camera::AnimationTimeout`).
 
-- The camera and light animations follow Perlin noise. Because of them, two runs do not produce the same frames. To compare images, use the framework's options [`-deterministic`, `-unattended` and `-screenshot`](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md#command-line-options). The first one also turns off film grain and anisotropic filtering, which graphics drivers do differently, and the second one the user interface.
+GITechDemo has one command line option of its own, `-light-direction <x> <y> <z>`: the direction in which the sun shines, which then does not move. With [the framework's options](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md#command-line-options) for the camera, it does not fly through the scene by itself.
+
+- The camera and light animations follow Perlin noise. Because of them, two runs do not produce the same frames. To compare images, use the framework's options `-deterministic`, `-unattended` and `-screenshot`. The first one also turns off film grain and anisotropic filtering, which graphics drivers do differently, and the second one the user interface.
 
 ## 5. Resources and settings
 
@@ -169,8 +172,22 @@ Everything generated is in `build/`, except the solution:
 | logs of the asset tools | `build/logs/` |
 
 - The run folder is the working directory. The project sets it for the debugger; anything else that starts the executable has to do the same.
-- GitHub builds all configurations of every pull request, but without the `assets` folder. The project for the assets is left out then, so a problem with them does not show there.
+- GitHub builds all configurations of every pull request. Only Release includes the `assets` folder, for the render test. Without the folder, the project for the assets is left out.
 - Do not build two configurations at once: they write the same run folder.
+
+### Render test
+
+After a Release build, double-click one of these in `tests/`. Both take about a minute:
+
+| Script | Does |
+|---|---|
+| `render_test.bat` | renders an image on every graphics API, in software rendering mode and on the graphics card, and compares it with its reference. If one differs, it names the images to look at |
+| `update_references.bat` | replaces the references, after a change that is meant to look different. Look at them before committing them |
+
+The [framework's document](https://github.com/iftodebogdan/SynesthesiaFramework/blob/main/docs/ARCHITECTURE.md#render-test) explains which images are compared. GitHub runs the part in software rendering mode for every pull request. If it fails there, the images are attached to the run as "render_test".
+
+- `tests/references/` has the reference images. Its subfolder `local/`, which git ignores, has the one of your graphics card.
+- The camera and the sun, set in `render_test.bat`, were chosen so that every effect that is on by default shows: turning one off gives a difference of 0.1 or more, with a limit of 0.02. The exception is motion blur, because the camera does not move.
 
 ## 10. Assets
 

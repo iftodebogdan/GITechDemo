@@ -44,7 +44,7 @@ MSBuild.exe GITechDemo.sln -m -p:Configuration=<Debug|Profile|Release>
 - After cloning, run `setup.bat` instead of `generate.bat` once. It also fetches the submodules and sets git options for them. On a PC that has not built the external libraries yet, both take about 10 minutes.
 - Build configurations one after another, not at the same time: they write the same compiled assets and shaders.
 - A change to the scripts, headers or folders needs all three configurations. A change in `framework/` also needs a build of its sample HelloShader, which has its own `generate.bat` and is not part of `GITechDemo.sln`.
-- There are no automated tests. A change in behaviour is verified by running the application.
+- After a change that can affect the rendered image, build Release and run the render test, `tests\render_test.bat`. If the image is meant to change, run `tests\update_references.bat`, and show the user the new references. Other changes in behaviour are verified by running the application.
 
 ## Changes in more than one repository
 

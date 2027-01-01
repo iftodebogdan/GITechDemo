@@ -208,6 +208,9 @@ ModelManifest.xml
 # Everything that is generated, except the solution
 build/
 
+# What the graphics card of this PC renders
+tests/references/local/
+
 # The solution that generate.bat writes, and Sharpmake's own for debugging the scripts
 *.sln
 sharpmake_debug*

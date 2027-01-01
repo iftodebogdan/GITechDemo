@@ -54,6 +54,13 @@ bool GITechDemo::OnInit()
         RenderConfig::GBuffer::DiffuseAnisotropy = 1;
     }
 
+    if (CommandLine::Has("-light-direction"))
+    {
+        for (unsigned int i = 0; i < 3; i++)
+            RenderConfig::DirectionalLight::LightDir[i] = CommandLine::GetFloat("-light-direction", i);
+        RenderConfig::DirectionalLight::Animation = false;
+    }
+
     return true;
 }
 

@@ -22,7 +22,9 @@ namespace Synesthesia
             conf.IncludePrivatePaths.Add(@"[project.SourceRootPath]\render");
             conf.IncludePrivatePaths.Add(@"[project.SourceRootPath]\resources");
 
-            // The builds on GitHub leave out the assets
+            conf.AddPrivateDependency<ImageComparer>(Target.For(Optimization.Release), DependencySetting.OnlyBuildOrder);
+
+            // Most builds on GitHub leave out the assets
             if (Directory.Exists(GITechDemoAssets.Folder))
                 conf.AddPrivateDependency<GITechDemoAssets>(Target.For(Optimization.Release), DependencySetting.OnlyBuildOrder);
         }
