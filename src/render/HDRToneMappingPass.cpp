@@ -213,7 +213,10 @@ void HDRToneMappingPass::Draw()
 
 void HDRToneMappingPass::AllocateResources()
 {
-
+    // The first frame reads the previous one's value
+    for (auto* const target : AdaptedLuminance)
+        if (target->WaitUntilInitialized())
+            target->GetRenderTarget()->SetInitialColor(Vec4f(0.f, 0.f, 0.f, 0.f));
 }
 
 void HDRToneMappingPass::ReleaseResources()

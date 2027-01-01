@@ -10,6 +10,7 @@
 using namespace Synesthesia3D;
 
 #include <SynesthesiaFramework/app/AppWindow.h>
+#include <SynesthesiaFramework/app/CommandLine.h>
 using namespace SynesthesiaFramework;
 
 #include "UIPass.h"
@@ -82,6 +83,9 @@ void UIPass::Update(const float fDeltaTime)
 
 void UIPass::Draw()
 {
+    if (CommandLine::IsUnattended())
+        return;
+
     ((GITechDemo*)App::GetInstance())->GetImGui().DrawUI();
 }
 

@@ -242,7 +242,10 @@ void DepthOfFieldPass::Draw()
 
 void DepthOfFieldPass::AllocateResources()
 {
-
+    // The first frame reads the previous one's value
+    for (auto* const target : AutofocusBuffer)
+        if (target->WaitUntilInitialized())
+            target->GetRenderTarget()->SetInitialColor(Vec4f(0.f, 0.f, 0.f, 0.f));
 }
 
 void DepthOfFieldPass::ReleaseResources()

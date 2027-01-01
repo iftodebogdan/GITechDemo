@@ -26,13 +26,15 @@ DirectionalIndirectLightPass::~DirectionalIndirectLightPass()
 
 void DirectionalIndirectLightPass::AllocateResources()
 {
-    // Generate Poisson-disk sampling pattern
+    // Generate Poisson-disk sampling pattern. It is always the same, because the generator has a fixed seed
+    std::mt19937 generator;
     std::vector<SynesthesiaFramework::sPoint> poisson;
     float minDist = sqrt((float)HLSL::RSM::SampleCount) / (float)HLSL::RSM::SampleCount * 0.7f;
     do
     {
         poisson =
             SynesthesiaFramework::GeneratePoissonPoints(
+                generator,
                 minDist,
                 30,
                 HLSL::RSM::SampleCount

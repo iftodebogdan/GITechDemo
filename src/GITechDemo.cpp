@@ -6,6 +6,7 @@ using namespace Synesthesia3D;
 #include "GITechDemo.h"
 #include "AppResources.h"
 #include "RenderScheme.h"
+#include <SynesthesiaFramework/app/CommandLine.h>
 #include <SynesthesiaFramework/utils/PerlinNoise.h>
 #include "FrameworkTypes.h"
 #include "SkyPass.h"
@@ -44,6 +45,10 @@ bool GITechDemo::OnInit()
     HLSL::FrameParams->ViewProjMat = MAT_IDENTITY44F;
 
     m_tProfiler.SetRootPass(RenderScheme::GetRootPass());
+
+    // The grain turns the smallest difference in rounding into other noise
+    if (CommandLine::IsDeterministic())
+        RenderConfig::PostProcessing::FilmGrain::FilmGrainAmount = 0.f;
 
     return true;
 }
