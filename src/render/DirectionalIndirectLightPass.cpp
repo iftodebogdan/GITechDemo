@@ -50,7 +50,7 @@ void DirectionalIndirectLightPass::AllocateResources()
 
         // Linear weights combined with non-linear sample density has proven
         // to provide very good quality with very little jitter / noise
-        HLSL::RSMCommonParams->KernelUpscalePass[i][2] = length(Vec2f(poisson[i].x - 0.5f, poisson[i].y - 0.5f)) * 2.f;
+        HLSL::RSMCommonParams->KernelUpscalePass[i][2] = glm::length(glm::vec2(poisson[i].x - 0.5f, poisson[i].y - 0.5f)) * 2.f;
     }
 }
 
@@ -96,7 +96,7 @@ void DirectionalIndirectLightPass::Draw()
     if (RenderConfig::ReflectiveShadowMap::QuarterResolution)
     {
         IndirectLightAccumulationBuffer[0]->Enable();
-        RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+        RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
     }
 
     for (unsigned int i = 0; i < HLSL::RSM::PassCount; i++)
@@ -155,9 +155,9 @@ void DirectionalIndirectLightPass::Blur()
 
     IndirectLightAccumulationBuffer[1]->Enable();
 
-    RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
-    HLSL::BilateralBlurParams->TexSize = Vec4f(
+    HLSL::BilateralBlurParams->TexSize = glm::vec4(
         (float)IndirectLightAccumulationBuffer[0]->GetRenderTarget()->GetWidth(),
         (float)IndirectLightAccumulationBuffer[0]->GetRenderTarget()->GetHeight(),
         1.f / (float)IndirectLightAccumulationBuffer[0]->GetRenderTarget()->GetWidth(),
@@ -172,7 +172,7 @@ void DirectionalIndirectLightPass::Blur()
     )->SetAddressingMode(SAM_CLAMP);
 
     HLSL::BilateralBlur_Source = IndirectLightAccumulationBuffer[0]->GetRenderTarget()->GetColorBuffer(0);
-    HLSL::BilateralBlurParams->BlurDir = Vec2f(1.f, 0.f);
+    HLSL::BilateralBlurParams->BlurDir = glm::vec2(1.f, 0.f);
 
     BilateralBlurShader.Enable();
     RenderContext->DrawVertexBuffer(FullScreenTri);
@@ -186,7 +186,7 @@ void DirectionalIndirectLightPass::Blur()
 
     IndirectLightAccumulationBuffer[0]->Enable();
 
-    HLSL::BilateralBlurParams->TexSize = Vec4f(
+    HLSL::BilateralBlurParams->TexSize = glm::vec4(
         (float)IndirectLightAccumulationBuffer[1]->GetRenderTarget()->GetWidth(),
         (float)IndirectLightAccumulationBuffer[1]->GetRenderTarget()->GetHeight(),
         1.f / (float)IndirectLightAccumulationBuffer[1]->GetRenderTarget()->GetWidth(),
@@ -201,7 +201,7 @@ void DirectionalIndirectLightPass::Blur()
     )->SetAddressingMode(SAM_CLAMP);
 
     HLSL::BilateralBlur_Source = IndirectLightAccumulationBuffer[1]->GetRenderTarget()->GetColorBuffer(0);
-    HLSL::BilateralBlurParams->BlurDir = Vec2f(0.f, 1.f);
+    HLSL::BilateralBlurParams->BlurDir = glm::vec2(0.f, 1.f);
 
     BilateralBlurShader.Enable();
     RenderContext->DrawVertexBuffer(FullScreenTri);
@@ -231,7 +231,7 @@ void DirectionalIndirectLightPass::Upscale()
 
     PUSH_PROFILE_MARKER("Upscale");
 
-    HLSL::RSMUpscaleParams->DstTexSize = Vec4f(
+    HLSL::RSMUpscaleParams->DstTexSize = glm::vec4(
         (float)IndirectLightAccumulationBuffer[0]->GetRenderTarget()->GetWidth(),
         (float)IndirectLightAccumulationBuffer[0]->GetRenderTarget()->GetHeight(),
         1.f / (float)IndirectLightAccumulationBuffer[0]->GetRenderTarget()->GetWidth(),

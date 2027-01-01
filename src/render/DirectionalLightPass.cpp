@@ -61,7 +61,7 @@ void DirectionalLightPass::Update(const float fDeltaTime)
     HLSL::DirectionalLight_DepthBuffer = GBuffer.GetRenderTarget()->GetDepthBuffer();
     HLSL::DirectionalLight_MaterialBuffer = GBuffer.GetRenderTarget()->GetColorBuffer(2);
     HLSL::DirectionalLight_ShadowMap = ShadowMapDir.GetRenderTarget()->GetDepthBuffer();
-    HLSL::DirectionalLightParams->OneOverShadowMapSize = Vec2f(1.f / (float)RenderConfig::CascadedShadowMaps::ShadowMapSize[0], 1.f / (float)RenderConfig::CascadedShadowMaps::ShadowMapSize[1]);
+    HLSL::DirectionalLightParams->OneOverShadowMapSize = glm::vec2(1.f / (float)RenderConfig::CascadedShadowMaps::ShadowMapSize[0], 1.f / (float)RenderConfig::CascadedShadowMaps::ShadowMapSize[1]);
 
     IrradianceTexture.GetTexture()->SetFilter(SF_MIN_MAG_LINEAR_MIP_LINEAR);
     IrradianceTexture.GetTexture()->SetSRGBEnabled(true);

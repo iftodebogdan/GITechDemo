@@ -1,7 +1,6 @@
 #pragma once
 
-#include "gmtl/gmtl.h"
-using namespace gmtl;
+#include <glm/glm.hpp>
 
 #include "FrameworkTypes.h"
 

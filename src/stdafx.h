@@ -17,11 +17,13 @@
 #include <malloc.h>
 #include <memory.h>
 #include <tchar.h>
+#include <algorithm>
+#include <cmath>
 #include <sstream>
 #include <iomanip>
 using namespace std;
 
-#include <gmtl/gmtl.h>
-using namespace gmtl;
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 
 // TODO: reference additional headers your program requires here

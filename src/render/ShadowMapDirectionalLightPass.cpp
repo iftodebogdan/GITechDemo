@@ -26,16 +26,16 @@ namespace GITechDemoApp
 {
     // The vertices corresponding to D3D9's clip space cuboid
     // used when partitioning the view frustum for CSM
-    const Vec4f cuboidVerts[] =
+    const glm::vec4 cuboidVerts[] =
     {
-        Vec4f(-1.f,  1.f,   1.f,    1.f),
-        Vec4f( 1.f,  1.f,   1.f,    1.f),
-        Vec4f(-1.f, -1.f,   1.f,    1.f),
-        Vec4f( 1.f, -1.f,   1.f,    1.f),
-        Vec4f(-1.f,  1.f,   0.f,    1.f),
-        Vec4f( 1.f,  1.f,   0.f,    1.f),
-        Vec4f(-1.f, -1.f,   0.f,    1.f),
-        Vec4f( 1.f, -1.f,   0.f,    1.f)
+        glm::vec4(-1.f,  1.f,   1.f,    1.f),
+        glm::vec4( 1.f,  1.f,   1.f,    1.f),
+        glm::vec4(-1.f, -1.f,   1.f,    1.f),
+        glm::vec4( 1.f, -1.f,   1.f,    1.f),
+        glm::vec4(-1.f,  1.f,   0.f,    1.f),
+        glm::vec4( 1.f,  1.f,   0.f,    1.f),
+        glm::vec4(-1.f, -1.f,   0.f,    1.f),
+        glm::vec4( 1.f, -1.f,   0.f,    1.f)
     };
     ////////////////////////////////////
 }
@@ -51,44 +51,13 @@ void ShadowMapDirectionalLightPass::UpdateSceneAABB()
 {
     // Calculate the scene's AABB
     // This will be used later when calculating the cascade bounds for the CSM
-    RenderConfig::Scene::WorldSpaceAABB.mMin = Vec3f(FLT_MAX, FLT_MAX, FLT_MAX);
-    RenderConfig::Scene::WorldSpaceAABB.mMax = Vec3f(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+    RenderConfig::Scene::WorldSpaceAABB = BoundingBox();
     for (unsigned int mesh = 0; mesh < SponzaScene.GetModel()->arrMesh.size(); mesh++)
     {
         const VertexBuffer* const vb = SponzaScene.GetModel()->arrMesh[mesh]->pVertexBuffer;
         for (unsigned int vert = 0; vert < vb->GetElementCount(); vert++)
-        {
-            Vec3f vertPos = vb->Position<Vec3f>(vert);
-
-            if (vertPos[0] < RenderConfig::Scene::WorldSpaceAABB.mMin[0])
-            {
-                RenderConfig::Scene::WorldSpaceAABB.mMin[0] = vertPos[0];
-            }
-            if (vertPos[1] < RenderConfig::Scene::WorldSpaceAABB.mMin[1])
-            {
-                RenderConfig::Scene::WorldSpaceAABB.mMin[1] = vertPos[1];
-            }
-            if (vertPos[2] < RenderConfig::Scene::WorldSpaceAABB.mMin[2])
-            {
-                RenderConfig::Scene::WorldSpaceAABB.mMin[2] = vertPos[2];
-            }
-
-            if (vertPos[0] > RenderConfig::Scene::WorldSpaceAABB.mMax[0])
-            {
-                RenderConfig::Scene::WorldSpaceAABB.mMax[0] = vertPos[0];
-            }
-            if (vertPos[1] > RenderConfig::Scene::WorldSpaceAABB.mMax[1])
-            {
-                RenderConfig::Scene::WorldSpaceAABB.mMax[1] = vertPos[1];
-            }
-            if (vertPos[2] > RenderConfig::Scene::WorldSpaceAABB.mMax[2])
-            {
-                RenderConfig::Scene::WorldSpaceAABB.mMax[2] = vertPos[2];
-            }
-        }
+            RenderConfig::Scene::WorldSpaceAABB.Extend(vb->Position<glm::vec3>(vert));
     }
-
-    RenderConfig::Scene::WorldSpaceAABB.setInitialized();
 }
 
 void ShadowMapDirectionalLightPass::Update(const float fDeltaTime)
@@ -102,86 +71,63 @@ void ShadowMapDirectionalLightPass::Update(const float fDeltaTime)
         return;
 
     ResourceMgr->GetTexture(ShadowMapDir.GetRenderTarget()->GetDepthBuffer())->SetAddressingMode(SAM_BORDER);
-    ResourceMgr->GetTexture(ShadowMapDir.GetRenderTarget()->GetDepthBuffer())->SetBorderColor(Vec4f(1.f, 1.f, 1.f, 1.f));
+    ResourceMgr->GetTexture(ShadowMapDir.GetRenderTarget()->GetDepthBuffer())->SetBorderColor(glm::vec4(1.f, 1.f, 1.f, 1.f));
 
     // Calculate directional light camera view matrix
-    Vec3f zAxis = makeNormal(RenderConfig::DirectionalLight::LightDir);
+    glm::vec3 zAxis = glm::normalize(RenderConfig::DirectionalLight::LightDir);
     // Use the previous frame's up vector to avoid
     // the camera making sudden jumps when rolling over
-    static Vec3f upVec = abs(zAxis[1]) == 1.f ? Vec3f(0.f, 0.f, 1.f) : Vec3f(0.f, 1.f, 0.f);
-    Vec3f xAxis = makeNormal(makeCross(upVec, zAxis));
-    Vec3f yAxis = makeCross(zAxis, xAxis);
+    static glm::vec3 upVec = abs(zAxis[1]) == 1.f ? glm::vec3(0.f, 0.f, 1.f) : glm::vec3(0.f, 1.f, 0.f);
+    glm::vec3 xAxis = glm::normalize(glm::cross(upVec, zAxis));
+    glm::vec3 yAxis = glm::cross(zAxis, xAxis);
     upVec = yAxis;
-    HLSL::FrameParams->DirectionalLightViewMat.set(
-        xAxis[0], xAxis[1], xAxis[2], 0.f,
-        yAxis[0], yAxis[1], yAxis[2], 0.f,
-        zAxis[0], zAxis[1], zAxis[2], 0.f,
-        0.f, 0.f, 0.f, 1.f
-        );
+    HLSL::FrameParams->DirectionalLightViewMat = glm::mat4(glm::transpose(glm::mat3(xAxis, yAxis, zAxis)));
     HLSL::FrameParams->LightWorldViewMat = HLSL::FrameParams->DirectionalLightViewMat * HLSL::FrameParams->WorldMat;
-    invertFull(HLSL::FrameParams->InvLightViewMat, HLSL::FrameParams->DirectionalLightViewMat);
+    HLSL::FrameParams->InvLightViewMat = glm::inverse(HLSL::FrameParams->DirectionalLightViewMat);
     HLSL::FrameParams->ScreenToLightViewMat = HLSL::FrameParams->DirectionalLightViewMat * HLSL::FrameParams->InvViewProjMat;
 
     // Calculate the projection matrices for all shadow map cascades
     // Start with converting the scene AABB to a light view space OBB
     // and then calculating its light view space AABB
-    Vec3f aabbVerts[8];
-    aabbVerts[0] = RenderConfig::Scene::WorldSpaceAABB.getMin();
-    aabbVerts[1] = Vec3f(RenderConfig::Scene::WorldSpaceAABB.getMin()[0], RenderConfig::Scene::WorldSpaceAABB.getMin()[1], RenderConfig::Scene::WorldSpaceAABB.getMax()[2]);
-    aabbVerts[2] = Vec3f(RenderConfig::Scene::WorldSpaceAABB.getMax()[0], RenderConfig::Scene::WorldSpaceAABB.getMin()[1], RenderConfig::Scene::WorldSpaceAABB.getMax()[2]);
-    aabbVerts[3] = Vec3f(RenderConfig::Scene::WorldSpaceAABB.getMax()[0], RenderConfig::Scene::WorldSpaceAABB.getMin()[1], RenderConfig::Scene::WorldSpaceAABB.getMin()[2]);
-    aabbVerts[4] = Vec3f(RenderConfig::Scene::WorldSpaceAABB.getMin()[0], RenderConfig::Scene::WorldSpaceAABB.getMax()[1], RenderConfig::Scene::WorldSpaceAABB.getMin()[2]);
-    aabbVerts[5] = Vec3f(RenderConfig::Scene::WorldSpaceAABB.getMin()[0], RenderConfig::Scene::WorldSpaceAABB.getMax()[1], RenderConfig::Scene::WorldSpaceAABB.getMax()[2]);
-    aabbVerts[6] = Vec3f(RenderConfig::Scene::WorldSpaceAABB.getMax()[0], RenderConfig::Scene::WorldSpaceAABB.getMax()[1], RenderConfig::Scene::WorldSpaceAABB.getMin()[2]);
-    aabbVerts[7] = RenderConfig::Scene::WorldSpaceAABB.getMax();
+    const BoundingBox& worldBox = RenderConfig::Scene::WorldSpaceAABB;
+    const glm::vec3 aabbVerts[8] =
+    {
+        worldBox.vMin,
+        glm::vec3(worldBox.vMin.x, worldBox.vMin.y, worldBox.vMax.z),
+        glm::vec3(worldBox.vMax.x, worldBox.vMin.y, worldBox.vMax.z),
+        glm::vec3(worldBox.vMax.x, worldBox.vMin.y, worldBox.vMin.z),
+        glm::vec3(worldBox.vMin.x, worldBox.vMax.y, worldBox.vMin.z),
+        glm::vec3(worldBox.vMin.x, worldBox.vMax.y, worldBox.vMax.z),
+        glm::vec3(worldBox.vMax.x, worldBox.vMax.y, worldBox.vMin.z),
+        worldBox.vMax
+    };
     // This is the scene AABB in light view space (which is actually the view frustum of the
     // directional light camera) aproximated from the scene's light view space OBB
-    RenderConfig::Scene::LightSpaceAABB = AABoxf(Vec3f(FLT_MAX, FLT_MAX, FLT_MAX), Vec3f(-FLT_MAX, -FLT_MAX, -FLT_MAX));
-    for (unsigned int i = 0; i < 8; i++)
-    {
-        // For each AABB vertex, calculate the corresponding light view space OBB vertex
-        aabbVerts[i] = HLSL::FrameParams->LightWorldViewMat * aabbVerts[i];
-
-        // Calculate the light view space AABB using the minimum and maximum values
-        // on each axis of the light view space OBB
-        if (aabbVerts[i][0] < RenderConfig::Scene::LightSpaceAABB.getMin()[0])
-            RenderConfig::Scene::LightSpaceAABB.mMin[0] = aabbVerts[i][0];
-        if (aabbVerts[i][1] < RenderConfig::Scene::LightSpaceAABB.getMin()[1])
-            RenderConfig::Scene::LightSpaceAABB.mMin[1] = aabbVerts[i][1];
-        if (aabbVerts[i][2] < RenderConfig::Scene::LightSpaceAABB.getMin()[2])
-            RenderConfig::Scene::LightSpaceAABB.mMin[2] = aabbVerts[i][2];
-
-        if (aabbVerts[i][0] > RenderConfig::Scene::LightSpaceAABB.getMax()[0])
-            RenderConfig::Scene::LightSpaceAABB.mMax[0] = aabbVerts[i][0];
-        if (aabbVerts[i][1] > RenderConfig::Scene::LightSpaceAABB.getMax()[1])
-            RenderConfig::Scene::LightSpaceAABB.mMax[1] = aabbVerts[i][1];
-        if (aabbVerts[i][2] > RenderConfig::Scene::LightSpaceAABB.getMax()[2])
-            RenderConfig::Scene::LightSpaceAABB.mMax[2] = aabbVerts[i][2];
-    }
+    RenderConfig::Scene::LightSpaceAABB = BoundingBox();
+    for (const glm::vec3& vert : aabbVerts)
+        RenderConfig::Scene::LightSpaceAABB.Extend(glm::mat3(HLSL::FrameParams->LightWorldViewMat) * vert);
 
     // Calculate each cascade properties
     for (unsigned int cascade = 0; cascade < HLSL::CSM::CascadeCount; cascade++)
     {
         // This is the part of the viewer's view frustum corresponding to the view frustum of the current cascade
-        AABoxf ViewFrustumPartitionLightSpaceAABB(Vec3f(FLT_MAX, FLT_MAX, FLT_MAX), Vec3f(-FLT_MAX, -FLT_MAX, -FLT_MAX));
+        BoundingBox ViewFrustumPartitionLightSpaceAABB;
 
         // Partition the viewer's view frustum (the can be viewed as Z slices into the view frustum)
         // This formula is derived from Nvidia's paper on Cascaded Shadow Maps:
         // http://developer.download.nvidia.com/SDK/10.5/opengl/src/cascaded_shadow_maps/doc/cascaded_shadow_maps.pdf
-        Vec4f partitionNear(0.f, 0.f, 0.f, 1.f);
-        Vec4f partitionFar(0.f, 0.f, 0.f, 1.f);
+        glm::vec4 partitionNear(0.f, 0.f, 0.f, 1.f);
+        glm::vec4 partitionFar(0.f, 0.f, 0.f, 1.f);
 
-        Math::lerp(partitionNear[2],
-            RenderConfig::CascadedShadowMaps::SplitFactor,
+        partitionNear[2] = std::lerp(
             RenderConfig::Camera::ZNear + ((float)cascade / HLSL::CSM::CascadeCount)*(RenderConfig::CascadedShadowMaps::MaxViewDepth - (float)HLSL::PostProcessingParams->ZNear),
-            RenderConfig::Camera::ZNear * powf(RenderConfig::CascadedShadowMaps::MaxViewDepth / (float)HLSL::PostProcessingParams->ZNear, (float)cascade / HLSL::CSM::CascadeCount)
-            );
+            RenderConfig::Camera::ZNear * powf(RenderConfig::CascadedShadowMaps::MaxViewDepth / (float)HLSL::PostProcessingParams->ZNear, (float)cascade / HLSL::CSM::CascadeCount),
+            RenderConfig::CascadedShadowMaps::SplitFactor);
 
-        Math::lerp(partitionFar[2],
-            RenderConfig::CascadedShadowMaps::SplitFactor,
+        partitionFar[2] = std::lerp(
             RenderConfig::Camera::ZNear + (((float)cascade + 1.f) / HLSL::CSM::CascadeCount)*(RenderConfig::CascadedShadowMaps::MaxViewDepth - (float)HLSL::PostProcessingParams->ZNear),
-            RenderConfig::Camera::ZNear * powf(RenderConfig::CascadedShadowMaps::MaxViewDepth / (float)HLSL::PostProcessingParams->ZNear, ((float)cascade + 1.f) / HLSL::CSM::CascadeCount)
-            );
+            RenderConfig::Camera::ZNear * powf(RenderConfig::CascadedShadowMaps::MaxViewDepth / (float)HLSL::PostProcessingParams->ZNear, ((float)cascade + 1.f) / HLSL::CSM::CascadeCount),
+            RenderConfig::CascadedShadowMaps::SplitFactor);
 
         // Calculate the partition's depth in projective space (viewer camera, i.e. perspective projection)
         partitionNear = HLSL::FrameParams->ProjMat * partitionNear;
@@ -192,7 +138,7 @@ void ShadowMapDirectionalLightPass::Update(const float fDeltaTime)
         for (unsigned int vert = 0; vert < 8; vert++)
         {
             // Calculate the vertices of each view frustum partition (in clip space)
-            Vec4f partitionVert = cuboidVerts[vert];
+            glm::vec4 partitionVert = cuboidVerts[vert];
             if (partitionVert[2] == 0.f)
                 partitionVert[2] = partitionNear[2];
             else if (partitionVert[2] == 1.f)
@@ -202,61 +148,48 @@ void ShadowMapDirectionalLightPass::Update(const float fDeltaTime)
             // then apply the directional light camera's view matrix in order to
             // obtain the light view space coordinates of the partitioned view frustum.
             // This is the light view space OBB of the current view frustum partition.
-            Vec4f viewFrustumVertPreW = HLSL::FrameParams->InvViewProjMat * partitionVert;
-            Vec4f viewFrustumVertPostW = viewFrustumVertPreW / viewFrustumVertPreW[3];
-            Vec3f wsFrustumVert = Vec3f(viewFrustumVertPostW[0], viewFrustumVertPostW[1], viewFrustumVertPostW[2]);
-            Vec3f lsFrustumVerts = HLSL::FrameParams->DirectionalLightViewMat * wsFrustumVert;
+            glm::vec4 viewFrustumVertPreW = HLSL::FrameParams->InvViewProjMat * partitionVert;
+            glm::vec4 viewFrustumVertPostW = viewFrustumVertPreW / viewFrustumVertPreW[3];
+            glm::vec3 wsFrustumVert = glm::vec3(viewFrustumVertPostW);
+            glm::vec3 lsFrustumVerts = glm::mat3(HLSL::FrameParams->DirectionalLightViewMat) * wsFrustumVert;
 
             // Calculate a light view space AABB from the light view space OBB of this view frustum partition.
             // In other words, this light view space AABB is the view frustum (light view space)
             // of the current cascade, encompassing the part of the world that the viewer
             // sees which is sufficiently far/near to the viewer's camera so as to
             // be considered valid for rendering into the current shadow map cascade.
-            if (lsFrustumVerts[0] < ViewFrustumPartitionLightSpaceAABB.getMin()[0])
-                ViewFrustumPartitionLightSpaceAABB.mMin[0] = lsFrustumVerts[0];
-            if (lsFrustumVerts[0] > ViewFrustumPartitionLightSpaceAABB.getMax()[0])
-                ViewFrustumPartitionLightSpaceAABB.mMax[0] = lsFrustumVerts[0];
-
-            if (lsFrustumVerts[1] < ViewFrustumPartitionLightSpaceAABB.getMin()[1])
-                ViewFrustumPartitionLightSpaceAABB.mMin[1] = lsFrustumVerts[1];
-            if (lsFrustumVerts[1] > ViewFrustumPartitionLightSpaceAABB.getMax()[1])
-                ViewFrustumPartitionLightSpaceAABB.mMax[1] = lsFrustumVerts[1];
-
-            if (lsFrustumVerts[2] < ViewFrustumPartitionLightSpaceAABB.getMin()[2])
-                ViewFrustumPartitionLightSpaceAABB.mMin[2] = lsFrustumVerts[2];
-            if (lsFrustumVerts[2] > ViewFrustumPartitionLightSpaceAABB.getMax()[2])
-                ViewFrustumPartitionLightSpaceAABB.mMax[2] = lsFrustumVerts[2];
+            ViewFrustumPartitionLightSpaceAABB.Extend(lsFrustumVerts);
         }
 
         // Enlarge the light view frustum in order to avoid PCF shadow sampling from
         // sampling outside of a shadow map cascade
-        const unsigned int cascadesPerRow = (unsigned int)Math::ceil(Math::sqrt((float)HLSL::CSM::CascadeCount));
+        const unsigned int cascadesPerRow = (unsigned int)std::ceil(std::sqrt((float)HLSL::CSM::CascadeCount));
         const unsigned int cascadeSize = RenderConfig::CascadedShadowMaps::ShadowMapSize[0] / cascadesPerRow;
         float pcfScale = (float)RenderConfig::CascadedShadowMaps::PCFMaxSampleCount * 0.5f * sqrt(2.f) / (float)cascadeSize;
-        Vec3f aabbDiag = ViewFrustumPartitionLightSpaceAABB.mMax - ViewFrustumPartitionLightSpaceAABB.mMin;
-        Vec2f offsetForPCF = Vec2f(aabbDiag[0], aabbDiag[1]) * pcfScale;
+        glm::vec3 aabbDiag = ViewFrustumPartitionLightSpaceAABB.vMax - ViewFrustumPartitionLightSpaceAABB.vMin;
+        glm::vec2 offsetForPCF = glm::vec2(aabbDiag[0], aabbDiag[1]) * pcfScale;
 
         // Snap the ortographic projection to texel-sized increments in order to prevent shadow edges from jittering.
         // However, because we're tightly fitting the cascade around the view frustum, jittering will still be
         // present when rotating the camera, but not when zooming or strafing.
-        Vec2f worldUnitsPerTexel = Vec2f(
-            ViewFrustumPartitionLightSpaceAABB.mMax[0] - ViewFrustumPartitionLightSpaceAABB.mMin[0] + 2.f * offsetForPCF[0],
-            ViewFrustumPartitionLightSpaceAABB.mMax[1] - ViewFrustumPartitionLightSpaceAABB.mMin[1] + 2.f * offsetForPCF[1]) /
-            Math::floor((float)RenderConfig::CascadedShadowMaps::ShadowMapSize[0] / Math::ceil(Math::sqrt((float)HLSL::CSM::CascadeCount))/*cascades per row*/);
+        glm::vec2 worldUnitsPerTexel = glm::vec2(
+            ViewFrustumPartitionLightSpaceAABB.vMax.x - ViewFrustumPartitionLightSpaceAABB.vMin.x + 2.f * offsetForPCF[0],
+            ViewFrustumPartitionLightSpaceAABB.vMax.y - ViewFrustumPartitionLightSpaceAABB.vMin.y + 2.f * offsetForPCF[1]) /
+            std::floor((float)RenderConfig::CascadedShadowMaps::ShadowMapSize[0] / std::ceil(std::sqrt((float)HLSL::CSM::CascadeCount))/*cascades per row*/);
 
         // Calculate the projection matrix for the current shadow map cascade
-        HLSL::CSMParams->CascadeProjMat[cascade] = Projection::Orthographic(
-            Math::floor((ViewFrustumPartitionLightSpaceAABB.mMin[0] - offsetForPCF[0]) / worldUnitsPerTexel[0]) * worldUnitsPerTexel[0],
-            Math::ceil((ViewFrustumPartitionLightSpaceAABB.mMax[1]  + offsetForPCF[1]) / worldUnitsPerTexel[1]) * worldUnitsPerTexel[1],
-            Math::ceil((ViewFrustumPartitionLightSpaceAABB.mMax[0]  + offsetForPCF[0]) / worldUnitsPerTexel[0]) * worldUnitsPerTexel[0],
-            Math::floor((ViewFrustumPartitionLightSpaceAABB.mMin[1] - offsetForPCF[1]) / worldUnitsPerTexel[1]) * worldUnitsPerTexel[1],
-            RenderConfig::Scene::LightSpaceAABB.mMin[2], RenderConfig::Scene::LightSpaceAABB.mMax[2]);
+        HLSL::CSMParams->CascadeProjMat[cascade] = glm::orthoLH_ZO(
+            std::floor((ViewFrustumPartitionLightSpaceAABB.vMin.x - offsetForPCF.x) / worldUnitsPerTexel.x) * worldUnitsPerTexel.x,
+            std::ceil((ViewFrustumPartitionLightSpaceAABB.vMax.x + offsetForPCF.x) / worldUnitsPerTexel.x) * worldUnitsPerTexel.x,
+            std::floor((ViewFrustumPartitionLightSpaceAABB.vMin.y - offsetForPCF.y) / worldUnitsPerTexel.y) * worldUnitsPerTexel.y,
+            std::ceil((ViewFrustumPartitionLightSpaceAABB.vMax.y + offsetForPCF.y) / worldUnitsPerTexel.y) * worldUnitsPerTexel.y,
+            RenderConfig::Scene::LightSpaceAABB.vMin.z, RenderConfig::Scene::LightSpaceAABB.vMax.z);
 
         HLSL::CSMParams->CascadeBlendSize = RenderConfig::CascadedShadowMaps::CascadeBlendSize;
 
         // Store the light space coordinates of the bounds of the current shadow map cascade
-        HLSL::CSMParams->CascadeBoundsMin[cascade] = Vec2f(ViewFrustumPartitionLightSpaceAABB.mMin[0], ViewFrustumPartitionLightSpaceAABB.mMin[1]);
-        HLSL::CSMParams->CascadeBoundsMax[cascade] = Vec2f(ViewFrustumPartitionLightSpaceAABB.mMax[0], ViewFrustumPartitionLightSpaceAABB.mMax[1]);
+        HLSL::CSMParams->CascadeBoundsMin[cascade] = glm::vec2(ViewFrustumPartitionLightSpaceAABB.vMin.x, ViewFrustumPartitionLightSpaceAABB.vMin.y);
+        HLSL::CSMParams->CascadeBoundsMax[cascade] = glm::vec2(ViewFrustumPartitionLightSpaceAABB.vMax.x, ViewFrustumPartitionLightSpaceAABB.vMax.y);
 
         // Calculate the current shadow map cascade's corresponding composite matrices
         HLSL::FrameParams->DirectionalLightViewProjMat[cascade] = HLSL::CSMParams->CascadeProjMat[cascade] * HLSL::FrameParams->DirectionalLightViewMat;
@@ -282,10 +215,10 @@ void ShadowMapDirectionalLightPass::Draw()
 
     ShadowMapDir.Enable();
 
-    RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
     assert(RenderConfig::CascadedShadowMaps::ShadowMapSize[0] == RenderConfig::CascadedShadowMaps::ShadowMapSize[1]);
-    const unsigned int cascadesPerRow = (unsigned int)Math::ceil(Math::sqrt((float)HLSL::CSM::CascadeCount));
+    const unsigned int cascadesPerRow = (unsigned int)std::ceil(std::sqrt((float)HLSL::CSM::CascadeCount));
     const unsigned int cascadeSize = RenderConfig::CascadedShadowMaps::ShadowMapSize[0] / cascadesPerRow;
     for (unsigned int cascade = 0; cascade < HLSL::CSM::CascadeCount; cascade++)
     {
@@ -295,8 +228,8 @@ void ShadowMapDirectionalLightPass::Draw()
 #endif
         PUSH_PROFILE_MARKER(tmpBuf);
 
-        const Vec2i size(cascadeSize, cascadeSize);
-        const Vec2i offset(cascadeSize * (cascade % cascadesPerRow), cascadeSize * (cascade / cascadesPerRow));
+        const glm::ivec2 size(cascadeSize, cascadeSize);
+        const glm::ivec2 offset(cascadeSize * (cascade % cascadesPerRow), cascadeSize * (cascade / cascadesPerRow));
         RenderContext->SetViewport(size, offset);
         RenderContext->GetRenderStateManager()->SetScissor(size, offset);
 

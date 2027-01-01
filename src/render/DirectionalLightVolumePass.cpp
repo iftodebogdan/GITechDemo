@@ -30,19 +30,19 @@ void DirectionalLightVolumePass::Update(const float fDeltaTime)
     else
         VolumetricLightAccumulationBuffer = VolumetricLightFullBuffer;
 
-    Vec4f v4CamPosLightVS = HLSL::FrameParams->ScreenToLightViewMat * Vec4f(0.f, 0.f, 0.f, 1.f);
+    glm::vec4 v4CamPosLightVS = HLSL::FrameParams->ScreenToLightViewMat * glm::vec4(0.f, 0.f, 0.f, 1.f);
     v4CamPosLightVS /= v4CamPosLightVS[3];
-    HLSL::DirectionalLightVolumeParams->CameraPositionLightVS = Vec3f(v4CamPosLightVS[0], v4CamPosLightVS[1], v4CamPosLightVS[2]);
+    HLSL::DirectionalLightVolumeParams->CameraPositionLightVS = glm::vec3(v4CamPosLightVS[0], v4CamPosLightVS[1], v4CamPosLightVS[2]);
     HLSL::DirectionalLightVolumeParams->RaymarchDistanceLimit = RenderConfig::CascadedShadowMaps::MaxViewDepth;
-    HLSL::DirectionalLightVolumeParams->TexSize = Vec4f(
+    HLSL::DirectionalLightVolumeParams->TexSize = glm::vec4(
         (float)VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetWidth(),
         (float)VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetHeight(),
         1.f / (float)VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetWidth(),
         1.f / (float)VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetHeight()
     );
-    RenderConfig::DirectionalLightVolume::LightColor[0] = Math::clamp(RenderConfig::DirectionalLightVolume::LightColor[0], 0.f, 1.f);
-    RenderConfig::DirectionalLightVolume::LightColor[1] = Math::clamp(RenderConfig::DirectionalLightVolume::LightColor[1], 0.f, 1.f);
-    RenderConfig::DirectionalLightVolume::LightColor[2] = Math::clamp(RenderConfig::DirectionalLightVolume::LightColor[2], 0.f, 1.f);
+    RenderConfig::DirectionalLightVolume::LightColor[0] = std::clamp(RenderConfig::DirectionalLightVolume::LightColor[0], 0.f, 1.f);
+    RenderConfig::DirectionalLightVolume::LightColor[1] = std::clamp(RenderConfig::DirectionalLightVolume::LightColor[1], 0.f, 1.f);
+    RenderConfig::DirectionalLightVolume::LightColor[2] = std::clamp(RenderConfig::DirectionalLightVolume::LightColor[2], 0.f, 1.f);
     RenderConfig::DirectionalLightVolume::LightColor[3] = 1.f;
     BayerMatrix.GetTexture()->SetAddressingMode(SAM_WRAP);
     BayerMatrix.GetTexture()->SetFilter(SF_MIN_MAG_POINT_MIP_NONE);
@@ -51,7 +51,7 @@ void DirectionalLightVolumePass::Update(const float fDeltaTime)
     NoiseTexture.GetTexture()->SetFilter(SF_MIN_MAG_LINEAR_MIP_NONE);
     HLSL::DirectionalLightVolume_Noise = NoiseTexture;
     HLSL::DirectionalLightVolumeParams->ElapsedTime += fDeltaTime;
-    HLSL::DirectionalLightVolumeParams->FogBox = Vec3f(RenderConfig::CascadedShadowMaps::MaxViewDepth, RenderConfig::CascadedShadowMaps::MaxViewDepth, RenderConfig::CascadedShadowMaps::MaxViewDepth);
+    HLSL::DirectionalLightVolumeParams->FogBox = glm::vec3(RenderConfig::CascadedShadowMaps::MaxViewDepth, RenderConfig::CascadedShadowMaps::MaxViewDepth, RenderConfig::CascadedShadowMaps::MaxViewDepth);
 
     HLSL::DirectionalLightVolume_ShadowMap = ShadowMapDir.GetRenderTarget()->GetDepthBuffer();
     HLSL::DirectionalLightVolume_DepthBuffer = GBuffer.GetRenderTarget()->GetDepthBuffer();
@@ -67,15 +67,14 @@ void DirectionalLightVolumePass::Update(const float fDeltaTime)
     HLSL::NearestDepthUpscaleParams->SingleChannelCopy = true;
     HLSL::NearestDepthUpscaleParams->CustomColorModulator = RenderConfig::DirectionalLightVolume::LightColor;
 
-    HLSL::NearestDepthUpscaleParams->DstTexSize = Vec2f(
+    HLSL::NearestDepthUpscaleParams->DstTexSize = glm::vec4(
         (float)LightAccumulationBuffer.GetRenderTarget()->GetWidth(),
         (float)LightAccumulationBuffer.GetRenderTarget()->GetHeight(),
-        1.f / (float)LightAccumulationBuffer.GetRenderTarget()->GetWidth(),
-        1.f / (float)LightAccumulationBuffer.GetRenderTarget()->GetHeight()
+        0.f, 0.f // see docs/KNOWN_ISSUES.md
     );
     HLSL::NearestDepthUpscale_Source = VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetColorBuffer(0);
 
-    HLSL::NearestDepthUpscaleParams->SrcTexSize = Vec4f(
+    HLSL::NearestDepthUpscaleParams->SrcTexSize = glm::vec4(
         (float)VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetWidth(),
         (float)VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetHeight(),
         1.f / (float)VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetWidth(),
@@ -141,7 +140,7 @@ void DirectionalLightVolumePass::GatherSamples()
 
     VolumetricLightAccumulationBuffer[1]->Enable();
 
-    HLSL::BilateralBlurParams->TexSize = Vec4f(
+    HLSL::BilateralBlurParams->TexSize = glm::vec4(
         (float)VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetWidth(),
         (float)VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetHeight(),
         1.f / (float)VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetWidth(),
@@ -156,7 +155,7 @@ void DirectionalLightVolumePass::GatherSamples()
         )->SetAddressingMode(SAM_CLAMP);
 
     HLSL::BilateralBlur_Source = VolumetricLightAccumulationBuffer[0]->GetRenderTarget()->GetColorBuffer(0);
-    HLSL::BilateralBlurParams->BlurDir = Vec2f(1.f, 0.f);
+    HLSL::BilateralBlurParams->BlurDir = glm::vec2(1.f, 0.f);
 
     BilateralBlurShader.Enable();
     RenderContext->DrawVertexBuffer(FullScreenTri);
@@ -170,7 +169,7 @@ void DirectionalLightVolumePass::GatherSamples()
 
     VolumetricLightAccumulationBuffer[0]->Enable();
 
-    HLSL::BilateralBlurParams->TexSize = Vec4f(
+    HLSL::BilateralBlurParams->TexSize = glm::vec4(
         (float)VolumetricLightAccumulationBuffer[1]->GetRenderTarget()->GetWidth(),
         (float)VolumetricLightAccumulationBuffer[1]->GetRenderTarget()->GetHeight(),
         1.f / (float)VolumetricLightAccumulationBuffer[1]->GetRenderTarget()->GetWidth(),
@@ -185,7 +184,7 @@ void DirectionalLightVolumePass::GatherSamples()
         )->SetAddressingMode(SAM_CLAMP);
 
     HLSL::BilateralBlur_Source = VolumetricLightAccumulationBuffer[1]->GetRenderTarget()->GetColorBuffer(0);
-    HLSL::BilateralBlurParams->BlurDir = Vec2f(0.f, 1.f);
+    HLSL::BilateralBlurParams->BlurDir = glm::vec2(0.f, 1.f);
 
     BilateralBlurShader.Enable();
     RenderContext->DrawVertexBuffer(FullScreenTri);

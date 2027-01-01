@@ -67,14 +67,14 @@ void SkyPass::AllocateResources()
     m_pSkyBoxCube = ResourceMgr->GetVertexBuffer(m_hSkyBoxCube);
 
     m_pSkyBoxCube->Lock(BL_WRITE_ONLY);
-    m_pSkyBoxCube->Position<Vec4f>(0) = Vec4f(-1.f, 1.f, 1.f, 1.f);
-    m_pSkyBoxCube->Position<Vec4f>(1) = Vec4f(1.f, 1.f, 1.f, 1.f);
-    m_pSkyBoxCube->Position<Vec4f>(2) = Vec4f(-1.f, -1.f, 1.f, 1.f);
-    m_pSkyBoxCube->Position<Vec4f>(3) = Vec4f(1.f, -1.f, 1.f, 1.f);
-    m_pSkyBoxCube->Position<Vec4f>(4) = Vec4f(-1.f, 1.f, -1.f, 1.f);
-    m_pSkyBoxCube->Position<Vec4f>(5) = Vec4f(1.f, 1.f, -1.f, 1.f);
-    m_pSkyBoxCube->Position<Vec4f>(6) = Vec4f(-1.f, -1.f, -1.f, 1.f);
-    m_pSkyBoxCube->Position<Vec4f>(7) = Vec4f(1.f, -1.f, -1.f, 1.f);
+    m_pSkyBoxCube->Position<glm::vec4>(0) = glm::vec4(-1.f, 1.f, 1.f, 1.f);
+    m_pSkyBoxCube->Position<glm::vec4>(1) = glm::vec4(1.f, 1.f, 1.f, 1.f);
+    m_pSkyBoxCube->Position<glm::vec4>(2) = glm::vec4(-1.f, -1.f, 1.f, 1.f);
+    m_pSkyBoxCube->Position<glm::vec4>(3) = glm::vec4(1.f, -1.f, 1.f, 1.f);
+    m_pSkyBoxCube->Position<glm::vec4>(4) = glm::vec4(-1.f, 1.f, -1.f, 1.f);
+    m_pSkyBoxCube->Position<glm::vec4>(5) = glm::vec4(1.f, 1.f, -1.f, 1.f);
+    m_pSkyBoxCube->Position<glm::vec4>(6) = glm::vec4(-1.f, -1.f, -1.f, 1.f);
+    m_pSkyBoxCube->Position<glm::vec4>(7) = glm::vec4(1.f, -1.f, -1.f, 1.f);
     m_pSkyBoxCube->Update();
     m_pSkyBoxCube->Unlock();
 }
@@ -109,8 +109,8 @@ void SkyPass::Update(const float fDeltaTime)
     // being placed at depth 1, which is a singularity for the respective projection equation.
     if (RenderConfig::Camera::InfiniteProjection)
     {
-        HLSL::SkyboxParams->SkyViewProjMat = Projection::Perspective(
-            Math::deg2Rad(RenderConfig::Camera::FoV),
+        HLSL::SkyboxParams->SkyViewProjMat = glm::perspectiveLH_ZO(
+            glm::radians(RenderConfig::Camera::FoV),
             (float)GBuffer.GetRenderTarget()->GetWidth() / (float)GBuffer.GetRenderTarget()->GetHeight(),
             RenderConfig::Camera::ZNear,
             RenderConfig::Camera::ZFar);
@@ -120,8 +120,7 @@ void SkyPass::Update(const float fDeltaTime)
         HLSL::SkyboxParams->SkyViewProjMat = HLSL::FrameParams->ProjMat;
     }
 
-    Matrix44f viewRotMat = HLSL::BRDFParams->ViewMat;
-    viewRotMat[0][3] = viewRotMat[1][3] = viewRotMat[2][3] = 0.f; // Remove translation from view matrix
+    const glm::mat4 viewRotMat(glm::mat3(HLSL::BRDFParams->ViewMat)); // Remove translation from view matrix
 
     HLSL::SkyboxParams->SkyViewProjMat = HLSL::SkyboxParams->SkyViewProjMat * viewRotMat; // Final sky projection matrix
 

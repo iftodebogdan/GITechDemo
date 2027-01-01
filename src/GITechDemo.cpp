@@ -42,7 +42,7 @@ GITechDemo::~GITechDemo()
 
 bool GITechDemo::OnInit()
 {
-    HLSL::FrameParams->ViewProjMat = MAT_IDENTITY44F;
+    HLSL::FrameParams->ViewProjMat = glm::identity<glm::mat4>();
 
     m_tProfiler.SetRootPass(RenderScheme::GetRootPass());
 
@@ -87,7 +87,7 @@ void GITechDemo::OnUpdate(const float fDeltaTime)
         RenderConfig::DirectionalLight::LightDir[2] = noiseZ;
         RenderConfig::DirectionalLight::LightDir[1] = -1.f;
     }
-    gmtl::normalize(RenderConfig::DirectionalLight::LightDir);
+    RenderConfig::DirectionalLight::LightDir = glm::normalize(RenderConfig::DirectionalLight::LightDir);
 
     HLSL::BRDFParams->LightDir = RenderConfig::DirectionalLight::LightDir;
 
@@ -96,29 +96,29 @@ void GITechDemo::OnUpdate(const float fDeltaTime)
 
     // Precalculate some parts of the equation for reconstructing
     // linear depth from hyperbolic depth
-    HLSL::PostProcessingParams->LinearDepthEquation = Vec2f(
+    HLSL::PostProcessingParams->LinearDepthEquation = glm::vec2(
         (float)RenderConfig::Camera::ZNear * (float)RenderConfig::Camera::ZFar / ((float)RenderConfig::Camera::ZNear - (float)RenderConfig::Camera::ZFar),
         (float)RenderConfig::Camera::ZFar / ((float)RenderConfig::Camera::ZFar - (float)RenderConfig::Camera::ZNear));
 
     // Calculate world matrix
-    HLSL::FrameParams->WorldMat = makeTrans(Vec3f(0, 0, 0), Type2Type<Matrix44f>());
+    HLSL::FrameParams->WorldMat = glm::identity<glm::mat4>();
 
     // Calculate view matrix
     HLSL::BRDFParams->ViewMat = m_tCamera.GetViewMatrix();
 
     // Calculate projection matrix
     HLSL::FrameParams->ProjMat = m_tCamera.GetProjectionMatrix(GetAspectRatio());
-    gmtl::invertFull(HLSL::FrameParams->InvProjMat, HLSL::FrameParams->ProjMat);
+    HLSL::FrameParams->InvProjMat = glm::inverse(HLSL::FrameParams->ProjMat);
 
     // Calculate some composite matrices
-    gmtl::invertFull(HLSL::BRDFParams->InvViewMat, HLSL::BRDFParams->ViewMat);
+    HLSL::BRDFParams->InvViewMat = glm::inverse(HLSL::BRDFParams->ViewMat);
     HLSL::FrameParams->PrevViewProjMat = HLSL::FrameParams->ViewProjMat; // View-projection matrix from last frame
     HLSL::FrameParams->ViewProjMat = HLSL::FrameParams->ProjMat * HLSL::BRDFParams->ViewMat;
     HLSL::FrameParams->InvViewProjMat = HLSL::BRDFParams->InvViewMat * HLSL::FrameParams->InvProjMat;
 
     // For the first frame, set the last frame's view-projection matrix
     // to the current frame's view-projection matrix
-    if (HLSL::FrameParams->PrevViewProjMat == MAT_IDENTITY44F)
+    if (HLSL::FrameParams->PrevViewProjMat == glm::identity<glm::mat4>())
         HLSL::FrameParams->PrevViewProjMat = HLSL::FrameParams->ViewProjMat;
 }
 

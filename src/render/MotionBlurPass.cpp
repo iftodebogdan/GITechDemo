@@ -32,7 +32,7 @@ void MotionBlurPass::Update(const float fDeltaTime)
     HLSL::MotionBlurParams->FrameTime = Time::GetRealDeltaTime();
 
     HLSL::ColorCopyParams->SingleChannelCopy = false;
-    HLSL::ColorCopyParams->CustomColorModulator = Vec4f(1.f, 1.f, 1.f, 1.f);
+    HLSL::ColorCopyParams->CustomColorModulator = glm::vec4(1.f, 1.f, 1.f, 1.f);
     HLSL::ColorCopyParams->ApplyTonemap = false;
 }
 

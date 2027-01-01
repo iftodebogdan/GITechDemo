@@ -52,11 +52,11 @@ void CopyToBackBufferPass::Update(const float fDeltaTime)
 
     HLSL::ColorCopy_SourceTexture = finalImageBuffer->GetColorBuffer();
     HLSL::ColorCopyParams->SingleChannelCopy = false;
-    HLSL::ColorCopyParams->CustomColorModulator = Vec4f(1.f, 1.f, 1.f, 1.f);
+    HLSL::ColorCopyParams->CustomColorModulator = glm::vec4(1.f, 1.f, 1.f, 1.f);
     HLSL::ColorCopyParams->ApplyTonemap = false;
 
     // G-Buffer debugging
-    RenderConfig::GBuffer::DebugViewColor = Math::clamp(RenderConfig::GBuffer::DebugViewColor, -1, (int)GBuffer.GetRenderTarget()->GetTargetCount() - 1);
+    RenderConfig::GBuffer::DebugViewColor = std::clamp(RenderConfig::GBuffer::DebugViewColor, -1, (int)GBuffer.GetRenderTarget()->GetTargetCount() - 1);
     if (RenderConfig::GBuffer::DebugViewColor != -1)
     {
         HLSL::ColorCopy_SourceTexture = GBuffer.GetRenderTarget()->GetColorBuffer(RenderConfig::GBuffer::DebugViewColor);
@@ -65,7 +65,7 @@ void CopyToBackBufferPass::Update(const float fDeltaTime)
     {
         HLSL::ColorCopy_SourceTexture = LinearFullDepthBuffer.GetRenderTarget()->GetColorBuffer();
         HLSL::ColorCopyParams->SingleChannelCopy = true;
-        HLSL::ColorCopyParams->CustomColorModulator = Vec4f(1.f, 1.f, 1.f, 1.f) / HLSL::PostProcessingParams->ZFar;
+        HLSL::ColorCopyParams->CustomColorModulator = glm::vec4(1.f / HLSL::PostProcessingParams->ZFar);
     }
 
     if (RenderConfig::CascadedShadowMaps::DebugCameraView)
@@ -96,7 +96,7 @@ void CopyToBackBufferPass::Draw()
     RenderContext->GetRenderStateManager()->SetZFunc(CMP_ALWAYS);
 
     // Not necesarry
-    //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
     ColorCopyShader.Enable();
     RenderContext->DrawVertexBuffer(FullScreenTri);

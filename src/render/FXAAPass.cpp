@@ -33,7 +33,7 @@ void FXAAPass::Update(const float fDeltaTime)
     ResourceMgr->GetTexture(LDRFxaaImageBuffer.GetRenderTarget()->GetColorBuffer(0))->SetSRGBEnabled(true);
 
     const Synesthesia3D::RenderTarget* const srcRT = RenderConfig::PostProcessing::ToneMapping::Enabled ? LDRToneMappedImageBuffer.GetRenderTarget() : LightAccumulationBuffer.GetRenderTarget();
-    HLSL::FXAAParams->TextureSize = Vec4f(
+    HLSL::FXAAParams->TextureSize = glm::vec4(
         (float)srcRT->GetWidth(),
         (float)srcRT->GetHeight(),
         1.f / (float)srcRT->GetWidth(),
@@ -69,7 +69,7 @@ void FXAAPass::Draw()
     RenderContext->GetRenderStateManager()->SetSRGBWriteEnabled(true);
 
     // Not necesarry
-    //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
     FxaaShader.Enable();
     RenderContext->DrawVertexBuffer(FullScreenTri);

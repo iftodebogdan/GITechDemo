@@ -3,7 +3,7 @@
 #include <vector>
 #include <string>
 
-#include <gmtl/gmtl.h>
+#include <glm/glm.hpp>
 
 #include "FrameworkTypes.h"
 
@@ -35,6 +35,6 @@ namespace GITechDemoApp
         int m_nSelectedSlice;
         int m_nSelectedFace;
         float m_fSelectedSlice;
-        gmtl::Vec<bool, 3u> m_bChannelMask;
+        glm::bvec3 m_bChannelMask;
     };
 }

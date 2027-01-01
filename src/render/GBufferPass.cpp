@@ -36,7 +36,7 @@ void GBufferPass::Update(const float fDeltaTime)
     ResourceMgr->GetTexture(GBuffer.GetRenderTarget()->GetDepthBuffer())->SetAddressingMode(SAM_CLAMP);
 
     // Update matrices
-    HLSL::FrameParams->WorldMat = makeTrans(Vec3f(0, 0, 0), Type2Type<Matrix44f>());
+    HLSL::FrameParams->WorldMat = glm::identity<glm::mat4>();
     HLSL::GBufferGenerationParams->WorldViewMat = HLSL::BRDFParams->ViewMat * HLSL::FrameParams->WorldMat;
     HLSL::GBufferGenerationParams->WorldViewProjMat = HLSL::FrameParams->ProjMat * HLSL::GBufferGenerationParams->WorldViewMat;
     HLSL::DepthPassAlphaTestParams->WorldViewProjMat = HLSL::FrameParams->ProjMat * HLSL::GBufferGenerationParams->WorldViewMat;
@@ -46,7 +46,7 @@ void GBufferPass::Update(const float fDeltaTime)
     ResourceMgr->GetTexture(GBuffer.GetRenderTarget()->GetColorBuffer(0))->SetSRGBEnabled(true);
 
     HLSL::DepthCopy_Source = GBuffer.GetRenderTarget()->GetDepthBuffer();
-    HLSL::DownsampleParams->TexSize = Vec4f(
+    HLSL::DownsampleParams->TexSize = glm::vec4(
         (float)GBuffer.GetRenderTarget()->GetWidth(),
         (float)GBuffer.GetRenderTarget()->GetHeight(),
         1.f / (float)GBuffer.GetRenderTarget()->GetWidth(),
@@ -61,8 +61,8 @@ void GBufferPass::Update(const float fDeltaTime)
     ResourceMgr->GetTexture(LinearQuarterDepthBuffer.GetRenderTarget()->GetColorBuffer())->SetFilter(SF_MIN_MAG_POINT_MIP_NONE);
     ResourceMgr->GetTexture(HyperbolicQuarterDepthBuffer.GetRenderTarget()->GetColorBuffer())->SetFilter(SF_MIN_MAG_POINT_MIP_NONE);
 
-    RenderConfig::GBuffer::DiffuseAnisotropy = Math::clamp(RenderConfig::GBuffer::DiffuseAnisotropy, 1, (int)MAX_ANISOTROPY);
-    RenderConfig::DirectionalLight::BRDFModel = gmtl::Math::clamp(RenderConfig::DirectionalLight::BRDFModel, (int)HLSL::BRDF::BlinnPhong, (int)HLSL::BRDF::BRDFModelCount - 1);
+    RenderConfig::GBuffer::DiffuseAnisotropy = std::clamp(RenderConfig::GBuffer::DiffuseAnisotropy, 1, (int)MAX_ANISOTROPY);
+    RenderConfig::DirectionalLight::BRDFModel = std::clamp(RenderConfig::DirectionalLight::BRDFModel, (int)HLSL::BRDF::BlinnPhong, (int)HLSL::BRDF::BRDFModelCount - 1);
     HLSL::BRDFParams->BRDFModel = RenderConfig::DirectionalLight::BRDFModel;
 }
 
@@ -73,7 +73,7 @@ void GBufferPass::Draw()
         return;
 
     GBuffer.Enable();
-    RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
     DrawSubpasses();
     GBuffer.Disable();
 }

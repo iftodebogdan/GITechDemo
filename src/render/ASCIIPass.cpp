@@ -66,7 +66,7 @@ void ASCIIPass::Update(const float fDeltaTime)
 
     HLSL::ColorCopy_SourceTexture = sourceImage->GetColorBuffer();
     HLSL::ColorCopyParams->SingleChannelCopy = false;
-    HLSL::ColorCopyParams->CustomColorModulator = Vec4f(1.f, 1.f, 1.f, 1.f);
+    HLSL::ColorCopyParams->CustomColorModulator = glm::vec4(1.f, 1.f, 1.f, 1.f);
     HLSL::ColorCopyParams->ApplyTonemap = false;
 
     ASCIIMap.GetTexture()->SetAddressingMode(SAM_CLAMP);
@@ -77,19 +77,19 @@ void ASCIIPass::Update(const float fDeltaTime)
     HLSL::ASCIIEffect_Source = sourceImage->GetColorBuffer(0);
     HLSL::ASCIIEffect_SourceMipChain = m_pSourceImageMipChain->GetColorBuffer(0);
 
-    HLSL::ASCIIEffectParams->SourceTexSize = Vec4f(
+    HLSL::ASCIIEffectParams->SourceTexSize = glm::vec4(
         (float)sourceImage->GetWidth(),
         (float)sourceImage->GetHeight(),
         1.f / (float)sourceImage->GetWidth(),
         1.f / (float)sourceImage->GetHeight()
     );
-    HLSL::ASCIIEffectParams->OutputSize = Vec4f(
+    HLSL::ASCIIEffectParams->OutputSize = glm::vec4(
         (float)(sourceImage->GetWidth() >> RenderConfig::PostProcessing::ASCIIEffect::ResolutionDescaler),
         (float)(sourceImage->GetHeight() >> RenderConfig::PostProcessing::ASCIIEffect::ResolutionDescaler),
         1.f / (float)(sourceImage->GetWidth() >> RenderConfig::PostProcessing::ASCIIEffect::ResolutionDescaler),
         1.f / (float)(sourceImage->GetHeight() >> RenderConfig::PostProcessing::ASCIIEffect::ResolutionDescaler)
     );
-    RenderConfig::PostProcessing::ASCIIEffect::ResolutionDescaler = gmtl::Math::clamp(RenderConfig::PostProcessing::ASCIIEffect::ResolutionDescaler, 0, (int)sourceImageMipChain->GetMipCount() - 1);
+    RenderConfig::PostProcessing::ASCIIEffect::ResolutionDescaler = std::clamp(RenderConfig::PostProcessing::ASCIIEffect::ResolutionDescaler, 0, (int)sourceImageMipChain->GetMipCount() - 1);
     HLSL::ASCIIEffectParams->ResolutionDescaler = RenderConfig::PostProcessing::ASCIIEffect::ResolutionDescaler;
     HLSL::ASCIIEffectParams->Gamma = RenderConfig::PostProcessing::ASCIIEffect::Gamma;
     HLSL::ASCIIEffectParams->UseColor = RenderConfig::PostProcessing::ASCIIEffect::UseColor;

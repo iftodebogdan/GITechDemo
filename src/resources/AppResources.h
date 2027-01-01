@@ -16,6 +16,19 @@ namespace GITechDemoApp
 {
     using namespace Synesthesia3D;
 
+    struct BoundingBox
+    {
+        // Nothing is inside yet
+        glm::vec3 vMin = glm::vec3(FLT_MAX);
+        glm::vec3 vMax = glm::vec3(-FLT_MAX);
+
+        void Extend(const glm::vec3& point)
+        {
+            vMin = glm::min(vMin, point);
+            vMax = glm::max(vMax, point);
+        }
+    };
+
     // Shaders
     SYN_DECLARE_SHADER(BokehDofShader);
     SYN_DECLARE_SHADER(RSMUpscaleShader);
@@ -145,8 +158,8 @@ namespace GITechDemoApp
 
         struct Scene
         {
-            static AABoxf WorldSpaceAABB;
-            static AABoxf LightSpaceAABB;
+            static BoundingBox WorldSpaceAABB;
+            static BoundingBox LightSpaceAABB;
         };
 
         struct GBuffer
@@ -169,7 +182,7 @@ namespace GITechDemoApp
             static float AmbientFactor;
             static float IrradianceFactor;
             static float ReflectionFactor;
-            static Vec3f LightDir;
+            static glm::vec3 LightDir;
         };
 
         struct CascadedShadowMaps
@@ -180,7 +193,7 @@ namespace GITechDemoApp
             static float SplitFactor;
             static float MaxViewDepth;
             static const unsigned int PCFMaxSampleCount = 16;
-            static const Vec2i ShadowMapSize;
+            static const glm::ivec2 ShadowMapSize;
             static float DepthBias[];
             static float SlopeScaledDepthBias[];
         };
@@ -210,9 +223,9 @@ namespace GITechDemoApp
             static bool DepthAwareBlur;
             static float BlurDepthFalloff;
             static bool DepthAwareUpscale;
-            static Vec4f LightColor;
+            static glm::vec4 LightColor;
             static float FogVerticalFalloff;
-            static Vec4f FogSpeed;
+            static glm::vec3 FogSpeed;
             static float UpsampleDepthThreshold;
         };
 
@@ -327,7 +340,7 @@ namespace GITechDemoApp
             {
                 static bool Enabled;
                 static float ExposureBias;
-                static Vec2f AvgLumaClamp;
+                static glm::vec2 AvgLumaClamp;
                 static float ShoulderStrength;
                 static float LinearStrength;
                 static float LinearAngle;

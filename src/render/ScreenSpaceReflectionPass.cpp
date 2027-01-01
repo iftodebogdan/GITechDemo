@@ -55,12 +55,12 @@ void ScreenSpaceReflectionPass::Update(const float fDeltaTime)
 
     Synesthesia3D::Texture* const ltAccBufCopy = ResourceMgr->GetTexture(m_pLightAccumulationBufferCopyRT->GetColorBuffer());
     ltAccBufCopy->SetAddressingMode(SAM_BORDER);
-    ltAccBufCopy->SetBorderColor(Vec4f(0.f, 0.f, 0.f, 0.f));
+    ltAccBufCopy->SetBorderColor(glm::vec4(0.f, 0.f, 0.f, 0.f));
     ltAccBufCopy->SetFilter(SF_MIN_MAG_LINEAR_MIP_LINEAR);
 
     HLSL::ColorCopy_SourceTexture = ltAccBuf->GetColorBuffer();
     HLSL::ColorCopyParams->SingleChannelCopy = false;
-    HLSL::ColorCopyParams->CustomColorModulator = Vec4f(1.f, 1.f, 1.f, 1.f);
+    HLSL::ColorCopyParams->CustomColorModulator = glm::vec4(1.f, 1.f, 1.f, 1.f);
 
     // Normally, tonemapping shouldn't be required, but it's to make the SSR
     // roughly the same intensity as the fallback cubemap reflection.
@@ -79,7 +79,7 @@ void ScreenSpaceReflectionPass::Update(const float fDeltaTime)
     HLSL::ScreenSpaceReflectionParams->MaxRayDist = RenderConfig::PostProcessing::ScreenSpaceReflections::MaxRayDist;
     HLSL::ScreenSpaceReflectionParams->UseDither = RenderConfig::PostProcessing::ScreenSpaceReflections::UseDither;
 
-    HLSL::ScreenSpaceReflectionParams->TexSize = Vec4f(
+    HLSL::ScreenSpaceReflectionParams->TexSize = glm::vec4(
         (float)ltAccBufCopy->GetWidth(),
         (float)ltAccBufCopy->GetHeight(),
         1.f / (float)ltAccBufCopy->GetWidth(),
@@ -91,18 +91,13 @@ void ScreenSpaceReflectionPass::Update(const float fDeltaTime)
 
     Synesthesia3D::Texture* const linFullDepthBuf = ResourceMgr->GetTexture(LinearFullDepthBuffer.GetRenderTarget()->GetColorBuffer());
     linFullDepthBuf->SetAddressingMode(SAM_BORDER);
-    linFullDepthBuf->SetBorderColor(Vec4f(0.f, 0.f, 0.f, 0.f));
+    linFullDepthBuf->SetBorderColor(glm::vec4(0.f, 0.f, 0.f, 0.f));
     linFullDepthBuf->SetFilter(SF_MIN_MAG_POINT_MIP_NONE);
 
-    Matrix44f rasterScaleMat;
     const float width = (float)ltAccBuf->GetWidth(), height = (float)ltAccBuf->GetHeight();
     const float sx = width * 0.5f;
     const float sy = height * 0.5f;
-    rasterScaleMat.set(
-        sx,   0, 0, sx,
-         0, -sy, 0, sy,
-         0,   0, 1,  0,
-         0,   0, 0,  1);
+    const glm::mat4 rasterScaleMat = glm::scale(glm::translate(glm::identity<glm::mat4>(), glm::vec3(sx, sy, 0.f)), glm::vec3(sx, -sy, 1.f));
     HLSL::ScreenSpaceReflectionParams->ViewToRasterMat = rasterScaleMat * HLSL::FrameParams->ProjMat;
 
     if(!RenderConfig::PostProcessing::ScreenSpaceReflections::ManualMaxSteps)

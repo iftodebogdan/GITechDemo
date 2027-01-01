@@ -94,11 +94,11 @@ void PBRMaterialTestPass::Draw()
     GBuffer.Disable();
 }
 
-Matrix44f PBRMaterialTestPass::CalculateWorldMatrixForSphereIdx(const unsigned int idx, const unsigned int total)
+glm::mat4 PBRMaterialTestPass::CalculateWorldMatrixForSphereIdx(const unsigned int idx, const unsigned int total)
 {
     // Do some prerequisite calculations for araging the spheres on a grid
-    const unsigned int sphereRowCount = total / 10; // Math::sqrt(g_nPBRMaterialDescriptionCount);
-    const unsigned int sphereColCount = (unsigned int)Math::ceil((float)total / (float)sphereRowCount);
+    const unsigned int sphereRowCount = total / 10; // sqrt(g_nPBRMaterialDescriptionCount);
+    const unsigned int sphereColCount = (unsigned int)std::ceil((float)total / (float)sphereRowCount);
 
     // Tuned for exactly 20 spheres
     const float sphereSize = 50.f;
@@ -111,13 +111,13 @@ Matrix44f PBRMaterialTestPass::CalculateWorldMatrixForSphereIdx(const unsigned i
     // Calculate a position for the current sphere
     const unsigned int sphereRowIdx = idx / sphereColCount;
     const unsigned int sphereColIdx = idx % sphereColCount;
-    const Vec3f sphereWorldPos = Vec3f(
+    const glm::vec3 sphereWorldPos = glm::vec3(
         ((float)sphereColIdx - (float)sphereColCount * 0.5f) * sphereSpacingX + sphereOffsetX + (idx % 2 ? sphereOffsetOddX : 0.f),
-        600.f,// AppConfig::Scene::WorldSpaceAABB.getMax()[1] + 100.f,
+        600.f,// AppConfig::Scene::WorldSpaceAABB.vMax.y + 100.f,
         ((float)sphereRowIdx - (float)sphereRowCount * 0.5f) * sphereSpacingY + sphereOffsetY
     );
 
-    return makeTrans(sphereWorldPos, Type2Type<Matrix44f>()) * makeScale(Vec3f((float)sphereSize, (float)sphereSize, (float)sphereSize), Type2Type<Matrix44f>());
+    return glm::scale(glm::translate(glm::identity<glm::mat4>(), sphereWorldPos), glm::vec3(sphereSize));
 }
 
 void PBRMaterialTestPass::AllocateResources()

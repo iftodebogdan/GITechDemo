@@ -59,9 +59,9 @@ void PostProcessingPass::AllocateResources()
     FullScreenTri = ResourceMgr->GetVertexBuffer(m_hVertexBuffer);
 
     FullScreenTri->Lock(BL_WRITE_ONLY);
-    FullScreenTri->Position<Vec4f>(0) = Vec4f(-1.f, 1.f, 1.f, 1.f);
-    FullScreenTri->Position<Vec4f>(1) = Vec4f(3.f, 1.f, 1.f, 1.f);
-    FullScreenTri->Position<Vec4f>(2) = Vec4f(-1.f, -3.f, 1.f, 1.f);
+    FullScreenTri->Position<glm::vec4>(0) = glm::vec4(-1.f, 1.f, 1.f, 1.f);
+    FullScreenTri->Position<glm::vec4>(1) = glm::vec4(3.f, 1.f, 1.f, 1.f);
+    FullScreenTri->Position<glm::vec4>(2) = glm::vec4(-1.f, -3.f, 1.f, 1.f);
     FullScreenTri->Update();
     FullScreenTri->Unlock();
 }

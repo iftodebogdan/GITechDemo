@@ -52,7 +52,7 @@ void HDRToneMappingPass::Update(const float fDeltaTime)
 
     std::swap(AdaptedLuminance[0], AdaptedLuminance[1]);
 
-    HLSL::HDRToneMappingParams->FrameTime = gmtl::Math::clamp(Time::GetRealDeltaTime(), 0.f, 1.f / RenderConfig::PostProcessing::ToneMapping::AutoExposureSpeed);
+    HLSL::HDRToneMappingParams->FrameTime = std::clamp(Time::GetRealDeltaTime(), 0.f, 1.f / RenderConfig::PostProcessing::ToneMapping::AutoExposureSpeed);
 
     HLSL::LumaAdapt_LumaTarget = AverageLuminanceBuffer[3]->GetRenderTarget()->GetColorBuffer(0);
     HLSL::HDRToneMapping_ColorCorrectionTexture = ColorCorrectionTexture.GetHandle();
@@ -104,11 +104,11 @@ void HDRToneMappingPass::LuminanceMeasurementPass()
         AverageLuminanceBuffer[i]->Enable();
 
         // Not necesarry
-        //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+        //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
         if (i == 0)
         {
-            HLSL::LumaCaptureParams->TexSize = Vec4f(
+            HLSL::LumaCaptureParams->TexSize = glm::vec4(
                 (float)HDRDownsampleBuffer[SIXTEENTH]->GetRenderTarget()->GetWidth(),
                 (float)HDRDownsampleBuffer[SIXTEENTH]->GetRenderTarget()->GetHeight(),
                 1.f / (float)HDRDownsampleBuffer[SIXTEENTH]->GetRenderTarget()->GetWidth(),
@@ -120,7 +120,7 @@ void HDRToneMappingPass::LuminanceMeasurementPass()
         }
         else
         {
-            HLSL::LumaCaptureParams->TexSize = Vec4f(
+            HLSL::LumaCaptureParams->TexSize = glm::vec4(
                 (float)AverageLuminanceBuffer[i - 1]->GetRenderTarget()->GetWidth(),
                 (float)AverageLuminanceBuffer[i - 1]->GetRenderTarget()->GetHeight(),
                 1.f / (float)AverageLuminanceBuffer[i - 1]->GetRenderTarget()->GetWidth(),
@@ -185,7 +185,7 @@ void HDRToneMappingPass::ToneMappingPass()
     RenderContext->GetRenderStateManager()->SetSRGBWriteEnabled(true);
 
     // Not necesarry
-    //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
     HLSL::HDRToneMapping_SourceTexture = LightAccumulationBuffer.GetRenderTarget()->GetColorBuffer(0);
     HLSL::HDRToneMapping_AvgLumaTexture = AdaptedLuminance[0]->GetRenderTarget()->GetColorBuffer(0);
@@ -216,7 +216,7 @@ void HDRToneMappingPass::AllocateResources()
     // The first frame reads the previous one's value
     for (auto* const target : AdaptedLuminance)
         if (target->WaitUntilInitialized())
-            target->GetRenderTarget()->SetInitialColor(Vec4f(0.f, 0.f, 0.f, 0.f));
+            target->GetRenderTarget()->SetInitialColor(glm::vec4(0.f, 0.f, 0.f, 0.f));
 }
 
 void HDRToneMappingPass::ReleaseResources()

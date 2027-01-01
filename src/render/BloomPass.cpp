@@ -46,7 +46,7 @@ void BloomPass::Update(const float fDeltaTime)
     HLSL::BloomParams->Strength = RenderConfig::PostProcessing::Bloom::Strength;
 
     HLSL::ColorCopyParams->SingleChannelCopy = false;
-    HLSL::ColorCopyParams->CustomColorModulator = Vec4f(1.f, 1.f, 1.f, 1.f);
+    HLSL::ColorCopyParams->CustomColorModulator = glm::vec4(1.f, 1.f, 1.f, 1.f);
     HLSL::ColorCopyParams->ApplyTonemap = false;
 
 }
@@ -67,12 +67,12 @@ void BloomPass::BloomBrightnessFilter()
     BloomBuffer[0]->Enable();
 
     // Not necesarry
-    //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
     const SamplerFilter samplerFilter = ResourceMgr->GetTexture(HDRDownsampleForBloomBuffer.GetRenderTarget()->GetColorBuffer(0))->GetFilter();
     ResourceMgr->GetTexture(HDRDownsampleForBloomBuffer.GetRenderTarget()->GetColorBuffer(0))->SetFilter(SF_MIN_MAG_LINEAR_MIP_NONE);
 
-    HLSL::DownsampleParams->TexSize = Vec4f(
+    HLSL::DownsampleParams->TexSize = glm::vec4(
         (float)HDRDownsampleForBloomBuffer.GetRenderTarget()->GetWidth(),
         (float)HDRDownsampleForBloomBuffer.GetRenderTarget()->GetHeight(),
         1.f / (float)HDRDownsampleForBloomBuffer.GetRenderTarget()->GetWidth(),
@@ -115,13 +115,13 @@ void BloomPass::BloomBlur()
         BloomBuffer[(i + 1) % 2]->Enable();
 
         // Not necesarry
-        //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+        //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
         ResourceMgr->GetTexture(
             BloomBuffer[i % 2]->GetRenderTarget()->GetColorBuffer(0)
             )->SetFilter(SF_MIN_MAG_POINT_MIP_NONE);
         HLSL::Bloom_Source = BloomBuffer[i % 2]->GetRenderTarget()->GetColorBuffer(0);
-        HLSL::BloomParams->TexSize = Vec4f(
+        HLSL::BloomParams->TexSize = glm::vec4(
             (float)BloomBuffer[i % 2]->GetRenderTarget()->GetWidth(),
             (float)BloomBuffer[i % 2]->GetRenderTarget()->GetHeight(),
             1.f / (float)BloomBuffer[i % 2]->GetRenderTarget()->GetWidth(),

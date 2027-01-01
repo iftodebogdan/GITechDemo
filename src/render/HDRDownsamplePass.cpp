@@ -46,9 +46,9 @@ void HDRDownsamplePass::DownsamplePass(GITechDemoApp::RenderTarget* const pSourc
     pDest->Enable();
 
     // Not necessary
-    //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
-    HLSL::DownsampleParams->TexSize = Vec4f(
+    HLSL::DownsampleParams->TexSize = glm::vec4(
         (float)pSource->GetRenderTarget()->GetWidth(),
         (float)pSource->GetRenderTarget()->GetHeight(),
         1.f / (float)pSource->GetRenderTarget()->GetWidth(),

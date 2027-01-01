@@ -40,8 +40,8 @@ namespace GITechDemoApp
     bool RenderConfig::Camera::Animation;
     int RenderConfig::Camera::AnimationTimeout;
 
-    AABoxf RenderConfig::Scene::WorldSpaceAABB;
-    AABoxf RenderConfig::Scene::LightSpaceAABB;
+    BoundingBox RenderConfig::Scene::WorldSpaceAABB;
+    BoundingBox RenderConfig::Scene::LightSpaceAABB;
 
     bool RenderConfig::GBuffer::ZPrepass;
     int RenderConfig::GBuffer::DiffuseAnisotropy;
@@ -58,14 +58,14 @@ namespace GITechDemoApp
     float RenderConfig::DirectionalLight::AmbientFactor;
     float RenderConfig::DirectionalLight::IrradianceFactor;
     float RenderConfig::DirectionalLight::ReflectionFactor;
-    Vec3f RenderConfig::DirectionalLight::LightDir(0.f, -1.f, 0.f);
+    glm::vec3 RenderConfig::DirectionalLight::LightDir(0.f, -1.f, 0.f);
 
     bool RenderConfig::CascadedShadowMaps::DebugCascades;
     float RenderConfig::CascadedShadowMaps::CascadeBlendSize;
     bool RenderConfig::CascadedShadowMaps::DebugCameraView;
     float RenderConfig::CascadedShadowMaps::SplitFactor;
     float RenderConfig::CascadedShadowMaps::MaxViewDepth;
-    const Vec2i RenderConfig::CascadedShadowMaps::ShadowMapSize = Vec2i(4096, 4096);
+    const glm::ivec2 RenderConfig::CascadedShadowMaps::ShadowMapSize = glm::ivec2(4096, 4096);
     float RenderConfig::CascadedShadowMaps::DepthBias[HLSL::CSM::CascadeCount];
     float RenderConfig::CascadedShadowMaps::SlopeScaledDepthBias[HLSL::CSM::CascadeCount];
 
@@ -88,9 +88,9 @@ namespace GITechDemoApp
     bool RenderConfig::DirectionalLightVolume::DepthAwareBlur;
     float RenderConfig::DirectionalLightVolume::BlurDepthFalloff;
     bool RenderConfig::DirectionalLightVolume::DepthAwareUpscale;
-    Vec4f RenderConfig::DirectionalLightVolume::LightColor;
+    glm::vec4 RenderConfig::DirectionalLightVolume::LightColor;
     float RenderConfig::DirectionalLightVolume::FogVerticalFalloff;
-    Vec4f RenderConfig::DirectionalLightVolume::FogSpeed;
+    glm::vec3 RenderConfig::DirectionalLightVolume::FogSpeed;
     float RenderConfig::DirectionalLightVolume::UpsampleDepthThreshold;
 
     float RenderConfig::SkyBox::SunRadius;
@@ -166,7 +166,7 @@ namespace GITechDemoApp
 
     bool RenderConfig::PostProcessing::ToneMapping::Enabled;
     float RenderConfig::PostProcessing::ToneMapping::ExposureBias;
-    Vec2f RenderConfig::PostProcessing::ToneMapping::AvgLumaClamp;
+    glm::vec2 RenderConfig::PostProcessing::ToneMapping::AvgLumaClamp;
     float RenderConfig::PostProcessing::ToneMapping::ShoulderStrength;
     float RenderConfig::PostProcessing::ToneMapping::LinearStrength;
     float RenderConfig::PostProcessing::ToneMapping::LinearAngle;

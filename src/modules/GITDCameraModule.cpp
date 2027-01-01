@@ -22,15 +22,13 @@ bool GITDCameraModule::Init()
     if (!FlyCameraModule::Init())
         return false;
 
-    SetPosition(Vec3f(-828.031738f, -651.508972f, -100.693771f));
-    Matrix44f cameraRot;
-    cameraRot.set(
-         0.524057686f,   0.0577781796f, 0.849711359f,   0.f,
-        -0.155855492f,   0.987355292f,  0.0289840195f,  0.f,
-        -0.837296307f,  -0.147619948f,  0.526430249f,   0.f,
-         0.f,            0.f,           0.f,            1.f
+    SetPosition(glm::vec3(-828.031738f, -651.508972f, -100.693771f));
+    const glm::mat3 axes( // right, up and forward
+         0.524057686f,   0.0577781796f, 0.849711359f,
+        -0.155855492f,   0.987355292f,  0.0289840195f,
+        -0.837296307f,  -0.147619948f,  0.526430249f
     );
-    SetRotation(cameraRot);
+    SetRotation(glm::mat4(glm::transpose(axes)));
 
     if (IsPlacedByCommandLine())
         RenderConfig::Camera::Animation = false;
@@ -64,29 +62,29 @@ bool GITDCameraModule::AcceptsInput() const
 void GITDCameraModule::Animate(const float fDeltaTime)
 {
     m_fAnimationTime += fDeltaTime;
-    Vec3f perlinPos(
+    glm::vec3 perlinPos(
         m_tNoise.Get(m_fAnimationTime, 0.f),
         m_tNoise.Get(0.f, m_fAnimationTime),
         m_tNoise.Get(m_fAnimationTime, m_fAnimationTime));
 
-    perlinPos[0] = (perlinPos[0] + 1.f) / 2.f;
-    perlinPos[1] = (perlinPos[1] + 1.f) / 2.f;
-    perlinPos[2] = (perlinPos[2] + 1.f) / 2.f;
+    perlinPos = (perlinPos + 1.f) / 2.f;
 
     // Wrap around to 0.f when reaching 1.f
-    perlinPos[0] = perlinPos[0] - floor(perlinPos[0]);
-    perlinPos[1] = perlinPos[1] - floor(perlinPos[1]);
-    perlinPos[2] = perlinPos[2] - floor(perlinPos[2]);
+    perlinPos = glm::fract(perlinPos);
 
-    const Vec3f cameraPos = -Vec3f(
-        ((RenderConfig::Scene::WorldSpaceAABB.getMax()[0] - RenderConfig::Scene::WorldSpaceAABB.getMin()[0]) * perlinPos[0] + RenderConfig::Scene::WorldSpaceAABB.getMin()[0]) * 1.5f,
-        ((RenderConfig::Scene::WorldSpaceAABB.getMax()[1] - RenderConfig::Scene::WorldSpaceAABB.getMin()[1]) * (perlinPos[1] - 0.15f) + RenderConfig::Scene::WorldSpaceAABB.getMin()[1]),
-        ((RenderConfig::Scene::WorldSpaceAABB.getMax()[2] - RenderConfig::Scene::WorldSpaceAABB.getMin()[2]) * perlinPos[2] + RenderConfig::Scene::WorldSpaceAABB.getMin()[2]) * 0.9f
+    const glm::vec3& boxMin = RenderConfig::Scene::WorldSpaceAABB.vMin;
+    const glm::vec3 boxSize = RenderConfig::Scene::WorldSpaceAABB.vMax - boxMin;
+    const glm::vec3 cameraPos = -glm::vec3(
+        (boxSize.x * perlinPos.x + boxMin.x) * 1.5f,
+        boxSize.y * (perlinPos.y - 0.15f) + boxMin.y,
+        (boxSize.z * perlinPos.z + boxMin.z) * 0.9f
         );
     SetPosition(cameraPos);
 
-    Vec3f lookAtPos = RenderConfig::DirectionalLight::LightDir[0] * 1500.f;
-    lookAtPos[1] = gmtl::Math::Max(((RenderConfig::Scene::WorldSpaceAABB.getMax()[1] - RenderConfig::Scene::WorldSpaceAABB.getMin()[1]) / 1.75f + RenderConfig::Scene::WorldSpaceAABB.getMin()[1]) / 1.75f, -cameraPos[1]);
+    const glm::vec3 lookAtPos(
+        RenderConfig::DirectionalLight::LightDir.x * 1500.f,
+        std::max((boxSize.y / 1.75f + boxMin.y) / 1.75f, -cameraPos.y),
+        0.f);
 
     LookAt(lookAtPos);
 }

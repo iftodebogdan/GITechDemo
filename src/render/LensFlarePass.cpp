@@ -48,37 +48,26 @@ void LensFlarePass::Update(const float fDeltaTime)
     HLSL::BloomParams->AdjustIntensity = false;
 
     // Calculate star burst matrix
-    const Vec3f camX = Vec3f(
-        HLSL::BRDFParams->ViewMat[0][0],
-        HLSL::BRDFParams->ViewMat[0][1],
-        HLSL::BRDFParams->ViewMat[0][2]);
-    
-    const Vec3f camZ = Vec3f(
-        HLSL::BRDFParams->ViewMat[1][0],
-        HLSL::BRDFParams->ViewMat[1][1],
-        HLSL::BRDFParams->ViewMat[1][2]);
-    
-    const float camRot = dot(camX, Vec3f(0.f, 0.f, 1.f)) + dot(camZ, Vec3f(0.f, 1.f, 0.f));
+    const glm::mat4& viewMat = HLSL::BRDFParams->ViewMat;
+    const float camRot = viewMat[2][0] + viewMat[1][1]; // z of the camera's right vector, and y of its up vector
 
-    Matrix33f scaleBias1;
-    scaleBias1.set(
-        2.f,    0.f,    -1.f,
-        0.f,    2.f,    -1.f,
-        0.f,    0.f,    1.f);
+    // GLM takes the columns one after the other
+    const glm::mat3 scaleBias1(
+        2.f,    0.f,    0.f,
+        0.f,    2.f,    0.f,
+        -1.f,   -1.f,   1.f);
 
-    Matrix33f rotMat;
-    rotMat.set(
-        cosf(camRot),   -sinf(camRot),  0.f,
-        sinf(camRot),   cosf(camRot),   0.f,
+    const glm::mat3 rotMat(
+        cosf(camRot),   sinf(camRot),   0.f,
+        -sinf(camRot),  cosf(camRot),   0.f,
             0.f,            0.f,        1.f);
 
-    Matrix33f scaleBias2;
-    scaleBias2.set(
-        0.5f,   0.f,    0.5f,
-        0.f,    0.5f,   0.5f,
-        0.f,    0.f,    1.f);
+    const glm::mat3 scaleBias2(
+        0.5f,   0.f,    0.f,
+        0.f,    0.5f,   0.f,
+        0.5f,   0.5f,   1.f);
 
-    HLSL::LensFlareApplyParams->StarBurstMat = scaleBias2 * rotMat * scaleBias1;
+    HLSL::LensFlareApplyParams->StarBurstMat = glm::mat3x4(scaleBias2 * rotMat * scaleBias1);
 
     HLSL::AnamorphicLensFlareFeaturesParams->AnamorphicIntensity = RenderConfig::PostProcessing::LensFlare::AnamorphicIntensity;
 
@@ -127,11 +116,11 @@ void LensFlarePass::ApplyBrightnessFilter()
         CurrentLensFlareBuffer[2]->Enable();
 
     // Not necesarry
-    //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
     if (!RenderConfig::PostProcessing::LensFlare::Anamorphic)
     {
-        HLSL::DownsampleParams->TexSize = Vec4f(
+        HLSL::DownsampleParams->TexSize = glm::vec4(
             (float)HDRDownsampleBuffer[QUARTER]->GetRenderTarget()->GetWidth(),
             (float)HDRDownsampleBuffer[QUARTER]->GetRenderTarget()->GetHeight(),
             1.f / (float)HDRDownsampleBuffer[QUARTER]->GetRenderTarget()->GetWidth(),
@@ -141,7 +130,7 @@ void LensFlarePass::ApplyBrightnessFilter()
     }
     else
     {
-        HLSL::DownsampleParams->TexSize = Vec4f(
+        HLSL::DownsampleParams->TexSize = glm::vec4(
             (float)HDRDownsampleBuffer[SIXTEENTH]->GetRenderTarget()->GetWidth(),
             (float)HDRDownsampleBuffer[SIXTEENTH]->GetRenderTarget()->GetHeight(),
             1.f / (float)HDRDownsampleBuffer[SIXTEENTH]->GetRenderTarget()->GetWidth(),
@@ -200,11 +189,11 @@ void LensFlarePass::GenerateFeatures()
     CurrentLensFlareBuffer[1]->Enable();
 
     // Not necesarry
-    //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
     if (!RenderConfig::PostProcessing::LensFlare::Anamorphic)
     {
-        HLSL::SphericalLensFlareFeaturesParams->TexSize = Vec4f(
+        HLSL::SphericalLensFlareFeaturesParams->TexSize = glm::vec4(
             (float)CurrentLensFlareBuffer[0]->GetRenderTarget()->GetWidth(),
             (float)CurrentLensFlareBuffer[0]->GetRenderTarget()->GetHeight(),
             1.f / (float)CurrentLensFlareBuffer[0]->GetRenderTarget()->GetWidth(),
@@ -218,7 +207,7 @@ void LensFlarePass::GenerateFeatures()
     }
     else
     {
-        HLSL::AnamorphicLensFlareFeaturesParams->TexSize = Vec4f(
+        HLSL::AnamorphicLensFlareFeaturesParams->TexSize = glm::vec4(
             (float)CurrentLensFlareBuffer[2]->GetRenderTarget()->GetWidth(),
             (float)CurrentLensFlareBuffer[2]->GetRenderTarget()->GetHeight(),
             1.f / (float)CurrentLensFlareBuffer[2]->GetRenderTarget()->GetWidth(),
@@ -273,9 +262,9 @@ void LensFlarePass::Blur()
         CurrentLensFlareBuffer[i % 2]->Enable();
 
         // Not necesarry
-        //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+        //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
-        HLSL::BloomParams->TexSize = Vec4f(
+        HLSL::BloomParams->TexSize = glm::vec4(
             (float)CurrentLensFlareBuffer[(i + 1) % 2]->GetRenderTarget()->GetWidth(),
             (float)CurrentLensFlareBuffer[(i + 1) % 2]->GetRenderTarget()->GetHeight(),
             1.f / (float)CurrentLensFlareBuffer[(i + 1) % 2]->GetRenderTarget()->GetWidth(),
@@ -334,9 +323,9 @@ void LensFlarePass::AnamorphicBlur()
         CurrentLensFlareBuffer[i % 2]->Enable();
 
         // Not necesarry
-        //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+        //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
-        HLSL::AnamorphicLensFlareBlurParams->TexSize = Vec4f(
+        HLSL::AnamorphicLensFlareBlurParams->TexSize = glm::vec4(
             (float)CurrentLensFlareBuffer[(i + 1) % 2]->GetRenderTarget()->GetWidth(),
             (float)CurrentLensFlareBuffer[(i + 1) % 2]->GetRenderTarget()->GetHeight(),
             1.f / (float)CurrentLensFlareBuffer[(i + 1) % 2]->GetRenderTarget()->GetWidth(),

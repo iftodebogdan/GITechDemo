@@ -46,7 +46,7 @@ void LightingPass::Draw()
 
     LightAccumulationBuffer.Enable();
 
-    RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
     const bool zWrite = RenderContext->GetRenderStateManager()->GetZWriteEnabled();
     const Cmp zFunc = RenderContext->GetRenderStateManager()->GetZFunc();

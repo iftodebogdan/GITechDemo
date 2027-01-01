@@ -79,7 +79,7 @@ void DepthOfFieldPass::Update(const float fDeltaTime)
     HLSL::BokehDoFParams->DistortionScale = RenderConfig::PostProcessing::LensDistortion::DistortionScale;
 
     HLSL::ColorCopyParams->SingleChannelCopy = false;
-    HLSL::ColorCopyParams->CustomColorModulator = Vec4f(1.f, 1.f, 1.f, 1.f);
+    HLSL::ColorCopyParams->CustomColorModulator = glm::vec4(1.f, 1.f, 1.f, 1.f);
     HLSL::ColorCopyParams->ApplyTonemap = false;
 }
 
@@ -102,7 +102,7 @@ void DepthOfFieldPass::AutofocusPass()
     HLSL::LumaAdapt_LumaTarget = LinearQuarterDepthBuffer.GetRenderTarget()->GetColorBuffer(); // GBuffer.GetRenderTarget()->GetDepthBuffer();
 
     HLSL::LumaAdaptParams->LumaAdaptSpeed = RenderConfig::PostProcessing::DepthOfField::AutofocusTime;
-    HLSL::LumaAdaptParams->FrameTime = gmtl::Math::clamp(Time::GetRealDeltaTime(), 0.f, 1.f / RenderConfig::PostProcessing::DepthOfField::AutofocusTime);
+    HLSL::LumaAdaptParams->FrameTime = std::clamp(Time::GetRealDeltaTime(), 0.f, 1.f / RenderConfig::PostProcessing::DepthOfField::AutofocusTime);
 
     // Reuse the luminance animation shader
     LumaAdaptShader.Enable();
@@ -129,7 +129,7 @@ void DepthOfFieldPass::AccumulateDoFEffect()
     const bool colorBlendEnabled = RenderContext->GetRenderStateManager()->GetColorBlendEnabled();
     RenderContext->GetRenderStateManager()->SetColorBlendEnabled(false);
 
-    HLSL::BokehDoFParams->TexSize = Vec4f(
+    HLSL::BokehDoFParams->TexSize = glm::vec4(
         (float)DepthOfFieldBuffer[1]->GetRenderTarget()->GetWidth(),
         (float)DepthOfFieldBuffer[1]->GetRenderTarget()->GetHeight(),
         1.f / (float)DepthOfFieldBuffer[1]->GetRenderTarget()->GetWidth(),
@@ -164,7 +164,7 @@ void DepthOfFieldPass::CalculateBlurFactor()
     const bool colorBlendEnabled = RenderContext->GetRenderStateManager()->GetColorBlendEnabled();
     RenderContext->GetRenderStateManager()->SetColorBlendEnabled(false);
 
-    HLSL::BokehDoFParams->TexSize = Vec4f(
+    HLSL::BokehDoFParams->TexSize = glm::vec4(
         (float)LightAccumulationBuffer.GetRenderTarget()->GetWidth(),
         (float)LightAccumulationBuffer.GetRenderTarget()->GetHeight(),
         1.f / (float)LightAccumulationBuffer.GetRenderTarget()->GetWidth(),
@@ -245,7 +245,7 @@ void DepthOfFieldPass::AllocateResources()
     // The first frame reads the previous one's value
     for (auto* const target : AutofocusBuffer)
         if (target->WaitUntilInitialized())
-            target->GetRenderTarget()->SetInitialColor(Vec4f(0.f, 0.f, 0.f, 0.f));
+            target->GetRenderTarget()->SetInitialColor(glm::vec4(0.f, 0.f, 0.f, 0.f));
 }
 
 void DepthOfFieldPass::ReleaseResources()

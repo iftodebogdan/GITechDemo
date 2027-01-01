@@ -48,7 +48,7 @@ void SSAOPass::Update(const float fDeltaTime)
     }
 
     HLSL::ColorCopyParams->SingleChannelCopy = true;
-    HLSL::ColorCopyParams->CustomColorModulator = Vec4f(1.f, 1.f, 1.f, 1.f);
+    HLSL::ColorCopyParams->CustomColorModulator = glm::vec4(1.f, 1.f, 1.f, 1.f);
     HLSL::ColorCopyParams->ApplyTonemap = false;
 }
 
@@ -67,7 +67,7 @@ void SSAOPass::CalculateSSAO()
     RenderContext->GetRenderStateManager()->SetColorBlendEnabled(false);
 
     // Not necesarry
-    //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+    //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
     SsaoShader.Enable();
     RenderContext->DrawVertexBuffer(FullScreenTri);
@@ -107,13 +107,13 @@ void SSAOPass::BlurSSAO()
         RenderContext->GetRenderStateManager()->SetColorBlendEnabled(false);
 
         // Not necesarry
-        //RenderContext->Clear(Vec4f(0.f, 0.f, 0.f, 0.f), 1.f, 0);
+        //RenderContext->Clear(glm::vec4(0.f, 0.f, 0.f, 0.f), 1.f, 0);
 
         ResourceMgr->GetTexture(
             SSAOBuffer[i % 2]->GetRenderTarget()->GetColorBuffer(0)
             )->SetFilter(SF_MIN_MAG_POINT_MIP_NONE);
         HLSL::Bloom_Source = SSAOBuffer[i % 2]->GetRenderTarget()->GetColorBuffer(0);
-        HLSL::BloomParams->TexSize = Vec4f(
+        HLSL::BloomParams->TexSize = glm::vec4(
             (float)SSAOBuffer[i % 2]->GetRenderTarget()->GetWidth(),
             (float)SSAOBuffer[i % 2]->GetRenderTarget()->GetHeight(),
             1.f / (float)SSAOBuffer[i % 2]->GetRenderTarget()->GetWidth(),

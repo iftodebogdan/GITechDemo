@@ -72,7 +72,7 @@ void UIPass::Update(const float fDeltaTime)
     ImGuiModule& imgui = app.GetImGui();
 
     m_fAlpha += (imgui.HasFocus() ? ALPHA_PER_SECOND : -ALPHA_PER_SECOND) * Time::GetRealDeltaTime();
-    m_fAlpha = Math::clamp(m_fAlpha, FLT_MIN, 1.f);
+    m_fAlpha = std::clamp(m_fAlpha, FLT_MIN, 1.f);
 
     imgui.BeginUI();
     app.GetProfiler().BuildUI();
@@ -219,7 +219,7 @@ void UIPass::SetupUI()
     }
     ImGui::PopStyleVar();
 
-    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, Math::Max(m_fAlpha, ALPHA_MIN));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, std::max(m_fAlpha, ALPHA_MIN));
     if (!m_bShowAllParameters)
     {
         // Parameter windows (one per category)
@@ -349,13 +349,13 @@ void UIPass::SetupUI()
                 {
                     imgWidth = viewerWidth;
                     imgHeight = tex->GetHeight() * viewerWidth / tex->GetWidth();
-                    ImGui::SetCursorPosY(gmtl::Math::clamp((viewerHeight - imgHeight) * 0.5f, 0.f, viewerHeight));
+                    ImGui::SetCursorPosY(std::clamp((viewerHeight - imgHeight) * 0.5f, 0.f, viewerHeight));
                 }
                 else
                 {
                     imgWidth = tex->GetWidth() * viewerHeight / tex->GetHeight();
                     imgHeight = viewerHeight;
-                    ImGui::SetCursorPosX(gmtl::Math::clamp((viewerWidth - imgWidth) * 0.5f, 0.f, viewerWidth));
+                    ImGui::SetCursorPosX(std::clamp((viewerWidth - imgWidth) * 0.5f, 0.f, viewerWidth));
                 }
 
                 ImGui::Image(ImGuiModule::GetTextureID(texHandle), ImVec2(imgWidth, imgHeight), ImVec2(0, 0), ImVec2(1, 1),
