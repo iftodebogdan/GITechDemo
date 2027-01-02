@@ -56,7 +56,7 @@ void SceneGeometryPass::Draw()
 
             assert(diffuseTex->GetPixelFormat() == PF_X8R8G8B8 || diffuseTex->GetPixelFormat() == PF_A8R8G8B8);
 
-            if (SponzaScene.GetModel()->arrMaterial[matIdx]->fOpacity >= 1.f)
+            if (SponzaScene.GetModel()->arrMaterial[matIdx]->eAlphaMode != Synesthesia3D::Model::Material::AM_MASK)
             {
                 PUSH_PROFILE_MARKER(SponzaScene.GetModel()->arrMaterial[SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx]->szName.c_str());
                 RenderContext->DrawVertexBuffer(SponzaScene.GetModel()->arrMesh[mesh]->pVertexBuffer);
@@ -78,7 +78,7 @@ void SceneGeometryPass::Draw()
                 Synesthesia3D::Texture* const diffuseTex = ResMgr->GetTexture(diffuseTexHandle);
                 const s3dByte* const texDiffuseData = diffuseTex->GetMipData();
 
-                if (SponzaScene.GetModel()->arrMaterial[matIdx]->fOpacity < 1.f)
+                if (SponzaScene.GetModel()->arrMaterial[matIdx]->eAlphaMode == Synesthesia3D::Model::Material::AM_MASK)
                 {
                     HLSL::DepthPassAlphaTest_Diffuse = diffuseTexHandle;
                     DepthPassAlphaTestShader.CommitShaderInputs();
@@ -106,15 +106,18 @@ void SceneGeometryPass::Draw()
     // scene isn't very big and we are mostly pixel bound.
     for (unsigned int mesh = 0; mesh < SponzaScene.GetModel()->arrMesh.size(); mesh++)
     {
-        PUSH_PROFILE_MARKER(SponzaScene.GetModel()->arrMaterial[SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx]->szName.c_str());
+        const unsigned int matIdx = SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx;
+        const Synesthesia3D::Model::Material& material = *SponzaScene.GetModel()->arrMaterial[matIdx];
 
-        const s3dSampler2D diffuseTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_DIFFUSE, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
-        const s3dSampler2D normalTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_HEIGHT, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
-        const s3dSampler2D specTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_SPECULAR, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
-        const s3dSampler2D matTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_AMBIENT, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
-        const s3dSampler2D roughnessTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_SHININESS, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
+        PUSH_PROFILE_MARKER(material.szName.c_str());
 
-        if (diffuseTex && ((matTex && roughnessTex) || RenderConfig::DirectionalLight::BRDFModel == HLSL::BRDF::BlinnPhong))
+        const s3dSampler2D diffuseTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_DIFFUSE, matIdx);
+        const s3dSampler2D normalTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_NORMALS, matIdx);
+        const s3dSampler2D specTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_SPECULAR, matIdx);
+        const s3dSampler2D metalnessTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_METALNESS, matIdx);
+        const s3dSampler2D roughnessTex = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_ROUGHNESS, matIdx);
+
+        if (diffuseTex)
         {
             RenderContext->GetResourceManager()->GetTexture(diffuseTex)->SetAnisotropy((unsigned int)RenderConfig::GBuffer::DiffuseAnisotropy);
 
@@ -133,11 +136,15 @@ void SceneGeometryPass::Draw()
             // For Blinn-Phong BRDF
             HLSL::GBufferGeneration_Spec = specTex;
             HLSL::GBufferGenerationParams->HasSpecMap = (bool)specTex;
-            HLSL::GBufferGenerationParams->SpecIntensity = SponzaScene.GetModel()->arrMaterial[SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx]->fShininessStrength;
+            HLSL::GBufferGenerationParams->SpecIntensity = material.fShininessStrength;
 
             // For Cook-Torrance BRDF
-            HLSL::GBufferGeneration_MatType = matTex;
+            HLSL::GBufferGeneration_MatType = metalnessTex;
             HLSL::GBufferGeneration_Roughness = roughnessTex;
+            HLSL::GBufferGenerationParams->HasMetalnessMap = (bool)metalnessTex;
+            HLSL::GBufferGenerationParams->HasRoughnessMap = (bool)roughnessTex;
+            HLSL::GBufferGenerationParams->Metalness = material.fMetalness;
+            HLSL::GBufferGenerationParams->Roughness = material.fRoughness;
 
             GBufferGenerationShader.Enable();
             RenderContext->DrawVertexBuffer(SponzaScene.GetModel()->arrMesh[mesh]->pVertexBuffer);

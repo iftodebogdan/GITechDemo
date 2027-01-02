@@ -77,6 +77,10 @@ void PBRMaterialTestPass::Draw()
                 // For Cook-Torrance BRDF
                 HLSL::GBufferGeneration_MatType = matTex;
                 HLSL::GBufferGeneration_Roughness = roughnessTex;
+                HLSL::GBufferGenerationParams->HasMetalnessMap = true;
+                HLSL::GBufferGenerationParams->HasRoughnessMap = true;
+                HLSL::GBufferGenerationParams->Metalness = 1.f;
+                HLSL::GBufferGenerationParams->Roughness = 1.f;
 
                 GBufferGenerationShader.Enable();
 

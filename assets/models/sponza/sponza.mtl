@@ -4,20 +4,19 @@
 newmtl leaf
 	Ns 10.0000
 	Ni 1.5000
-	d 0.5000
-	Tr 0.5000
+	d 1.0000
+	Tr 0.0000
 	Tf 1.0000 1.0000 1.0000 
 	illum 2
 	Ka 0.5880 0.5880 0.5880
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Sponza_Thorn_diffuse.tga
-	#map_d textures/sponza_thorn_mask.tga
-	map_bump textures/Sponza_Thorn_normal.tga
-	bump textures/Sponza_Thorn_normal.tga
-	map_Ns textures/Sponza_Thorn_roughness.tga
+	map_d textures/Sponza_Thorn_diffuse.tga
+	norm textures/Sponza_Thorn_normal.tga
+	map_Pr textures/Sponza_Thorn_roughness.tga
 
 newmtl vase_round
 	Ns 10.0000
@@ -30,29 +29,27 @@ newmtl vase_round
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/VaseRound_diffuse.tga
-	map_bump textures/VaseRound_normal.tga
-	bump textures/VaseRound_normal.tga
-	map_Ns textures/VaseRound_roughness.tga
+	norm textures/VaseRound_normal.tga
+	map_Pr textures/VaseRound_roughness.tga
 
 newmtl Material__57
 	Ns 10.0000
 	Ni 1.5000
-	d 0.5000
-	Tr 0.5000
+	d 1.0000
+	Tr 0.0000
 	Tf 1.0000 1.0000 1.0000 
 	illum 2
 	Ka 0.5880 0.5880 0.5880
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/VasePlant_diffuse.tga
-	map_bump textures/VasePlant_normal.tga
-	bump textures/VasePlant_normal.tga
-	map_Ns textures/VasePlant_roughness.tga
-	#map_d textures/vase_plant_mask.tga
+	map_d textures/VasePlant_diffuse.tga
+	norm textures/VasePlant_normal.tga
+	map_Pr textures/VasePlant_roughness.tga
 
 newmtl Material__298
 	Ns 10.0000
@@ -65,11 +62,10 @@ newmtl Material__298
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Background_Albedo.tga
-	map_bump textures/Background_Normal.tga
-	bump textures/Background_Normal.tga
-	map_NS textures/Background_roughness.tga
+	norm textures/Background_Normal.tga
+	map_Pr textures/Background_roughness.tga
 
 newmtl bricks
 	Ns 10.0000
@@ -82,11 +78,10 @@ newmtl bricks
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Sponza_Bricks_a_Albedo.tga
-	map_bump textures/Sponza_Bricks_a_Normal.tga
-	map_Ns textures/Sponza_Bricks_a_Roughness.tga
-	bump textures/Sponza_Bricks_a_Normal.tga
+	norm textures/Sponza_Bricks_a_Normal.tga
+	map_Pr textures/Sponza_Bricks_a_Roughness.tga
 
 newmtl arch
 	Ns 10.0000
@@ -99,11 +94,10 @@ newmtl arch
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Sponza_Arch_diffuse.tga
-	map_Ns textures/Sponza_Arch_roughness.tga
-	map_bump textures/Sponza_Arch_normal.tga
-	bump textures/Sponza_Arch_normal.tga
+	map_Pr textures/Sponza_Arch_roughness.tga
+	norm textures/Sponza_Arch_normal.tga
 
 newmtl ceiling
 	Ns 10.0000
@@ -116,11 +110,10 @@ newmtl ceiling
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Sponza_Ceiling_diffuse.tga
-	map_Ns textures/Sponza_Ceiling_roughness.tga
-	map_bump textures/Sponza_Ceiling_normal.tga
-	bump textures/Sponza_Ceiling_normal.tga
+	map_Pr textures/Sponza_Ceiling_roughness.tga
+	norm textures/Sponza_Ceiling_normal.tga
 
 newmtl column_a
 	Ns 10.0000
@@ -133,11 +126,10 @@ newmtl column_a
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Sponza_Column_a_diffuse.tga
-	map_bump textures/Sponza_Column_a_normal.tga
-	bump textures/Sponza_Column_a_normal.tga
-	map_Ns textures/Sponza_Column_a_roughness.tga
+	norm textures/Sponza_Column_a_normal.tga
+	map_Pr textures/Sponza_Column_a_roughness.tga
 
 newmtl floor
 	Ns 10.0000
@@ -150,11 +142,10 @@ newmtl floor
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Sponza_Floor_diffuse.tga
-	map_bump textures/Sponza_Floor_normal.tga
-	bump textures/Sponza_Floor_normal.tga
-	map_Ns textures/Sponza_Floor_roughness.tga
+	norm textures/Sponza_Floor_normal.tga
+	map_Pr textures/Sponza_Floor_roughness.tga
 
 newmtl column_c
 	Ns 10.0000
@@ -167,11 +158,10 @@ newmtl column_c
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Sponza_Column_c_diffuse.tga
-	map_bump textures/Sponza_Column_c_normal.tga
-	bump textures/Sponza_Column_c_normal.tga
-	map_Ns textures/Sponza_Column_c_roughness.tga
+	norm textures/Sponza_Column_c_normal.tga
+	map_Pr textures/Sponza_Column_c_roughness.tga
 
 newmtl details
 	Ns 10.0000
@@ -184,11 +174,10 @@ newmtl details
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Sponza_Details_diffuse.tga
-	map_bump textures/Sponza_Details_normal.tga
-	bump textures/Sponza_Details_normal.tga
-	map_Ns textures/Sponza_Details_roughness.tga
+	norm textures/Sponza_Details_normal.tga
+	map_Pr textures/Sponza_Details_roughness.tga
 
 newmtl column_b
 	Ns 10.0000
@@ -201,11 +190,10 @@ newmtl column_b
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Sponza_Column_b_diffuse.tga
-	map_bump textures/Sponza_Column_b_normal.tga
-	bump textures/Sponza_Column_b_normal.tga
-	map_Ns textures/Sponza_Column_b_roughness.tga
+	norm textures/Sponza_Column_b_normal.tga
+	map_Pr textures/Sponza_Column_b_roughness.tga
 
 newmtl flagpole
 	Ns 10.0000
@@ -218,11 +206,10 @@ newmtl flagpole
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Metallic_metallic.tga
+	Pm 1.0000
 	map_Kd textures/Sponza_FlagPole_diffuse.tga
-	map_bump textures/Sponza_FlagPole_normal.tga
-	bump textures/Sponza_FlagPole_normal.tga
-	map_Ns textures/Sponza_FlagPole_roughness.tga
+	norm textures/Sponza_FlagPole_normal.tga
+	map_Pr textures/Sponza_FlagPole_roughness.tga
 
 newmtl fabric_e
 	Ns 10.0000
@@ -235,11 +222,10 @@ newmtl fabric_e
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Sponza_Fabric_metallic.tga
+	map_Pm textures/Sponza_Fabric_metallic.tga
 	map_Kd textures/Sponza_Fabric_Green_diffuse.tga
-	map_bump textures/Sponza_Fabric_Green_normal.tga
-	bump textures/Sponza_Fabric_Green_normal.tga
-	map_Ns textures/Sponza_Fabric_roughness.tga
+	norm textures/Sponza_Fabric_Green_normal.tga
+	map_Pr textures/Sponza_Fabric_roughness.tga
 
 newmtl fabric_d
 	Ns 10.0000
@@ -252,11 +238,10 @@ newmtl fabric_d
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Sponza_Fabric_metallic.tga
+	map_Pm textures/Sponza_Fabric_metallic.tga
 	map_Kd textures/Sponza_Fabric_Blue_diffuse.tga
-	map_bump textures/Sponza_Fabric_Blue_normal.tga
-	bump textures/Sponza_Fabric_Blue_normal.tga
-	map_Ns textures/Sponza_Fabric_roughness.tga
+	norm textures/Sponza_Fabric_Blue_normal.tga
+	map_Pr textures/Sponza_Fabric_roughness.tga
 
 newmtl fabric_a
 	Ns 10.0000
@@ -269,11 +254,10 @@ newmtl fabric_a
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Sponza_Fabric_metallic.tga
+	map_Pm textures/Sponza_Fabric_metallic.tga
 	map_Kd textures/Sponza_Fabric_Red_diffuse.tga
-	map_bump textures/Sponza_Fabric_Red_normal.tga
-	bump textures/Sponza_Fabric_Red_normal.tga
-	map_Ns textures/Sponza_Fabric_roughness.tga
+	norm textures/Sponza_Fabric_Red_normal.tga
+	map_Pr textures/Sponza_Fabric_roughness.tga
 
 newmtl fabric_g
 	Ns 10.0000
@@ -286,11 +270,10 @@ newmtl fabric_g
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Sponza_Curtain_metallic.tga
+	map_Pm textures/Sponza_Curtain_metallic.tga
 	map_Kd textures/Sponza_Curtain_Blue_diffuse.tga
-	map_bump textures/Sponza_Curtain_Blue_normal.tga
-	bump textures/Sponza_Curtain_Blue_normal.tga
-	map_Ns textures/Sponza_Curtain_roughness.tga
+	norm textures/Sponza_Curtain_Blue_normal.tga
+	map_Pr textures/Sponza_Curtain_roughness.tga
 
 newmtl fabric_c
 	Ns 10.0000
@@ -303,11 +286,10 @@ newmtl fabric_c
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Sponza_Curtain_metallic.tga
+	map_Pm textures/Sponza_Curtain_metallic.tga
 	map_Kd textures/Sponza_Curtain_Red_diffuse.tga
-	map_bump textures/Sponza_Curtain_Red_normal.tga
-	bump textures/Sponza_Curtain_Red_normal.tga
-	map_Ns textures/Sponza_Curtain_roughness.tga
+	norm textures/Sponza_Curtain_Red_normal.tga
+	map_Pr textures/Sponza_Curtain_roughness.tga
 
 newmtl fabric_f
 	Ns 10.0000
@@ -320,29 +302,27 @@ newmtl fabric_f
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Sponza_Curtain_metallic.tga
+	map_Pm textures/Sponza_Curtain_metallic.tga
 	map_Kd textures/Sponza_Curtain_Green_diffuse.tga
-	map_bump textures/Sponza_Curtain_Green_normal.tga
-	bump textures/Sponza_Curtain_Green_normal.tga
-	map_Ns textures/Sponza_Curtain_roughness.tga
+	norm textures/Sponza_Curtain_Green_normal.tga
+	map_Pr textures/Sponza_Curtain_roughness.tga
 
 newmtl chain
 	Ns 10.0000
 	Ni 1.5000
-	d 0.5000
-	Tr 0.5000
+	d 1.0000
+	Tr 0.0000
 	Tf 1.0000 1.0000 1.0000 
 	illum 2
 	Ka 0.5880 0.5880 0.5880
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/ChainTexture_Metallic.tga
+	map_Pm textures/ChainTexture_Metallic.tga
 	map_Kd textures/ChainTexture_Albedo.tga
-	#map_d textures/chain_texture_mask.tga
-	map_bump textures/ChainTexture_Normal.tga
-	bump textures/ChainTexture_Normal.tga
-	map_Ns textures/ChainTexture_Roughness.tga
+	map_d textures/ChainTexture_Albedo.tga
+	norm textures/ChainTexture_Normal.tga
+	map_Pr textures/ChainTexture_Roughness.tga
 
 newmtl vase_hanging
 	Ns 10.0000
@@ -355,11 +335,10 @@ newmtl vase_hanging
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Metallic_metallic.tga
+	Pm 1.0000
 	map_Kd textures/VaseHanging_diffuse.tga
-	map_bump textures/VaseHanging_normal.tga
-	bump textures/VaseHanging_normal.tga
-	map_Ns textures/VaseHanging_roughness.tga
+	norm textures/VaseHanging_normal.tga
+	map_Pr textures/VaseHanging_roughness.tga
 
 newmtl vase
 	Ns 10.0000
@@ -372,11 +351,10 @@ newmtl vase
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Vase_diffuse.tga
-	map_bump textures/Vase_normal.tga
-	bump textures/Vase_normal.tga
-	map_Ns textures/Vase_roughness.tga
+	norm textures/Vase_normal.tga
+	map_Pr textures/Vase_roughness.tga
 
 newmtl Material__25
 	Ns 10.0000
@@ -389,11 +367,10 @@ newmtl Material__25
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Lion_Albedo.tga
-	map_bump textures/Lion_Normal.tga
-	bump textures/Lion_Normal.tga
-	map_Ns textures/Lion_Roughness.tga
+	norm textures/Lion_Normal.tga
+	map_Pr textures/Lion_Roughness.tga
 
 newmtl roof
 	Ns 10.0000
@@ -406,8 +383,7 @@ newmtl roof
 	Kd 0.5880 0.5880 0.5880
 	Ks 0.0000 0.0000 0.0000
 	Ke 0.0000 0.0000 0.0000
-	map_Ka textures/Dielectric_metallic.tga
+	Pm 0.0000
 	map_Kd textures/Sponza_Roof_diffuse.tga
-	map_bump textures/Sponza_Roof_normal.tga
-	bump textures/Sponza_Roof_normal.tga
-	map_Ns textures/Sponza_Roof_roughness.tga
+	norm textures/Sponza_Roof_normal.tga
+	map_Pr textures/Sponza_Roof_roughness.tga

@@ -12,6 +12,10 @@ CBUFFER_RESOURCE(GBufferGeneration,
     GPU_float SpecIntensity; // In case there is no specular map available
     GPU_bool HasNormalMap;   // Is normal map available?
     GPU_bool HasSpecMap;     // Is specular map available?
+    GPU_float Metalness;     // Multiplied with the texture, if there is one
+    GPU_float Roughness;     // Multiplied with the texture, if there is one
+    GPU_bool HasMetalnessMap;
+    GPU_bool HasRoughnessMap;
 );
 
 #ifdef HLSL
@@ -76,11 +80,15 @@ void psmain(VSOut input, out PSOut output)
         normalMap = SampleTexture(GBufferGeneration_Normal, input.TexCoord).rgb * 2.f - 1.f;
     const float3 normal = input.Normal + normalMap.x * input.Tangent + normalMap.y * input.Binormal;
 
-    // Sample the material type (metallic/dielectric) texture
-    float matType = SampleTexture(GBufferGeneration_MatType, input.TexCoord).r;
+    // Sample the material type (metallic/dielectric) texture, if present
+    float matType = GBufferGenerationParams.Metalness;
+    if(GBufferGenerationParams.HasMetalnessMap)
+        matType *= SampleTexture(GBufferGeneration_MatType, input.TexCoord).r;
 
-    // Sample the roughness texture
-    float roughness = SampleTexture(GBufferGeneration_Roughness, input.TexCoord).r;
+    // Sample the roughness texture, if present
+    float roughness = GBufferGenerationParams.Roughness;
+    if(GBufferGenerationParams.HasRoughnessMap)
+        roughness *= SampleTexture(GBufferGeneration_Roughness, input.TexCoord).r;
 
     // Final values
     output.Diffuse = diffuseColor;

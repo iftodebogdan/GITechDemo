@@ -199,6 +199,8 @@ The [framework's document](https://github.com/iftodebogdan/SynesthesiaFramework/
 - every texture in their `textures` folders. Metallic and roughness maps become `L8`, all others `A8R8G8B8`;
 - the textures in `assets/textures`, by name, each with its format and number of mip levels.
 
+Sponza's materials are in `assets/models/sponza/sponza.mtl`. The demo uses `map_Kd` (color), `norm` (normals), `map_Pm` and `map_Pr` (metalness and roughness). `Pm` and `Pr` are multiplied with those, or used alone if there is no texture. `map_d` turns on the alpha test, which reads the alpha channel of the color texture.
+
 An error in an asset fails the build and shows in Visual Studio's error list. The logs in `build/logs/` have the details.
 
 `noise_volume_texture.py` is not part of the build. It generates `textures/noise.dds`, the density map of the fog, and needs Python.
