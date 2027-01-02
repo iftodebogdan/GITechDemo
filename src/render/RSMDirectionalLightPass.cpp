@@ -68,7 +68,11 @@ void RSMDirectionalLightPass::Draw()
 
     for (unsigned int mesh = 0; mesh < SponzaScene.GetModel()->arrMesh.size(); mesh++)
     {
-        HLSL::RSMCapture_Diffuse = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_DIFFUSE, SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx);
+        const unsigned int matIdx = SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx;
+        if (SponzaScene.GetModel()->arrMaterial[matIdx]->eAlphaMode == Synesthesia3D::Model::Material::AM_BLEND)
+            continue;
+
+        HLSL::RSMCapture_Diffuse = SponzaScene.GetTexture(Synesthesia3D::Model::TextureDesc::TT_DIFFUSE, matIdx);
 
         RSMCaptureShader.Enable();
         RenderContext->DrawVertexBuffer(SponzaScene.GetModel()->arrMesh[mesh]->pVertexBuffer);

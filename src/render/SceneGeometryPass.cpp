@@ -56,7 +56,7 @@ void SceneGeometryPass::Draw()
 
             assert(diffuseTex->GetPixelFormat() == PF_X8R8G8B8 || diffuseTex->GetPixelFormat() == PF_A8R8G8B8);
 
-            if (SponzaScene.GetModel()->arrMaterial[matIdx]->eAlphaMode != Synesthesia3D::Model::Material::AM_MASK)
+            if (SponzaScene.GetModel()->arrMaterial[matIdx]->eAlphaMode == Synesthesia3D::Model::Material::AM_OPAQUE)
             {
                 PUSH_PROFILE_MARKER(SponzaScene.GetModel()->arrMaterial[SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx]->szName.c_str());
                 RenderContext->DrawVertexBuffer(SponzaScene.GetModel()->arrMesh[mesh]->pVertexBuffer);
@@ -108,6 +108,10 @@ void SceneGeometryPass::Draw()
     {
         const unsigned int matIdx = SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx;
         const Synesthesia3D::Model::Material& material = *SponzaScene.GetModel()->arrMaterial[matIdx];
+
+        // Alpha blending is not supported yet
+        if (material.eAlphaMode == Synesthesia3D::Model::Material::AM_BLEND)
+            continue;
 
         PUSH_PROFILE_MARKER(material.szName.c_str());
 

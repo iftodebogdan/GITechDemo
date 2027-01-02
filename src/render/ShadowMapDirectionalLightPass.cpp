@@ -244,7 +244,12 @@ void ShadowMapDirectionalLightPass::Draw()
         // view frustum, but we don't have a big enough scene to care at the moment
         for (unsigned int mesh = 0; mesh < SponzaScene.GetModel()->arrMesh.size(); mesh++)
         {
-            PUSH_PROFILE_MARKER(SponzaScene.GetModel()->arrMaterial[SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx]->szName.c_str());
+            const unsigned int matIdx = SponzaScene.GetModel()->arrMesh[mesh]->nMaterialIdx;
+            const Synesthesia3D::Model::Material& material = *SponzaScene.GetModel()->arrMaterial[matIdx];
+            if (material.eAlphaMode == Synesthesia3D::Model::Material::AM_BLEND)
+                continue;
+
+            PUSH_PROFILE_MARKER(material.szName.c_str());
             RenderContext->DrawVertexBuffer(SponzaScene.GetModel()->arrMesh[mesh]->pVertexBuffer);
             POP_PROFILE_MARKER();
         }

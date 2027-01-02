@@ -100,7 +100,7 @@ GITechDemo has one command line option of its own, `-light-direction <x> <y> <z>
 | Shadow Map for Directional Light | `ShadowMapDirectionalLightPass` | cascaded shadow maps |
 | Reflective Shadow Map for Directional Light | `RSMDirectionalLightPass` | the light's view of the scene, for indirect light |
 | **G-Buffer** | `GBufferPass` | |
-| - Scene Geometry | `SceneGeometryPass` | the scene |
+| - Scene Geometry | `SceneGeometryPass` | the scene. Blended materials (`AM_BLEND`) are not supported yet: no pass draws them, and they cast no shadows |
 | - PBR Material Test Spheres | `PBRMaterialTestPass` | the test spheres |
 | - Depth Downsample | `DepthDownsamplePass` | linear and hyperbolic depth, at full and quarter resolution |
 | **Lighting** | `LightingPass` | |
